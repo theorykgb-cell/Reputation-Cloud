@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { motion } from 'framer-motion';
@@ -31,7 +31,8 @@ function BusinessCard({ business, isSelected, onClick }: {
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className={`p-4 rounded-lg transition-colors ${isSelected ? 'bg-primary/10 ring-1 ring-primary' : 'bg-background/80'}`}
+      layout
+      className={`p-4 rounded-lg transition-all duration-300 ${isSelected ? 'bg-primary/10 ring-2 ring-primary shadow-lg' : 'bg-background/80'}`}
     >
       <div className="flex items-start gap-3">
         {business.logoUrl ? (
@@ -73,6 +74,36 @@ function BusinessCard({ business, isSelected, onClick }: {
         </div>
       </div>
       
+      {/* Show expanded info when selected */}
+      {isSelected && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: 'auto' }}
+          exit={{ opacity: 0, height: 0 }}
+          className="mt-3 pt-3 border-t"
+        >
+          {business.description && (
+            <p className="text-xs text-muted-foreground mb-3 line-clamp-3">
+              {business.description}
+            </p>
+          )}
+          
+          {business.openingHours && (
+            <p className="text-xs text-muted-foreground mb-3 flex items-center gap-1">
+              <Clock className="w-3 h-3" />
+              {business.openingHours}
+            </p>
+          )}
+          
+          <Link href={`/businesses/${business.id}`}>
+            <Button variant="default" size="sm" className="w-full" data-testid={`link-business-selected-${business.id}`}>
+              Перейти на страницу компании
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
+          </Link>
+        </motion.div>
+      )}
+      
       <div className="flex gap-2 mt-3">
         {business.phone && (
           <Button
@@ -102,12 +133,14 @@ function BusinessCard({ business, isSelected, onClick }: {
         </Button>
       </div>
       
-      <Link href={`/businesses/${business.id}`}>
-        <Button variant="ghost" size="sm" className="w-full mt-2" data-testid={`link-business-${business.id}`}>
-          Подробнее
-          <ChevronRight className="w-4 h-4 ml-1" />
-        </Button>
-      </Link>
+      {!isSelected && (
+        <Link href={`/businesses/${business.id}`}>
+          <Button variant="ghost" size="sm" className="w-full mt-2" data-testid={`link-business-${business.id}`}>
+            Подробнее
+            <ChevronRight className="w-4 h-4 ml-1" />
+          </Button>
+        </Link>
+      )}
     </motion.div>
   );
 }
@@ -182,6 +215,24 @@ function BusinessList({ businesses, selectedId, onSelect }: {
   selectedId: number | null;
   onSelect: (business: MapBusiness) => void;
 }) {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const selectedCardRef = useRef<HTMLDivElement>(null);
+  
+  // Sort businesses to put selected one at the top
+  const sortedBusinesses = useMemo(() => {
+    if (selectedId === null) return businesses;
+    const selected = businesses.find(b => b.id === selectedId);
+    const others = businesses.filter(b => b.id !== selectedId);
+    return selected ? [selected, ...others] : businesses;
+  }, [businesses, selectedId]);
+  
+  // Scroll to top when a business is selected
+  useEffect(() => {
+    if (selectedId !== null && scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [selectedId]);
+  
   return (
     <div className="absolute bottom-4 left-4 right-4 z-[50] md:left-auto md:top-20 md:bottom-4 md:w-96">
       <Card className="bg-background/95 backdrop-blur-sm shadow-xl max-h-[300px] md:max-h-[calc(100vh-120px)] overflow-hidden flex flex-col">
@@ -190,14 +241,15 @@ function BusinessList({ businesses, selectedId, onSelect }: {
           <span className="font-medium text-sm">Компании на карте</span>
           <Badge variant="secondary" className="ml-auto">{businesses.length}</Badge>
         </div>
-        <div className="overflow-y-auto flex-1 p-2 space-y-2">
-          {businesses.map(business => (
-            <BusinessCard
-              key={business.id}
-              business={business}
-              isSelected={selectedId === business.id}
-              onClick={() => onSelect(business)}
-            />
+        <div ref={scrollContainerRef} className="overflow-y-auto flex-1 p-2 space-y-2">
+          {sortedBusinesses.map(business => (
+            <div key={business.id} ref={selectedId === business.id ? selectedCardRef : null}>
+              <BusinessCard
+                business={business}
+                isSelected={selectedId === business.id}
+                onClick={() => onSelect(business)}
+              />
+            </div>
           ))}
           {businesses.length === 0 && (
             <div className="p-6 text-center text-muted-foreground text-sm">
