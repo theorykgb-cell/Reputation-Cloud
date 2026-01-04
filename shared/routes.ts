@@ -149,12 +149,22 @@ export const api = {
       list: {
         method: 'GET' as const,
         path: '/api/admin/businesses',
-        responses: { 200: z.array(z.custom<typeof businesses.$inferSelect>()), 401: errorSchemas.unauthorized },
+        responses: { 200: z.array(z.custom<typeof businesses.$inferSelect & { owner?: typeof users.$inferSelect }>()), 401: errorSchemas.unauthorized },
       },
       update: {
         method: 'PATCH' as const,
         path: '/api/admin/businesses/:id',
-        input: z.object({ name: z.string().optional(), verified: z.boolean().optional(), subscriptionPlan: z.enum(['free', 'pro', 'business']).optional() }),
+        input: z.object({ 
+          name: z.string().optional(), 
+          description: z.string().optional(),
+          category: z.string().optional(),
+          address: z.string().optional(),
+          website: z.string().optional(),
+          phone: z.string().optional(),
+          openingHours: z.string().optional(),
+          verified: z.boolean().optional(), 
+          subscriptionPlan: z.enum(['free', 'pro', 'business']).optional() 
+        }),
         responses: { 200: z.custom<typeof businesses.$inferSelect>(), 401: errorSchemas.unauthorized, 404: errorSchemas.notFound },
       },
       delete: {

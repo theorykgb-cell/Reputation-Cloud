@@ -353,7 +353,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   // Admin Businesses
   app.get(api.admin.businesses.list.path, isAdmin, async (req, res) => {
-    const businesses = await storage.getBusinesses();
+    const businesses = await storage.getBusinessesWithOwners();
     res.json(businesses);
   });
 
