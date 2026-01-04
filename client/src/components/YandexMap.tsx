@@ -8,6 +8,7 @@ interface MapMarker {
   title?: string;
   description?: string;
   onClick?: () => void;
+  isPremium?: boolean;
 }
 
 interface YandexMapProps {
@@ -85,15 +86,22 @@ export const YandexMap = forwardRef<YandexMapRef, YandexMapProps>(({
     markers.forEach((marker) => {
       const isSelected = selectedMarkerId === marker.id;
       
+      let preset = 'islands#blueDotIcon';
+      if (isSelected) {
+        preset = 'islands#violetDotIcon';
+      } else if (marker.isPremium) {
+        preset = 'islands#orangeDotIcon';
+      }
+      
       const placemark = new ymaps.Placemark(
         [marker.latitude, marker.longitude],
         {
           balloonContentHeader: marker.title || '',
           balloonContentBody: marker.description || '',
-          hintContent: marker.title || '',
+          hintContent: marker.title ? (marker.isPremium ? `${marker.title} ★` : marker.title) : '',
         },
         {
-          preset: isSelected ? 'islands#violetDotIcon' : 'islands#blueDotIcon',
+          preset,
           draggable: draggableMarker,
         }
       );

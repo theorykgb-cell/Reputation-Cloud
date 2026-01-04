@@ -50,9 +50,14 @@ function BusinessCard({ business, isSelected, onClick }: {
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-semibold text-sm leading-tight truncate">{business.name}</h3>
-            {business.verified && (
-              <Badge variant="secondary" className="shrink-0 text-xs">Проверено</Badge>
-            )}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {business.subscriptionPlan === 'business' && (
+                <Badge className="text-xs bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0">Премиум</Badge>
+              )}
+              {business.verified && (
+                <Badge variant="secondary" className="text-xs">Проверено</Badge>
+              )}
+            </div>
           </div>
           
           <div className="flex items-center gap-2 mt-1 text-sm">
@@ -334,6 +339,7 @@ export default function Map() {
       latitude: b.latitude!,
       longitude: b.longitude!,
       title: b.name,
+      isPremium: b.subscriptionPlan === 'business',
     }));
   }, [filteredBusinesses]);
 

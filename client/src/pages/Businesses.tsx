@@ -1,6 +1,7 @@
 import { Navigation } from "@/components/Navigation";
 import { useBusinesses, useBusinessFilterOptions, useBusinessSuggestions, type BusinessFilters } from "@/hooks/use-business";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Link, useLocation } from "wouter";
 import { Star, ShieldCheck, Search, Loader2, Filter, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -260,7 +261,11 @@ export default function Businesses() {
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {businesses?.map((business) => (
               <Link key={business.id} href={`/businesses/${business.id}`}>
-                <Card className="group cursor-pointer hover:shadow-xl transition-all duration-300 border-border/50 overflow-hidden" data-testid={`card-business-${business.id}`}>
+                <Card className={`group cursor-pointer hover:shadow-xl transition-all duration-300 overflow-hidden ${
+                    business.subscriptionPlan === 'business' 
+                      ? 'ring-2 ring-amber-500/50 border-amber-500/30 shadow-lg shadow-amber-500/10' 
+                      : 'border-border/50'
+                  }`} data-testid={`card-business-${business.id}`}>
                   <div className="h-40 relative flex items-center justify-center overflow-hidden">
                     {business.coverImageUrl ? (
                       <>
@@ -291,7 +296,14 @@ export default function Businesses() {
                   <div className="p-6">
                     <div className="flex justify-between items-start mb-2 gap-2">
                       <h3 className="font-bold text-xl group-hover:text-primary transition-colors">{business.name}</h3>
-                      {business.verified && <ShieldCheck className="text-green-500 h-6 w-6 flex-shrink-0" />}
+                      <div className="flex items-center gap-2 shrink-0">
+                        {business.subscriptionPlan === 'business' && (
+                          <Badge className="text-xs bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0" data-testid={`badge-premium-${business.id}`}>
+                            Премиум
+                          </Badge>
+                        )}
+                        {business.verified && <ShieldCheck className="text-green-500 h-6 w-6 flex-shrink-0" />}
+                      </div>
                     </div>
                     <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{business.description}</p>
                     <div className="flex items-center justify-between gap-2 flex-wrap">
