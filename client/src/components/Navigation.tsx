@@ -29,10 +29,10 @@ export function Navigation() {
         </div>
 
         <div className="space-y-2 flex-1">
-          <NavLink href="/dashboard" icon={<LayoutDashboard size={20} />} label="Overview" active={location === "/dashboard"} />
-          <NavLink href="/dashboard/reviews" icon={<MessageSquare size={20} />} label="Reviews" active={location === "/dashboard/reviews"} />
-          <NavLink href="/dashboard/analytics" icon={<BarChart3 size={20} />} label="Analytics" active={location === "/dashboard/analytics"} />
-          <NavLink href="/dashboard/settings" icon={<Settings size={20} />} label="Settings" active={location === "/dashboard/settings"} />
+          <NavLink href="/dashboard" icon={<LayoutDashboard size={20} />} label="Обзор" active={location === "/dashboard"} />
+          <NavLink href="/dashboard/reviews" icon={<MessageSquare size={20} />} label="Отзывы" active={location === "/dashboard/reviews"} />
+          <NavLink href="/dashboard/analytics" icon={<BarChart3 size={20} />} label="Аналитика" active={location === "/dashboard/analytics"} />
+          <NavLink href="/dashboard/settings" icon={<Settings size={20} />} label="Настройки" active={location === "/dashboard/settings"} />
         </div>
 
         <div className="pt-6 border-t border-border">
@@ -41,13 +41,13 @@ export function Navigation() {
                {user?.profileImageUrl ? <img src={user.profileImageUrl} alt="Profile" /> : <UserCircle className="h-5 w-5" />}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">{user?.firstName || 'User'}</p>
+              <p className="text-sm font-medium truncate">{user?.firstName || 'Пользователь'}</p>
               <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
             </div>
           </div>
           <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-destructive" onClick={() => logout()}>
             <LogOut size={18} className="mr-2" />
-            Sign Out
+            Выйти
           </Button>
         </div>
       </nav>
@@ -66,20 +66,20 @@ export function Navigation() {
 
         <div className="flex items-center gap-6">
           <Link href="/businesses" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
-            Browse Businesses
+            Компании
           </Link>
           <Link href="/for-business" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
-            For Business
+            Для бизнеса
           </Link>
           {user ? (
             <div className="flex items-center gap-4">
               <Link href="/dashboard">
-                <Button variant="outline" size="sm">Dashboard</Button>
+                <Button variant="outline" size="sm">Панель управления</Button>
               </Link>
-              <Button size="sm" onClick={() => logout()}>Sign Out</Button>
+              <Button size="sm" onClick={() => logout()}>Выйти</Button>
             </div>
           ) : (
-             <Button size="sm" onClick={() => window.location.href = '/api/login'}>Sign In</Button>
+             <Button size="sm" onClick={() => window.location.href = '/api/login'}>Войти</Button>
           )}
         </div>
       </div>
