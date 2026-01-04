@@ -94,7 +94,7 @@ export default function Home() {
                 <Card className="group cursor-pointer hover:shadow-xl transition-all duration-300 border-border/50 overflow-hidden">
                   <div className="h-32 bg-secondary/50 flex items-center justify-center">
                     <div className="w-16 h-16 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl font-bold text-primary">
-                      {business.name.substring(0, 2).toUpperCase()}
+                      {business.name?.substring(0, 2).toUpperCase() || "B"}
                     </div>
                   </div>
                   <div className="p-5">

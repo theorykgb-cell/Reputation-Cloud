@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 
 // Public Pages
 import Home from "@/pages/Home";
+import Businesses from "@/pages/Businesses";
 import BusinessProfile from "@/pages/BusinessProfile";
 
 // Dashboard Pages
@@ -19,6 +20,7 @@ function Router() {
     <Switch>
       {/* Public Routes */}
       <Route path="/" component={Home} />
+      <Route path="/businesses" component={Businesses} />
       <Route path="/businesses/:id" component={BusinessProfile} />
       
       {/* Protected Dashboard Routes */}

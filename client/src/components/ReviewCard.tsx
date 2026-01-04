@@ -30,11 +30,11 @@ export function ReviewCard({ review, onReply, onFlag, isOwner }: ReviewCardProps
         <div className="flex justify-between items-start mb-4">
           <div className="flex items-start gap-4">
             <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center text-primary font-bold">
-              {review.author.username.substring(0, 2).toUpperCase()}
+              {review.author?.username?.substring(0, 2).toUpperCase() || "???"}
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <h4 className="font-semibold text-foreground">{review.author.username}</h4>
+                <h4 className="font-semibold text-foreground">{review.author?.username || "Anonymous"}</h4>
                 {review.proofUrl && (
                   <Badge variant="secondary" className="text-[10px] px-1.5 h-5 gap-1 text-green-700 bg-green-50 hover:bg-green-100">
                     <CheckCircle2 size={10} /> Verified Purchase

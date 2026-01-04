@@ -10,22 +10,22 @@ export interface IStorage {
   // Users
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  createUser(user: any): Promise<User>;
 
   // Businesses
   getBusiness(id: number): Promise<Business | undefined>;
   getBusinesses(category?: string, search?: string): Promise<Business[]>;
-  createBusiness(business: InsertBusiness): Promise<Business>;
-  updateBusiness(id: number, business: Partial<InsertBusiness>): Promise<Business>;
+  createBusiness(business: any): Promise<Business>;
+  updateBusiness(id: number, business: any): Promise<Business>;
 
   // Reviews
   getReviews(businessId?: number, status?: string): Promise<(Review & { author: User; responses: Response[] })[]>;
   getReview(id: number): Promise<Review | undefined>;
-  createReview(review: InsertReview): Promise<Review>;
+  createReview(review: any): Promise<Review>;
   updateReviewStatus(id: number, status: string): Promise<Review>;
 
   // Responses
-  createResponse(response: InsertResponse): Promise<Response>;
+  createResponse(response: any): Promise<Response>;
 
   // Analytics
   getBusinessAnalytics(businessId: number): Promise<any>;
@@ -42,7 +42,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async createUser(insertUser: any): Promise<User> {
     const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
