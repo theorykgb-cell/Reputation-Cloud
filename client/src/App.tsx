@@ -5,12 +5,26 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 
+// Public Pages
+import Home from "@/pages/Home";
+import BusinessProfile from "@/pages/BusinessProfile";
+
+// Dashboard Pages
+import Overview from "@/pages/dashboard/Overview";
+import ReviewsManager from "@/pages/dashboard/ReviewsManager";
+
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
+      {/* Public Routes */}
+      <Route path="/" component={Home} />
+      <Route path="/businesses/:id" component={BusinessProfile} />
+      
+      {/* Protected Dashboard Routes */}
+      <Route path="/dashboard" component={Overview} />
+      <Route path="/dashboard/reviews" component={ReviewsManager} />
+      
+      {/* 404 Fallback */}
       <Route component={NotFound} />
     </Switch>
   );

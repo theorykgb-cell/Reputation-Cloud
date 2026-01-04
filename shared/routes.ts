@@ -1,0 +1,89 @@
+import { z } from 'zod';
+import { insertUserSchema, insertBusinessSchema, insertReviewSchema, insertResponseSchema, users, businesses, reviews, responses } from './schema';
+
+export const errorSchemas = {
+  validation: z.object({ message: z.string(), field: z.string().optional() }),
+  notFound: z.object({ message: z.string() }),
+  internal: z.object({ message: z.string() }),
+  unauthorized: z.object({ message: z.string() }),
+};
+
+export const api = {
+  users: {
+    me: {
+      method: 'GET' as const,
+      path: '/api/users/me',
+      responses: { 200: z.custom<typeof users.$inferSelect>(), 401: errorSchemas.unauthorized },
+    },
+  },
+  businesses: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/businesses',
+      input: z.object({ category: z.string().optional(), search: z.string().optional() }).optional(),
+      responses: { 200: z.array(z.custom<typeof businesses.$inferSelect>()) },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/businesses/:id',
+      responses: { 200: z.custom<typeof businesses.$inferSelect>(), 404: errorSchemas.notFound },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/businesses',
+      input: insertBusinessSchema,
+      responses: { 201: z.custom<typeof businesses.$inferSelect>(), 400: errorSchemas.validation },
+    },
+    update: {
+      method: 'PUT' as const,
+      path: '/api/businesses/:id',
+      input: insertBusinessSchema.partial(),
+      responses: { 200: z.custom<typeof businesses.$inferSelect>(), 404: errorSchemas.notFound },
+    },
+    analytics: {
+        method: 'GET' as const,
+        path: '/api/businesses/:id/analytics',
+        responses: { 200: z.object({ nps: z.number(), averageRating: z.number(), totalReviews: z.number(), sentimentBreakdown: z.record(z.number()) }) }
+    }
+  },
+  reviews: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/reviews',
+      input: z.object({ businessId: z.number().optional(), status: z.enum(["pending", "published", "flagged"]).optional() }).optional(),
+      responses: { 200: z.array(z.custom<typeof reviews.$inferSelect & { author: { username: string }, responses: typeof responses.$inferSelect[] }>()) },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/reviews',
+      input: insertReviewSchema,
+      responses: { 201: z.custom<typeof reviews.$inferSelect>(), 400: errorSchemas.validation },
+    },
+    moderate: {
+        method: 'PATCH' as const,
+        path: '/api/reviews/:id/moderate',
+        input: z.object({ status: z.enum(["pending", "published", "flagged"]) }),
+        responses: { 200: z.custom<typeof reviews.$inferSelect>() }
+    }
+  },
+  responses: {
+    create: {
+      method: 'POST' as const,
+      path: '/api/responses',
+      input: insertResponseSchema,
+      responses: { 201: z.custom<typeof responses.$inferSelect>(), 400: errorSchemas.validation },
+    },
+  },
+};
+
+export function buildUrl(path: string, params?: Record<string, string | number>): string {
+  let url = path;
+  if (params) {
+    Object.entries(params).forEach(([key, value]) => {
+      if (url.includes(`:${key}`)) {
+        url = url.replace(`:${key}`, String(value));
+      }
+    });
+  }
+  return url;
+}

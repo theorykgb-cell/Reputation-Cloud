@@ -1,0 +1,122 @@
+import { DashboardLayout } from "./DashboardLayout";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useBusinessAnalytics } from "@/hooks/use-business";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { ArrowUpRight, MessageSquare, Star, Users } from "lucide-react";
+
+// Mock ID for demo - normally would come from user context
+const DEMO_BUSINESS_ID = 1;
+
+export default function Overview() {
+  const { data: analytics } = useBusinessAnalytics(DEMO_BUSINESS_ID);
+
+  const sentimentData = analytics ? [
+    { name: 'Positive', value: analytics.sentimentBreakdown.positive || 0, color: '#22c55e' },
+    { name: 'Neutral', value: analytics.sentimentBreakdown.neutral || 0, color: '#94a3b8' },
+    { name: 'Negative', value: analytics.sentimentBreakdown.negative || 0, color: '#ef4444' },
+  ] : [];
+
+  return (
+    <DashboardLayout>
+      <div className="mb-8">
+        <h1 className="text-3xl font-display font-bold text-foreground">Dashboard Overview</h1>
+        <p className="text-muted-foreground">Welcome back! Here's what's happening with your business today.</p>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid md:grid-cols-3 gap-6 mb-8">
+        <KPICard 
+          title="Total Reviews" 
+          value={analytics?.totalReviews || 0} 
+          icon={<MessageSquare className="h-5 w-5 text-blue-500" />}
+          trend="+12% from last month"
+        />
+        <KPICard 
+          title="Average Rating" 
+          value={analytics?.averageRating?.toFixed(1) || "0.0"} 
+          icon={<Star className="h-5 w-5 text-yellow-500" />}
+          trend="+0.2 from last month"
+        />
+        <KPICard 
+          title="Net Promoter Score" 
+          value={analytics?.nps || 0} 
+          icon={<Users className="h-5 w-5 text-purple-500" />}
+          trend="+5 points from last month"
+        />
+      </div>
+
+      {/* Charts Section */}
+      <div className="grid md:grid-cols-2 gap-8">
+        <Card className="shadow-sm border-border/60">
+          <CardHeader>
+            <CardTitle>Sentiment Analysis</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-[300px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={sentimentData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} />
+                  <YAxis axisLine={false} tickLine={false} />
+                  <Tooltip 
+                    cursor={{fill: 'transparent'}}
+                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                  />
+                  <Bar dataKey="value" radius={[4, 4, 0, 0]}>
+                    {sentimentData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-primary to-primary/90 text-primary-foreground border-none shadow-lg shadow-primary/20">
+          <CardHeader>
+            <CardTitle className="text-white">Reputation Insights</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              <div>
+                <h4 className="font-medium text-white/80 mb-1">Highlight</h4>
+                <p className="text-2xl font-bold">Your response rate is up 15%</p>
+              </div>
+              <div>
+                <h4 className="font-medium text-white/80 mb-1">Action Item</h4>
+                <p className="text-lg">You have 3 pending reviews that need attention.</p>
+              </div>
+              <div className="pt-4">
+                <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
+                  <p className="text-sm font-medium mb-2">AI Suggestion</p>
+                  <p className="text-sm text-white/90 italic">"Customers are frequently mentioning 'shipping speed' negatively this week. Consider reviewing your logistics partner."</p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </DashboardLayout>
+  );
+}
+
+function KPICard({ title, value, icon, trend }: { title: string, value: string | number, icon: React.ReactNode, trend: string }) {
+  return (
+    <Card className="hover:shadow-md transition-shadow">
+      <CardContent className="p-6">
+        <div className="flex justify-between items-start mb-4">
+          <p className="text-sm font-medium text-muted-foreground">{title}</p>
+          <div className="p-2 bg-secondary rounded-lg">{icon}</div>
+        </div>
+        <div className="flex items-end justify-between">
+          <h3 className="text-3xl font-bold">{value}</h3>
+          <div className="flex items-center text-xs font-medium text-green-600 bg-green-50 px-2 py-1 rounded-full">
+            <ArrowUpRight size={14} className="mr-1" />
+            {trend}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
