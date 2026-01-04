@@ -1,4 +1,3 @@
-import { DashboardLayout } from "./DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,18 +22,16 @@ export default function Tools() {
 
   if (!business) {
     return (
-      <DashboardLayout>
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <Building2 className="h-16 w-16 text-muted-foreground mb-6" />
-          <h2 className="text-2xl font-bold mb-2">Нет зарегистрированного бизнеса</h2>
-          <p className="text-muted-foreground mb-6 max-w-md">
-            Чтобы использовать инструменты сбора отзывов, сначала создайте профиль вашего бизнеса.
-          </p>
-          <Link href="/dashboard/settings">
-            <Button size="lg">Создать бизнес</Button>
-          </Link>
-        </div>
-      </DashboardLayout>
+      <div className="flex flex-col items-center justify-center py-20 text-center">
+        <Building2 className="h-16 w-16 text-muted-foreground mb-6" />
+        <h2 className="text-2xl font-bold mb-2">Нет зарегистрированного бизнеса</h2>
+        <p className="text-muted-foreground mb-6 max-w-md">
+          Чтобы использовать инструменты сбора отзывов, сначала создайте профиль вашего бизнеса.
+        </p>
+        <Link href="/dashboard/settings">
+          <Button size="lg">Создать бизнес</Button>
+        </Link>
+      </div>
     );
   }
 
@@ -42,7 +39,7 @@ export default function Tools() {
   const widgetCode = `<script src="${window.location.origin}/widget.js" data-id="${business.id}"></script>`;
 
   return (
-    <DashboardLayout>
+    <>
       <div className="mb-8">
         <h1 className="text-3xl font-display font-bold">Инструменты сбора отзывов</h1>
         <p className="text-muted-foreground">Используйте эти инструменты, чтобы получить больше отзывов от ваших клиентов</p>
@@ -125,6 +122,6 @@ export default function Tools() {
           </Card>
         </TabsContent>
       </Tabs>
-    </DashboardLayout>
+    </>
   );
 }

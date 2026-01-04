@@ -11,11 +11,26 @@ import Businesses from "@/pages/Businesses";
 import BusinessProfile from "@/pages/BusinessProfile";
 
 // Dashboard Pages
+import { DashboardLayout } from "@/pages/dashboard/DashboardLayout";
 import Overview from "@/pages/dashboard/Overview";
 import ReviewsManager from "@/pages/dashboard/ReviewsManager";
 import Tools from "@/pages/dashboard/Tools";
 import Settings from "@/pages/dashboard/Settings";
 import ForBusiness from "@/pages/ForBusiness";
+
+function DashboardRoutes() {
+  return (
+    <DashboardLayout>
+      <Switch>
+        <Route path="/dashboard" component={Overview} />
+        <Route path="/dashboard/reviews" component={ReviewsManager} />
+        <Route path="/dashboard/tools" component={Tools} />
+        <Route path="/dashboard/analytics" component={Overview} />
+        <Route path="/dashboard/settings" component={Settings} />
+      </Switch>
+    </DashboardLayout>
+  );
+}
 
 function Router() {
   return (
@@ -26,12 +41,9 @@ function Router() {
       <Route path="/businesses/:id" component={BusinessProfile} />
       <Route path="/for-business" component={ForBusiness} />
       
-      {/* Protected Dashboard Routes */}
-      <Route path="/dashboard" component={Overview} />
-      <Route path="/dashboard/reviews" component={ReviewsManager} />
-      <Route path="/dashboard/tools" component={Tools} />
-      <Route path="/dashboard/analytics" component={Overview} />
-      <Route path="/dashboard/settings" component={Settings} />
+      {/* Protected Dashboard Routes - wrapped in DashboardLayout for context */}
+      <Route path="/dashboard/:rest*" component={DashboardRoutes} />
+      <Route path="/dashboard" component={DashboardRoutes} />
       
       {/* 404 Fallback */}
       <Route component={NotFound} />

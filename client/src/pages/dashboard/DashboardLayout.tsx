@@ -8,8 +8,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
   const { data: myBusinesses, isLoading: loadingBusinesses } = useMyBusinesses();
 
-  console.log("DashboardLayout - myBusinesses:", myBusinesses, "loading:", loadingBusinesses);
-
   if (isLoading || loadingBusinesses) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">

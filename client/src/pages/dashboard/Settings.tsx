@@ -1,4 +1,3 @@
-import { DashboardLayout } from "./DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +41,7 @@ export default function Settings() {
 
   if (!business) {
     return (
-      <DashboardLayout>
+      <>
         <div className="mb-8">
           <h1 className="text-3xl font-display font-bold text-foreground">Создание бизнеса</h1>
           <p className="text-muted-foreground">Зарегистрируйте ваш бизнес для управления репутацией</p>
@@ -127,12 +126,12 @@ export default function Settings() {
             </form>
           </CardContent>
         </Card>
-      </DashboardLayout>
+      </>
     );
   }
 
   return (
-    <DashboardLayout>
+    <>
       <div className="mb-8">
         <h1 className="text-3xl font-display font-bold text-foreground">Настройки</h1>
         <p className="text-muted-foreground">Управляйте профилем вашего бизнеса</p>
@@ -296,6 +295,6 @@ export default function Settings() {
           </Card>
         </div>
       </div>
-    </DashboardLayout>
+    </>
   );
 }

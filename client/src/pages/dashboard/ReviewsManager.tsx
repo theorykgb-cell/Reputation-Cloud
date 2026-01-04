@@ -1,4 +1,3 @@
-import { DashboardLayout } from "./DashboardLayout";
 import { useReviews, useCreateResponse, useModerateReview } from "@/hooks/use-reviews";
 import { useCurrentBusiness } from "@/hooks/use-current-business";
 import { ReviewCard } from "@/components/ReviewCard";
@@ -23,23 +22,21 @@ export default function ReviewsManager() {
 
   if (!business) {
     return (
-      <DashboardLayout>
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <Building2 className="h-16 w-16 text-muted-foreground mb-6" />
-          <h2 className="text-2xl font-bold mb-2">Нет зарегистрированного бизнеса</h2>
-          <p className="text-muted-foreground mb-6 max-w-md">
-            Чтобы управлять отзывами, сначала создайте профиль вашего бизнеса.
-          </p>
-          <Link href="/dashboard/settings">
-            <Button size="lg">Создать бизнес</Button>
-          </Link>
-        </div>
-      </DashboardLayout>
+      <div className="flex flex-col items-center justify-center py-20 text-center">
+        <Building2 className="h-16 w-16 text-muted-foreground mb-6" />
+        <h2 className="text-2xl font-bold mb-2">Нет зарегистрированного бизнеса</h2>
+        <p className="text-muted-foreground mb-6 max-w-md">
+          Чтобы управлять отзывами, сначала создайте профиль вашего бизнеса.
+        </p>
+        <Link href="/dashboard/settings">
+          <Button size="lg">Создать бизнес</Button>
+        </Link>
+      </div>
     );
   }
 
   return (
-    <DashboardLayout>
+    <>
       <div className="flex justify-between items-center mb-8">
         <div>
           <h1 className="text-3xl font-display font-bold">Менеджер отзывов</h1>
@@ -89,7 +86,7 @@ export default function ReviewsManager() {
         open={!!replyReviewId} 
         onOpenChange={(open) => !open && setReplyReviewId(null)} 
       />
-    </DashboardLayout>
+    </>
   );
 }
 
