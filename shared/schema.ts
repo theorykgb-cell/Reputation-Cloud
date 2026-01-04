@@ -80,3 +80,65 @@ export type Review = typeof reviews.$inferSelect;
 export type InsertReview = z.infer<typeof insertReviewSchema>;
 export type Response = typeof responses.$inferSelect;
 export type InsertResponse = z.infer<typeof insertResponseSchema>;
+
+// Author system for paid reviews
+export const authors = pgTable("authors", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().unique(), // Links to auth.users.id
+  balance: integer("balance").default(0).notNull(), // Balance in rubles (kopecks for precision)
+  totalEarned: integer("total_earned").default(0).notNull(), // Total earned in rubles
+  totalWithdrawn: integer("total_withdrawn").default(0).notNull(), // Total withdrawn
+  reviewsCount: integer("reviews_count").default(0).notNull(), // Number of approved reviews
+  paymentDetails: text("payment_details"), // Bank card or wallet info
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const authorEarnings = pgTable("author_earnings", {
+  id: serial("id").primaryKey(),
+  authorId: integer("author_id").references(() => authors.id).notNull(),
+  reviewId: integer("review_id").references(() => reviews.id),
+  amount: integer("amount").notNull(), // Amount in rubles
+  type: text("type", { enum: ["review", "bonus", "referral"] }).default("review").notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const withdrawalRequests = pgTable("withdrawal_requests", {
+  id: serial("id").primaryKey(),
+  authorId: integer("author_id").references(() => authors.id).notNull(),
+  amount: integer("amount").notNull(), // Amount in rubles
+  status: text("status", { enum: ["pending", "processing", "completed", "rejected"] }).default("pending").notNull(),
+  paymentDetails: text("payment_details").notNull(), // Where to send money
+  adminNote: text("admin_note"),
+  createdAt: timestamp("created_at").defaultNow(),
+  processedAt: timestamp("processed_at"),
+});
+
+// Author relations
+export const authorsRelations = relations(authors, ({ one, many }) => ({
+  user: one(users, { fields: [authors.userId], references: [users.id] }),
+  earnings: many(authorEarnings),
+  withdrawals: many(withdrawalRequests),
+}));
+
+export const authorEarningsRelations = relations(authorEarnings, ({ one }) => ({
+  author: one(authors, { fields: [authorEarnings.authorId], references: [authors.id] }),
+  review: one(reviews, { fields: [authorEarnings.reviewId], references: [reviews.id] }),
+}));
+
+export const withdrawalRequestsRelations = relations(withdrawalRequests, ({ one }) => ({
+  author: one(authors, { fields: [withdrawalRequests.authorId], references: [authors.id] }),
+}));
+
+// Author schemas and types
+export const insertAuthorSchema = createInsertSchema(authors).omit({ id: true, createdAt: true });
+export const insertAuthorEarningSchema = createInsertSchema(authorEarnings).omit({ id: true, createdAt: true });
+export const insertWithdrawalRequestSchema = createInsertSchema(withdrawalRequests).omit({ id: true, createdAt: true, processedAt: true });
+
+export type Author = typeof authors.$inferSelect;
+export type InsertAuthor = z.infer<typeof insertAuthorSchema>;
+export type AuthorEarning = typeof authorEarnings.$inferSelect;
+export type InsertAuthorEarning = z.infer<typeof insertAuthorEarningSchema>;
+export type WithdrawalRequest = typeof withdrawalRequests.$inferSelect;
+export type InsertWithdrawalRequest = z.infer<typeof insertWithdrawalRequestSchema>;
