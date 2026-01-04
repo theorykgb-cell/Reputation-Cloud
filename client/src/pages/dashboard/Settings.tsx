@@ -14,33 +14,7 @@ import { useState, useRef, useEffect } from "react";
 import { Building2, Globe, MapPin, Save, Shield, Plus, Upload, Image, X, Phone, Clock, Navigation } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@shared/routes";
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
-import { Icon } from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-
-const markerIcon = new Icon({
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-});
-
-function LocationPicker({ 
-  position, 
-  onPositionChange 
-}: { 
-  position: [number, number] | null; 
-  onPositionChange: (pos: [number, number]) => void;
-}) {
-  useMapEvents({
-    click(e) {
-      onPositionChange([e.latlng.lat, e.latlng.lng]);
-    },
-  });
-  
-  return position ? <Marker position={position} icon={markerIcon} /> : null;
-}
+import { YandexMap } from "@/components/YandexMap";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -519,18 +493,15 @@ export default function Settings() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="h-64 rounded-lg overflow-hidden border">
-                <MapContainer
+                <YandexMap
                   center={mapPosition || [55.7558, 37.6173]}
                   zoom={mapPosition ? 15 : 5}
                   className="h-full w-full"
-                  scrollWheelZoom={true}
-                >
-                  <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  />
-                  <LocationPicker position={mapPosition} onPositionChange={handlePositionChange} />
-                </MapContainer>
+                  markers={mapPosition ? [{ id: 'location', latitude: mapPosition[0], longitude: mapPosition[1] }] : []}
+                  onMapClick={handlePositionChange}
+                  draggableMarker={true}
+                  onMarkerDrag={handlePositionChange}
+                />
               </div>
               <p className="text-sm text-muted-foreground">Кликните на карту, чтобы указать местоположение</p>
               

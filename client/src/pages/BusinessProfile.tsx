@@ -14,17 +14,7 @@ import { Star, MapPin, Globe, ShieldCheck, Loader2, Phone, Clock, Building2 } fr
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { type InsertReview } from "@shared/schema";
-import { MapContainer, TileLayer, Marker } from 'react-leaflet';
-import { Icon } from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-
-const markerIcon = new Icon({
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-});
+import { YandexMap } from "@/components/YandexMap";
 
 export default function BusinessProfile() {
   const { id } = useParams<{ id: string }>();
@@ -153,20 +143,13 @@ export default function BusinessProfile() {
                 <div>
                   <h3 className="font-bold mb-3">Местоположение</h3>
                   <div className="h-40 rounded-lg overflow-hidden border">
-                    <MapContainer
+                    <YandexMap
                       center={[business.latitude, business.longitude]}
                       zoom={15}
                       className="h-full w-full"
-                      scrollWheelZoom={false}
-                      dragging={false}
-                      zoomControl={false}
-                    >
-                      <TileLayer
-                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                      />
-                      <Marker position={[business.latitude, business.longitude]} icon={markerIcon} />
-                    </MapContainer>
+                      showControls={false}
+                      markers={[{ id: business.id, latitude: business.latitude, longitude: business.longitude }]}
+                    />
                   </div>
                   <Link href="/map">
                     <Button variant="outline" size="sm" className="w-full mt-2" data-testid="button-view-on-map">
