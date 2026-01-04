@@ -162,6 +162,8 @@ export const api = {
           website: z.string().optional(),
           phone: z.string().optional(),
           openingHours: z.string().optional(),
+          latitude: z.number().nullable().optional(),
+          longitude: z.number().nullable().optional(),
           verified: z.boolean().optional(), 
           subscriptionPlan: z.enum(['free', 'pro', 'business']).optional() 
         }),

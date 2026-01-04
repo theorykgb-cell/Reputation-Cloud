@@ -9,12 +9,13 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Trash2, ShieldCheck, Edit, User, Mail, ExternalLink } from "lucide-react";
+import { Trash2, ShieldCheck, Edit, User, Mail, Phone, MapPin } from "lucide-react";
 import { AdminLayout } from "./AdminLayout";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import type { Business } from "@shared/schema";
 import type { User as UserType } from "@shared/models/auth";
+import { useYandexMaps } from "@/hooks/use-yandex-maps";
 
 type BusinessWithOwner = Business & { owner?: UserType };
 
@@ -22,6 +23,12 @@ export default function AdminBusinesses() {
   const { toast } = useToast();
   const [editingBusiness, setEditingBusiness] = useState<BusinessWithOwner | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editLatitude, setEditLatitude] = useState<number | null>(null);
+  const [editLongitude, setEditLongitude] = useState<number | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapInstanceRef = useRef<any>(null);
+  const markerRef = useRef<any>(null);
+  const { isLoaded } = useYandexMaps();
   
   const { data: businesses, isLoading } = useQuery<BusinessWithOwner[]>({
     queryKey: ['/api/admin/businesses'],
@@ -62,10 +69,83 @@ export default function AdminBusinesses() {
       website: formData.get('website') as string,
       phone: formData.get('phone') as string,
       openingHours: formData.get('openingHours') as string,
+      latitude: editLatitude,
+      longitude: editLongitude,
     };
     
     updateBusinessMutation.mutate({ id: editingBusiness.id, data });
   };
+
+  // Initialize map when dialog opens
+  useEffect(() => {
+    if (!editDialogOpen || !editingBusiness || !isLoaded || !mapContainerRef.current) return;
+    if (mapInstanceRef.current) return; // Already initialized
+    
+    const ymaps = (window as any).ymaps;
+    if (!ymaps) return;
+
+    ymaps.ready(() => {
+      const initialLat = editingBusiness.latitude ?? 55.7558;
+      const initialLng = editingBusiness.longitude ?? 37.6173;
+      
+      // Ensure state is synchronized with business coordinates
+      if (editingBusiness.latitude != null && editingBusiness.longitude != null) {
+        setEditLatitude(editingBusiness.latitude);
+        setEditLongitude(editingBusiness.longitude);
+      }
+      
+      const map = new ymaps.Map(mapContainerRef.current, {
+        center: [initialLat, initialLng],
+        zoom: editingBusiness.latitude ? 15 : 10,
+        controls: ['zoomControl', 'searchControl'],
+      });
+      
+      mapInstanceRef.current = map;
+      
+      // Create placemark
+      const placemark = new ymaps.Placemark([initialLat, initialLng], {}, {
+        preset: 'islands#redDotIcon',
+        draggable: true,
+      });
+      
+      markerRef.current = placemark;
+      map.geoObjects.add(placemark);
+      
+      // Update coordinates when marker is dragged
+      placemark.events.add('dragend', () => {
+        const coords = placemark.geometry.getCoordinates();
+        setEditLatitude(coords[0]);
+        setEditLongitude(coords[1]);
+      });
+      
+      // Update coordinates when clicking on map
+      map.events.add('click', (e: any) => {
+        const coords = e.get('coords');
+        placemark.geometry.setCoordinates(coords);
+        setEditLatitude(coords[0]);
+        setEditLongitude(coords[1]);
+      });
+    });
+    
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.destroy();
+        mapInstanceRef.current = null;
+        markerRef.current = null;
+      }
+    };
+  }, [editDialogOpen, editingBusiness, isLoaded]);
+
+  // Reset map when dialog closes
+  useEffect(() => {
+    if (!editDialogOpen) {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.destroy();
+        mapInstanceRef.current = null;
+        markerRef.current = null;
+      }
+    }
+  }, [editDialogOpen]);
 
   if (isLoading) {
     return (
@@ -151,6 +231,8 @@ export default function AdminBusinesses() {
                             size="icon"
                             onClick={() => {
                               setEditingBusiness(business);
+                              setEditLatitude(business.latitude ?? null);
+                              setEditLongitude(business.longitude ?? null);
                               setEditDialogOpen(true);
                             }}
                             data-testid={`button-edit-${business.id}`}
@@ -226,6 +308,25 @@ export default function AdminBusinesses() {
                                 data-testid="input-edit-hours"
                               />
                             </div>
+                            <div className="space-y-2">
+                              <Label className="flex items-center gap-2">
+                                <MapPin className="h-4 w-4" />
+                                Местоположение на карте
+                              </Label>
+                              <p className="text-xs text-muted-foreground">
+                                Кликните на карту или перетащите маркер, чтобы указать местоположение
+                              </p>
+                              <div 
+                                ref={mapContainerRef} 
+                                className="h-64 rounded-lg border overflow-hidden"
+                                data-testid="map-edit-location"
+                              />
+                              {(editLatitude !== null && editLongitude !== null) && (
+                                <p className="text-xs text-muted-foreground">
+                                  Координаты: {editLatitude?.toFixed(6)}, {editLongitude?.toFixed(6)}
+                                </p>
+                              )}
+                            </div>
                             <Button type="submit" className="w-full" disabled={updateBusinessMutation.isPending}>
                               {updateBusinessMutation.isPending ? "Сохранение..." : "Сохранить"}
                             </Button>
@@ -250,7 +351,7 @@ export default function AdminBusinesses() {
                         <User className="h-4 w-4" />
                         Владелец компании
                       </p>
-                      <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+                      <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-4">
                         <div className="flex items-center gap-2 text-sm">
                           <span className="text-muted-foreground">Имя:</span>
                           <span>{business.owner.firstName || 'Не указано'} {business.owner.lastName || ''}</span>
@@ -260,6 +361,14 @@ export default function AdminBusinesses() {
                             <Mail className="h-3 w-3 text-muted-foreground" />
                             <a href={`mailto:${business.owner.email}`} className="text-primary hover:underline">
                               {business.owner.email}
+                            </a>
+                          </div>
+                        )}
+                        {business.owner.phone && (
+                          <div className="flex items-center gap-2 text-sm">
+                            <Phone className="h-3 w-3 text-muted-foreground" />
+                            <a href={`tel:${business.owner.phone}`} className="text-primary hover:underline">
+                              {business.owner.phone}
                             </a>
                           </div>
                         )}
