@@ -52,3 +52,13 @@ export function useUpdateUserPreferences() {
     },
   });
 }
+
+export function useUserCity() {
+  const { data: preferences } = useUserPreferences();
+  const { data: cities } = useCities();
+  
+  if (!preferences?.cityId || !cities) return { data: null };
+  
+  const city = cities.find(c => c.id === preferences.cityId);
+  return { data: city || null };
+}

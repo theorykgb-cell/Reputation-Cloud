@@ -1,17 +1,16 @@
-import { useState, useMemo } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import { Icon, divIcon } from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { useState, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { motion } from 'framer-motion';
-import { MapPin, Star, Phone, Clock, Building2, ChevronRight, Search, Filter } from 'lucide-react';
+import { MapPin, Star, Phone, Clock, Building2, ChevronRight, Search, Filter, Navigation as NavIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Navigation } from '@/components/Navigation';
+import { YandexMap, YandexMapRef } from '@/components/YandexMap';
+import { useCities, useUserCity } from '@/hooks/use-cities';
 import type { Business } from '@shared/schema';
 
 interface MapBusiness extends Business {
@@ -21,99 +20,95 @@ interface MapBusiness extends Business {
 
 const russiaCenter: [number, number] = [55.7558, 37.6173];
 
-const defaultIcon = new Icon({
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41]
-});
-
-function createClusterIcon(count: number) {
-  return divIcon({
-    html: `<div class="cluster-icon">${count}</div>`,
-    className: 'custom-cluster-icon',
-    iconSize: [40, 40],
-  });
-}
-
-function BusinessPopup({ business }: { business: MapBusiness }) {
+function BusinessCard({ business, isSelected, onClick }: { 
+  business: MapBusiness; 
+  isSelected: boolean;
+  onClick: () => void;
+}) {
   const [showPhone, setShowPhone] = useState(false);
   
   return (
-    <div className="min-w-[280px] max-w-[320px]">
-      {business.coverImageUrl && (
-        <div className="relative h-32 -mx-3 -mt-3 mb-3 overflow-hidden rounded-t-lg">
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      className={`p-4 rounded-lg transition-colors ${isSelected ? 'bg-primary/10 ring-1 ring-primary' : 'bg-background/80'}`}
+    >
+      <div className="flex items-start gap-3">
+        {business.logoUrl ? (
           <img 
-            src={business.coverImageUrl} 
-            alt={business.name}
-            className="w-full h-full object-cover"
+            src={business.logoUrl} 
+            alt="" 
+            className="w-14 h-14 rounded-lg object-cover shrink-0"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-          {business.logoUrl && (
-            <img 
-              src={business.logoUrl}
-              alt=""
-              className="absolute bottom-2 left-2 w-12 h-12 rounded-lg border-2 border-white object-cover"
-            />
-          )}
-        </div>
-      )}
-      
-      <div className="space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="font-semibold text-base leading-tight">{business.name}</h3>
-          {business.verified && (
-            <Badge variant="secondary" className="shrink-0 text-xs">Проверено</Badge>
-          )}
-        </div>
-        
-        <div className="flex items-center gap-2 text-sm">
-          <div className="flex items-center gap-1 text-amber-500">
-            <Star className="w-4 h-4 fill-current" />
-            <span className="font-medium">{business.averageRating?.toFixed(1) || '0.0'}</span>
+        ) : (
+          <div className="w-14 h-14 rounded-lg bg-muted flex items-center justify-center shrink-0">
+            <Building2 className="w-6 h-6 text-muted-foreground" />
           </div>
-          <span className="text-muted-foreground">
-            {business.reviewCount || 0} отзывов
-          </span>
+        )}
+        
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="font-semibold text-sm leading-tight truncate">{business.name}</h3>
+            {business.verified && (
+              <Badge variant="secondary" className="shrink-0 text-xs">Проверено</Badge>
+            )}
+          </div>
+          
+          <div className="flex items-center gap-2 mt-1 text-sm">
+            <div className="flex items-center gap-1 text-amber-500">
+              <Star className="w-3.5 h-3.5 fill-current" />
+              <span className="font-medium">{business.averageRating?.toFixed(1) || '0.0'}</span>
+            </div>
+            <span className="text-muted-foreground text-xs">
+              {business.reviewCount || 0} отзывов
+            </span>
+          </div>
+          
+          {business.address && (
+            <p className="text-xs text-muted-foreground mt-1 flex items-start gap-1">
+              <MapPin className="w-3 h-3 shrink-0 mt-0.5" />
+              <span className="truncate">{business.address}</span>
+            </p>
+          )}
         </div>
-        
-        {business.address && (
-          <p className="text-sm text-muted-foreground flex items-start gap-1.5">
-            <MapPin className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{business.address}</span>
-          </p>
-        )}
-        
-        {business.openingHours && (
-          <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-            <Clock className="w-4 h-4 shrink-0" />
-            <span>{business.openingHours}</span>
-          </p>
-        )}
-        
+      </div>
+      
+      <div className="flex gap-2 mt-3">
         {business.phone && (
           <Button
-            variant="default"
-            className="w-full mt-2"
-            onClick={() => setShowPhone(!showPhone)}
+            variant="outline"
+            size="sm"
+            className="flex-1"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowPhone(!showPhone);
+            }}
             data-testid={`button-show-phone-${business.id}`}
           >
-            <Phone className="w-4 h-4 mr-2" />
-            {showPhone ? business.phone : `${business.phone.slice(0, 8)}... — показать`}
+            <Phone className="w-3.5 h-3.5 mr-1.5" />
+            {showPhone ? business.phone : 'Показать'}
           </Button>
         )}
         
-        <Link href={`/businesses/${business.id}`}>
-          <Button variant="outline" className="w-full mt-2" data-testid={`link-business-${business.id}`}>
-            Подробнее
-            <ChevronRight className="w-4 h-4 ml-1" />
-          </Button>
-        </Link>
+        <Button
+          variant="default"
+          size="sm"
+          className="flex-1"
+          onClick={onClick}
+          data-testid={`button-center-map-${business.id}`}
+        >
+          <NavIcon className="w-3.5 h-3.5 mr-1.5" />
+          На карте
+        </Button>
       </div>
-    </div>
+      
+      <Link href={`/businesses/${business.id}`}>
+        <Button variant="ghost" size="sm" className="w-full mt-2" data-testid={`link-business-${business.id}`}>
+          Подробнее
+          <ChevronRight className="w-4 h-4 ml-1" />
+        </Button>
+      </Link>
+    </motion.div>
   );
 }
 
@@ -122,19 +117,25 @@ function MapControls({
   setSearchQuery, 
   category, 
   setCategory,
-  categories 
+  categories,
+  cityId,
+  setCityId,
 }: {
   searchQuery: string;
   setSearchQuery: (v: string) => void;
   category: string;
   setCategory: (v: string) => void;
   categories: string[];
+  cityId: string;
+  setCityId: (v: string) => void;
 }) {
+  const { data: cities } = useCities();
+  
   return (
     <motion.div 
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="absolute top-4 left-4 right-4 z-[1000] flex flex-wrap gap-2"
+      className="absolute top-4 left-4 right-4 z-[100] flex flex-wrap gap-2"
     >
       <div className="relative flex-1 min-w-[200px] max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -146,6 +147,19 @@ function MapControls({
           data-testid="input-map-search"
         />
       </div>
+      
+      <Select value={cityId} onValueChange={setCityId}>
+        <SelectTrigger className="w-[180px] bg-background/95 backdrop-blur-sm shadow-lg border-0" data-testid="select-map-city">
+          <MapPin className="w-4 h-4 mr-2" />
+          <SelectValue placeholder="Город" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">Все города</SelectItem>
+          {cities?.map(city => (
+            <SelectItem key={city.id} value={String(city.id)}>{city.name}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       
       <Select value={category} onValueChange={setCategory}>
         <SelectTrigger className="w-[180px] bg-background/95 backdrop-blur-sm shadow-lg border-0" data-testid="select-map-category">
@@ -166,50 +180,30 @@ function MapControls({
 function BusinessList({ businesses, selectedId, onSelect }: { 
   businesses: MapBusiness[]; 
   selectedId: number | null;
-  onSelect: (id: number) => void;
+  onSelect: (business: MapBusiness) => void;
 }) {
   return (
-    <div className="absolute bottom-4 left-4 right-4 z-[1000] md:left-auto md:top-20 md:bottom-4 md:w-80">
+    <div className="absolute bottom-4 left-4 right-4 z-[100] md:left-auto md:top-20 md:bottom-4 md:w-96">
       <Card className="bg-background/95 backdrop-blur-sm shadow-xl max-h-[300px] md:max-h-[calc(100vh-120px)] overflow-hidden flex flex-col">
         <div className="p-3 border-b flex items-center gap-2">
           <Building2 className="w-4 h-4 text-primary" />
           <span className="font-medium text-sm">Компании на карте</span>
           <Badge variant="secondary" className="ml-auto">{businesses.length}</Badge>
         </div>
-        <div className="overflow-y-auto flex-1">
+        <div className="overflow-y-auto flex-1 p-2 space-y-2">
           {businesses.map(business => (
-            <button
+            <BusinessCard
               key={business.id}
-              onClick={() => onSelect(business.id)}
-              className={`w-full p-3 text-left hover-elevate border-b last:border-b-0 transition-colors ${
-                selectedId === business.id ? 'bg-primary/10' : ''
-              }`}
-              data-testid={`button-select-business-${business.id}`}
-            >
-              <div className="flex items-start gap-3">
-                {business.logoUrl ? (
-                  <img src={business.logoUrl} alt="" className="w-10 h-10 rounded-lg object-cover" />
-                ) : (
-                  <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
-                    <Building2 className="w-5 h-5 text-muted-foreground" />
-                  </div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate">{business.name}</p>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <div className="flex items-center gap-1 text-amber-500">
-                      <Star className="w-3 h-3 fill-current" />
-                      <span className="text-xs font-medium">{business.averageRating?.toFixed(1) || '0.0'}</span>
-                    </div>
-                    <span className="text-xs text-muted-foreground">{business.city}</span>
-                  </div>
-                </div>
-              </div>
-            </button>
+              business={business}
+              isSelected={selectedId === business.id}
+              onClick={() => onSelect(business)}
+            />
           ))}
           {businesses.length === 0 && (
             <div className="p-6 text-center text-muted-foreground text-sm">
-              Нет компаний с указанным местоположением
+              <MapPin className="w-8 h-8 mx-auto mb-2 opacity-50" />
+              <p>Нет компаний с указанным местоположением</p>
+              <p className="text-xs mt-1">Попробуйте изменить фильтры</p>
             </div>
           )}
         </div>
@@ -218,22 +212,39 @@ function BusinessList({ businesses, selectedId, onSelect }: {
   );
 }
 
-function MapViewUpdater({ center, zoom }: { center: [number, number]; zoom: number }) {
-  const map = useMap();
-  map.setView(center, zoom);
-  return null;
-}
-
 export default function Map() {
   const [searchQuery, setSearchQuery] = useState('');
   const [category, setCategory] = useState('all');
+  const [cityId, setCityId] = useState('all');
   const [selectedBusinessId, setSelectedBusinessId] = useState<number | null>(null);
-  const [mapCenter, setMapCenter] = useState<[number, number]>(russiaCenter);
-  const [mapZoom, setMapZoom] = useState(5);
+  const mapRef = useRef<YandexMapRef>(null);
+  
+  const { data: userCity } = useUserCity();
+  const { data: cities } = useCities();
 
   const { data: mapData, isLoading } = useQuery<{ businesses: MapBusiness[]; categories: string[] }>({
     queryKey: ['/api/businesses/map'],
   });
+
+  const selectedCity = useMemo(() => {
+    if (cityId === 'all') return null;
+    return cities?.find(c => c.id === Number(cityId));
+  }, [cityId, cities]);
+
+  const mapCenter = useMemo((): [number, number] => {
+    if (selectedCity) {
+      return [selectedCity.latitude, selectedCity.longitude];
+    }
+    if (userCity) {
+      return [userCity.latitude, userCity.longitude];
+    }
+    return russiaCenter;
+  }, [selectedCity, userCity]);
+
+  const mapZoom = useMemo(() => {
+    if (selectedCity || userCity) return 12;
+    return 5;
+  }, [selectedCity, userCity]);
 
   const filteredBusinesses = useMemo(() => {
     if (!mapData?.businesses) return [];
@@ -243,7 +254,8 @@ export default function Map() {
       
       const matchesSearch = !searchQuery || 
         b.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        b.city?.toLowerCase().includes(searchQuery.toLowerCase());
+        b.city?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        b.address?.toLowerCase().includes(searchQuery.toLowerCase());
       
       const matchesCategory = category === 'all' || b.category === category;
       
@@ -251,12 +263,27 @@ export default function Map() {
     });
   }, [mapData?.businesses, searchQuery, category]);
 
-  const handleBusinessSelect = (id: number) => {
-    setSelectedBusinessId(id);
-    const business = filteredBusinesses.find(b => b.id === id);
+  const markers = useMemo(() => {
+    return filteredBusinesses.map(b => ({
+      id: b.id,
+      latitude: b.latitude!,
+      longitude: b.longitude!,
+      title: b.name,
+    }));
+  }, [filteredBusinesses]);
+
+  const handleBusinessSelect = (business: MapBusiness) => {
+    setSelectedBusinessId(business.id);
+    if (business.latitude && business.longitude) {
+      mapRef.current?.setCenter([business.latitude, business.longitude], 15);
+    }
+  };
+
+  const handleMarkerClick = (marker: { id: number | string }) => {
+    setSelectedBusinessId(Number(marker.id));
+    const business = filteredBusinesses.find(b => b.id === marker.id);
     if (business?.latitude && business?.longitude) {
-      setMapCenter([business.latitude, business.longitude]);
-      setMapZoom(15);
+      mapRef.current?.setCenter([business.latitude, business.longitude], 15);
     }
   };
 
@@ -271,32 +298,15 @@ export default function Map() {
           </div>
         ) : (
           <>
-            <MapContainer
-              center={russiaCenter}
-              zoom={5}
+            <YandexMap
+              ref={mapRef}
+              center={mapCenter}
+              zoom={mapZoom}
+              markers={markers}
+              onMarkerClick={handleMarkerClick}
+              selectedMarkerId={selectedBusinessId}
               className="h-full w-full"
-              zoomControl={false}
-            >
-              <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              />
-              
-              {filteredBusinesses.map(business => (
-                <Marker
-                  key={business.id}
-                  position={[business.latitude!, business.longitude!]}
-                  icon={defaultIcon}
-                  eventHandlers={{
-                    click: () => setSelectedBusinessId(business.id),
-                  }}
-                >
-                  <Popup>
-                    <BusinessPopup business={business} />
-                  </Popup>
-                </Marker>
-              ))}
-            </MapContainer>
+            />
             
             <MapControls
               searchQuery={searchQuery}
@@ -304,6 +314,8 @@ export default function Map() {
               category={category}
               setCategory={setCategory}
               categories={mapData?.categories || []}
+              cityId={cityId}
+              setCityId={setCityId}
             />
             
             <BusinessList
@@ -314,32 +326,6 @@ export default function Map() {
           </>
         )}
       </div>
-      
-      <style>{`
-        .leaflet-popup-content-wrapper {
-          border-radius: 12px;
-          box-shadow: 0 10px 40px rgba(0,0,0,0.15);
-        }
-        .leaflet-popup-content {
-          margin: 12px;
-        }
-        .leaflet-container {
-          font-family: inherit;
-        }
-        .custom-cluster-icon .cluster-icon {
-          background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
-          color: white;
-          border-radius: 50%;
-          width: 40px;
-          height: 40px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-weight: 600;
-          font-size: 14px;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-        }
-      `}</style>
     </div>
   );
 }

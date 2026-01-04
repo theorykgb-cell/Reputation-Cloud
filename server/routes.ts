@@ -16,6 +16,13 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   registerImageRoutes(app);
   registerObjectStorageRoutes(app);
 
+  // Config endpoints for frontend
+  app.get('/api/config/maps', (req, res) => {
+    res.json({
+      apiKey: process.env.YANDEX_MAPS_API_KEY || '',
+    });
+  });
+
   // Users
   app.get(api.users.me.path, (req, res) => {
     // req.user is populated by Replit Auth (passport)
