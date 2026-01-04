@@ -38,8 +38,18 @@ export default function BusinessProfile() {
       
       {/* Header Banner */}
       <div className="h-64 bg-slate-900 relative overflow-hidden">
-         {/* Using a solid color as fallback/base for professional look instead of random stock image */}
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/80 to-accent/80 opacity-90" />
+        {business.coverImageUrl ? (
+          <>
+            <img 
+              src={business.coverImageUrl} 
+              alt="Cover" 
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-black/40" />
+          </>
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-r from-primary/80 to-accent/80 opacity-90" />
+        )}
       </div>
 
       <div className="container mx-auto px-4 -mt-20 relative z-10 pb-20">
@@ -49,24 +59,33 @@ export default function BusinessProfile() {
           <div className="flex-1 w-full">
             <div className="bg-card rounded-2xl p-8 shadow-lg border border-border/50 mb-8">
               <div className="flex flex-col md:flex-row justify-between gap-6">
-                <div>
-                  <h1 className="text-4xl font-display font-bold mb-2 flex items-center gap-2">
-                    {business.name}
-                    {business.verified && <ShieldCheck className="text-blue-500" size={24} />}
-                  </h1>
-                  <p className="text-lg text-muted-foreground mb-4 max-w-2xl">{business.description}</p>
-                  
-                  <div className="flex flex-wrap gap-6 text-sm">
-                    {business.address && (
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <MapPin size={16} /> {business.address}
-                      </div>
-                    )}
-                    {business.website && (
-                      <div className="flex items-center gap-2 text-primary hover:underline cursor-pointer">
-                        <Globe size={16} /> <a href={business.website} target="_blank" rel="noopener">{business.website}</a>
-                      </div>
-                    )}
+                <div className="flex gap-4">
+                  {business.logoUrl && (
+                    <img 
+                      src={business.logoUrl} 
+                      alt={business.name} 
+                      className="h-20 w-20 rounded-lg object-cover border border-border flex-shrink-0"
+                    />
+                  )}
+                  <div>
+                    <h1 className="text-4xl font-display font-bold mb-2 flex items-center gap-2">
+                      {business.name}
+                      {business.verified && <ShieldCheck className="text-blue-500" size={24} />}
+                    </h1>
+                    <p className="text-lg text-muted-foreground mb-4 max-w-2xl">{business.description}</p>
+                    
+                    <div className="flex flex-wrap gap-6 text-sm">
+                      {business.address && (
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <MapPin size={16} /> {business.address}
+                        </div>
+                      )}
+                      {business.website && (
+                        <div className="flex items-center gap-2 text-primary hover:underline cursor-pointer">
+                          <Globe size={16} /> <a href={business.website} target="_blank" rel="noopener">{business.website}</a>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 

@@ -22,8 +22,9 @@ export default function Settings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
-  const [logoUrl, setLogoUrl] = useState<string | null>(null);
-  const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
+  const [logoUrl, setLogoUrl] = useState<string | null>(business?.logoUrl || null);
+  const [coverImageUrl, setCoverImageUrl] = useState<string | null>(business?.coverImageUrl || null);
+  const [hasImageChanges, setHasImageChanges] = useState(false);
   const { uploadFile, isUploading } = useUpload();
   const logoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -67,7 +68,7 @@ export default function Settings() {
     const result = await uploadFile(file);
     if (result) {
       setLogoUrl(result.objectPath);
-      toast({ title: "Логотип загружен", description: "Не забудьте сохранить изменения" });
+      setHasImageChanges(true);
     }
   };
 
@@ -77,8 +78,19 @@ export default function Settings() {
     const result = await uploadFile(file);
     if (result) {
       setCoverImageUrl(result.objectPath);
-      toast({ title: "Обложка загружена", description: "Не забудьте сохранить изменения" });
+      setHasImageChanges(true);
     }
+  };
+
+  const handleSaveImages = () => {
+    updateBusinessMutation.mutate({
+      logoUrl: logoUrl || null,
+      coverImageUrl: coverImageUrl || null,
+    }, {
+      onSuccess: () => {
+        setHasImageChanges(false);
+      }
+    });
   };
 
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -246,7 +258,7 @@ export default function Settings() {
                           type="button" 
                           variant="ghost" 
                           size="sm"
-                          onClick={() => setLogoUrl('')}
+                          onClick={() => { setLogoUrl(''); setHasImageChanges(true); }}
                           data-testid="button-remove-logo"
                         >
                           <X className="h-4 w-4 mr-2" />
@@ -295,7 +307,7 @@ export default function Settings() {
                           type="button" 
                           variant="ghost" 
                           size="sm"
-                          onClick={() => setCoverImageUrl('')}
+                          onClick={() => { setCoverImageUrl(''); setHasImageChanges(true); }}
                           data-testid="button-remove-cover"
                         >
                           <X className="h-4 w-4" />
@@ -305,6 +317,18 @@ export default function Settings() {
                   </div>
                 </div>
               </div>
+              {hasImageChanges && (
+                <div className="pt-4 border-t">
+                  <Button 
+                    onClick={handleSaveImages} 
+                    disabled={updateBusinessMutation.isPending}
+                    data-testid="button-save-images"
+                  >
+                    <Save className="h-4 w-4 mr-2" />
+                    {updateBusinessMutation.isPending ? "Сохранение..." : "Сохранить изображения"}
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
 
