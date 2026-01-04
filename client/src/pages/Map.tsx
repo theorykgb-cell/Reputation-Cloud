@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { motion } from 'framer-motion';
-import { MapPin, Star, Phone, Clock, Building2, ChevronRight, Search, Filter, Navigation as NavIcon } from 'lucide-react';
+import { MapPin, Phone, Clock, Building2, ChevronRight, Search, Filter, Navigation as NavIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Navigation } from '@/components/Navigation';
 import { YandexMap, YandexMapRef } from '@/components/YandexMap';
+import { StarRating } from '@/components/StarRating';
 import { useCities, useUserCity } from '@/hooks/use-cities';
 import type { Business } from '@shared/schema';
 
@@ -61,10 +62,7 @@ function BusinessCard({ business, isSelected, onClick }: {
           </div>
           
           <div className="flex items-center gap-2 mt-1 text-sm">
-            <div className="flex items-center gap-1 text-amber-500">
-              <Star className="w-3.5 h-3.5 fill-current" />
-              <span className="font-medium">{business.averageRating?.toFixed(1) || '0.0'}</span>
-            </div>
+            <StarRating rating={business.averageRating || 0} size="sm" showValue animated={false} />
             <span className="text-muted-foreground text-xs">
               {business.reviewCount || 0} отзывов
             </span>

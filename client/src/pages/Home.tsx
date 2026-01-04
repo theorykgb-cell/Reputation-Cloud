@@ -7,6 +7,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { useBusinesses, useBusinessSuggestions } from "@/hooks/use-business";
 import { Link, useLocation } from "wouter";
 import { Card } from "@/components/ui/card";
+import { StarRating } from "@/components/StarRating";
 
 const fadeInUp = {
   initial: { opacity: 0, y: 30 },
@@ -146,10 +147,8 @@ export default function Home() {
                         <div className="font-semibold truncate">{s.name}</div>
                         <div className="text-xs text-muted-foreground">{s.category}</div>
                       </div>
-                      <div className="flex items-center gap-1 text-sm shrink-0">
-                        <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                        <span className="font-semibold">{s.averageRating.toFixed(1)}</span>
-                        <span className="text-muted-foreground">({s.reviewCount})</span>
+                      <div className="shrink-0">
+                        <StarRating rating={s.averageRating} size="sm" showValue animated={false} />
                       </div>
                     </motion.div>
                   </Link>
@@ -254,10 +253,7 @@ export default function Home() {
                       </div>
                       <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{business.description}</p>
                       <div className="flex items-center gap-2 text-sm">
-                        <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-yellow-500/10">
-                          <Star className="h-4 w-4 fill-yellow-500 text-yellow-500" />
-                          <span className="font-semibold text-yellow-600 dark:text-yellow-400">{(business as any).averageRating?.toFixed(1) || "0.0"}</span>
-                        </div>
+                        <StarRating rating={(business as any).averageRating || 0} size="sm" showValue animated={false} />
                         <span className="text-muted-foreground">({(business as any).reviewCount || 0} отзывов)</span>
                       </div>
                     </div>

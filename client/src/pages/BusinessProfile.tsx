@@ -3,6 +3,7 @@ import { useBusiness, useBusinessAnalytics, useSimilarBusinesses } from "@/hooks
 import { useReviews, useCreateReview } from "@/hooks/use-reviews";
 import { Navigation } from "@/components/Navigation";
 import { ReviewCard } from "@/components/ReviewCard";
+import { StarRating, InteractiveStarRating } from "@/components/StarRating";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { useState } from "react";
-import { Star, MapPin, Globe, ShieldCheck, Loader2, Phone, Clock, Building2 } from "lucide-react";
+import { MapPin, Globe, ShieldCheck, Loader2, Phone, Clock, Building2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { type InsertReview } from "@shared/schema";
@@ -93,9 +94,8 @@ export default function BusinessProfile() {
                 </div>
 
                 <div className="flex flex-col items-end gap-3">
-                  <div className="flex items-center gap-2">
-                    <Star className="h-8 w-8 fill-yellow-400 text-yellow-400" />
-                    <span className="text-4xl font-bold">{analytics?.averageRating?.toFixed(1) || "0.0"}</span>
+                  <div className="flex items-center gap-3">
+                    <StarRating rating={analytics?.averageRating || 0} size="lg" showValue />
                   </div>
                   <span className="text-muted-foreground">На основе {analytics?.totalReviews || 0} отзывов</span>
                   
@@ -178,10 +178,7 @@ export default function BusinessProfile() {
                             <div className="flex-1 min-w-0">
                               <p className="font-medium text-sm truncate">{similar.name}</p>
                               <div className="flex items-center gap-2 mt-0.5">
-                                <div className="flex items-center gap-1 text-amber-500">
-                                  <Star className="w-3 h-3 fill-current" />
-                                  <span className="text-xs font-medium">{similar.averageRating?.toFixed(1) || '0.0'}</span>
-                                </div>
+                                <StarRating rating={similar.averageRating || 0} size="sm" showValue animated={false} />
                                 <span className="text-xs text-muted-foreground">{similar.reviewCount} отз.</span>
                               </div>
                             </div>
@@ -204,7 +201,6 @@ export default function BusinessProfile() {
 function WriteReviewDialog({ businessId }: { businessId: number }) {
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(0);
-  const [hoverRating, setHoverRating] = useState(0);
   const { user } = useAuth();
   const { toast } = useToast();
   const createReview = useCreateReview();
@@ -245,23 +241,7 @@ function WriteReviewDialog({ businessId }: { businessId: number }) {
         <form onSubmit={handleSubmit} className="space-y-6 mt-4">
           <div className="space-y-2">
             <Label>Рейтинг</Label>
-            <div className="flex gap-1">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button
-                  key={star}
-                  type="button"
-                  className="focus:outline-none transition-transform hover:scale-110"
-                  onMouseEnter={() => setHoverRating(star)}
-                  onMouseLeave={() => setHoverRating(0)}
-                  onClick={() => setRating(star)}
-                >
-                  <Star 
-                    size={32} 
-                    className={star <= (hoverRating || rating) ? "fill-yellow-400 text-yellow-400" : "text-muted"} 
-                  />
-                </button>
-              ))}
-            </div>
+            <InteractiveStarRating rating={rating} onChange={setRating} size="xl" />
           </div>
 
           <div className="space-y-2">

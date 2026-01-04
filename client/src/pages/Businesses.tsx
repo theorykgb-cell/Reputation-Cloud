@@ -2,8 +2,9 @@ import { Navigation } from "@/components/Navigation";
 import { useBusinesses, useBusinessFilterOptions, useBusinessSuggestions, type BusinessFilters } from "@/hooks/use-business";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { StarRating } from "@/components/StarRating";
 import { Link, useLocation } from "wouter";
-import { Star, ShieldCheck, Search, Loader2, Filter, X } from "lucide-react";
+import { ShieldCheck, Search, Loader2, Filter, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
@@ -137,10 +138,7 @@ export default function Businesses() {
                             <div className="text-xs text-muted-foreground flex items-center gap-2">
                               <span>{s.category}</span>
                               {s.averageRating > 0 && (
-                                <span className="flex items-center gap-0.5">
-                                  <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                                  {s.averageRating}
-                                </span>
+                                <StarRating rating={s.averageRating} size="sm" showValue animated={false} />
                               )}
                             </div>
                           </div>
@@ -307,9 +305,8 @@ export default function Businesses() {
                     </div>
                     <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{business.description}</p>
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-2 font-medium">
-                        <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
-                        <span>{(business as any).averageRating?.toFixed(1) || "0.0"}</span>
+                      <div className="flex items-center gap-1">
+                        <StarRating rating={(business as any).averageRating || 0} size="sm" showValue animated={false} />
                         <span className="text-xs text-muted-foreground">({(business as any).reviewCount || 0})</span>
                       </div>
                       <span className="text-xs px-2 py-1 bg-primary/10 text-primary rounded-full font-medium">

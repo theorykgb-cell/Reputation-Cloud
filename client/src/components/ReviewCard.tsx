@@ -1,7 +1,8 @@
 import { type Review, type Response } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Star, MessageCircle, Flag, CheckCircle2, MoreVertical, Check, X, Clock } from "lucide-react";
+import { StarRating } from "@/components/StarRating";
+import { MessageCircle, Flag, CheckCircle2, MoreVertical, Check, X, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ru } from "date-fns/locale";
@@ -56,15 +57,7 @@ export function ReviewCard({ review, onReply, onFlag, onApprove, onReject, isOwn
                 {isOwner && statusBadge()}
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex">
-                  {[...Array(5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      size={14}
-                      className={i < review.rating ? "fill-yellow-400 text-yellow-400" : "text-muted"}
-                    />
-                  ))}
-                </div>
+                <StarRating rating={review.rating} size="sm" animated={false} />
                 <span className="text-xs text-muted-foreground">
                   {format(new Date(review.createdAt!), "d MMM yyyy", { locale: ru })}
                 </span>
