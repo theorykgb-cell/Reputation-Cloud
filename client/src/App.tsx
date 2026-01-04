@@ -14,6 +14,7 @@ import BusinessProfile from "@/pages/BusinessProfile";
 import Overview from "@/pages/dashboard/Overview";
 import ReviewsManager from "@/pages/dashboard/ReviewsManager";
 import Tools from "@/pages/dashboard/Tools";
+import ForBusiness from "@/pages/ForBusiness";
 
 function Router() {
   return (
@@ -22,6 +23,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/businesses" component={Businesses} />
       <Route path="/businesses/:id" component={BusinessProfile} />
+      <Route path="/for-business" component={ForBusiness} />
       
       {/* Protected Dashboard Routes */}
       <Route path="/dashboard" component={Overview} />
