@@ -32,9 +32,20 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   app.get(api.businesses.list.path, async (req, res) => {
-    const { category, search } = req.query as any;
-    const businesses = await storage.getBusinesses(category, search);
+    const { category, industry, city, minRating, search } = req.query as any;
+    const businesses = await storage.getBusinesses({
+      category,
+      industry,
+      city,
+      minRating: minRating ? Number(minRating) : undefined,
+      search
+    });
     res.json(businesses);
+  });
+
+  app.get('/api/businesses/filters', async (req, res) => {
+    const options = await storage.getBusinessFilterOptions();
+    res.json(options);
   });
 
   app.get(api.businesses.get.path, async (req, res) => {
@@ -74,9 +85,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     if (!business) return res.status(404).json({ message: "Business not found" });
     if (business.ownerId !== userId) return res.status(403).json({ message: "Not authorized to update this business" });
     
-    const { name, description, category, address, website, logoUrl, coverImageUrl } = req.body;
+    const { name, description, category, industry, city, address, website, logoUrl, coverImageUrl } = req.body;
     const updated = await storage.updateBusiness(businessId, {
-      name, description, category, address, website, logoUrl, coverImageUrl
+      name, description, category, industry, city, address, website, logoUrl, coverImageUrl
     });
     res.json(updated);
   });
