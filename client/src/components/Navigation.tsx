@@ -78,6 +78,11 @@ export function Navigation() {
           </Link>
           {user ? (
             <div className="flex items-center gap-4">
+              {user.role === 'admin' && (
+                <Link href="/admin">
+                  <Button variant="destructive" size="sm" data-testid="link-admin">Админ</Button>
+                </Link>
+              )}
               <Link href="/author">
                 <Button variant="ghost" size="sm">Кабинет автора</Button>
               </Link>

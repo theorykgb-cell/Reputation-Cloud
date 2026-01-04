@@ -22,6 +22,14 @@ import ForBusiness from "@/pages/ForBusiness";
 import AuthorCabinet from "@/pages/author/AuthorCabinet";
 import ForAuthors from "@/pages/author/ForAuthors";
 
+// Admin Pages
+import AdminOverview from "@/pages/admin/AdminOverview";
+import AdminUsers from "@/pages/admin/AdminUsers";
+import AdminBusinesses from "@/pages/admin/AdminBusinesses";
+import AdminAuthors from "@/pages/admin/AdminAuthors";
+import AdminReviews from "@/pages/admin/AdminReviews";
+import AdminWithdrawals from "@/pages/admin/AdminWithdrawals";
+
 function DashboardRoutes() {
   return (
     <DashboardLayout>
@@ -50,6 +58,14 @@ function Router() {
       {/* Protected Dashboard Routes - wrapped in DashboardLayout for context */}
       <Route path="/dashboard/:rest*" component={DashboardRoutes} />
       <Route path="/dashboard" component={DashboardRoutes} />
+      
+      {/* Admin Routes */}
+      <Route path="/admin" component={AdminOverview} />
+      <Route path="/admin/users" component={AdminUsers} />
+      <Route path="/admin/businesses" component={AdminBusinesses} />
+      <Route path="/admin/authors" component={AdminAuthors} />
+      <Route path="/admin/reviews" component={AdminReviews} />
+      <Route path="/admin/withdrawals" component={AdminWithdrawals} />
       
       {/* 404 Fallback */}
       <Route component={NotFound} />
