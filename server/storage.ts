@@ -6,7 +6,21 @@ import {
   type Author, type InsertAuthor, type AuthorEarning, type InsertAuthorEarning,
   type WithdrawalRequest, type InsertWithdrawalRequest
 } from "@shared/schema";
-import { eq, desc, and, ilike, sql } from "drizzle-orm";
+import { eq, desc, and, ilike, sql, gte, isNotNull } from "drizzle-orm";
+
+export interface BusinessFilters {
+  category?: string;
+  industry?: string;
+  city?: string;
+  minRating?: number;
+  search?: string;
+}
+
+export interface BusinessFilterOptions {
+  categories: string[];
+  industries: string[];
+  cities: string[];
+}
 
 export interface IStorage {
   // Users
@@ -20,7 +34,8 @@ export interface IStorage {
   // Businesses
   getBusiness(id: number): Promise<Business | undefined>;
   getBusinessesByOwner(ownerId: string): Promise<Business[]>;
-  getBusinesses(category?: string, search?: string): Promise<(Business & { averageRating: number; reviewCount: number })[]>;
+  getBusinesses(filters?: BusinessFilters): Promise<(Business & { averageRating: number; reviewCount: number })[]>;
+  getBusinessFilterOptions(): Promise<BusinessFilterOptions>;
   createBusiness(business: any): Promise<Business>;
   updateBusiness(id: number, business: any): Promise<Business>;
   deleteBusiness(id: number): Promise<void>;
@@ -101,11 +116,17 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(businesses).where(eq(businesses.ownerId, ownerId));
   }
 
-  async getBusinesses(category?: string, search?: string): Promise<(Business & { averageRating: number; reviewCount: number })[]> {
-    let query = db.select().from(businesses);
-    if (category) query = query.where(eq(businesses.category, category)) as any;
-    if (search) query = query.where(ilike(businesses.name, `%${search}%`)) as any;
-    const result = await query;
+  async getBusinesses(filters?: BusinessFilters): Promise<(Business & { averageRating: number; reviewCount: number })[]> {
+    const conditions = [];
+    
+    if (filters?.category) conditions.push(eq(businesses.category, filters.category));
+    if (filters?.industry) conditions.push(eq(businesses.industry, filters.industry));
+    if (filters?.city) conditions.push(eq(businesses.city, filters.city));
+    if (filters?.search) conditions.push(ilike(businesses.name, `%${filters.search}%`));
+    
+    const result = await db.select().from(businesses).where(
+      conditions.length ? and(...conditions) : undefined
+    );
     
     const withRatings = await Promise.all(result.map(async (business) => {
       const businessReviews = await db.select().from(reviews).where(
@@ -117,7 +138,26 @@ export class DatabaseStorage implements IStorage {
       return { ...business, averageRating: Number(avgRating.toFixed(1)), reviewCount: businessReviews.length };
     }));
     
+    // Filter by minimum rating if specified
+    if (filters?.minRating) {
+      return withRatings.filter(b => b.averageRating >= filters.minRating!);
+    }
+    
     return withRatings;
+  }
+
+  async getBusinessFilterOptions(): Promise<BusinessFilterOptions> {
+    const allBusinesses = await db.select({
+      category: businesses.category,
+      industry: businesses.industry,
+      city: businesses.city,
+    }).from(businesses);
+    
+    const categories = [...new Set(allBusinesses.map(b => b.category).filter(Boolean))];
+    const industries = [...new Set(allBusinesses.map(b => b.industry).filter(Boolean))] as string[];
+    const cities = [...new Set(allBusinesses.map(b => b.city).filter(Boolean))] as string[];
+    
+    return { categories, industries, cities };
   }
 
   async createBusiness(business: any): Promise<Business> {
