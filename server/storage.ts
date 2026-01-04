@@ -153,9 +153,9 @@ export class DatabaseStorage implements IStorage {
       city: businesses.city,
     }).from(businesses);
     
-    const categories = [...new Set(allBusinesses.map(b => b.category).filter(Boolean))];
-    const industries = [...new Set(allBusinesses.map(b => b.industry).filter(Boolean))] as string[];
-    const cities = [...new Set(allBusinesses.map(b => b.city).filter(Boolean))] as string[];
+    const categories = Array.from(new Set(allBusinesses.map(b => b.category).filter((x): x is string => !!x)));
+    const industries = Array.from(new Set(allBusinesses.map(b => b.industry).filter((x): x is string => !!x)));
+    const cities = Array.from(new Set(allBusinesses.map(b => b.city).filter((x): x is string => !!x)));
     
     return { categories, industries, cities };
   }

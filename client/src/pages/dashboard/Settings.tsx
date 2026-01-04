@@ -57,6 +57,8 @@ export default function Settings() {
       name: formData.get("name") as string,
       description: formData.get("description") as string || "",
       category: formData.get("category") as string,
+      industry: formData.get("industry") as string || undefined,
+      city: formData.get("city") as string || undefined,
       address: formData.get("address") as string || undefined,
       website: formData.get("website") as string || undefined,
     });
@@ -101,6 +103,8 @@ export default function Settings() {
       name: formData.get("name") as string,
       description: formData.get("description") as string || "",
       category: formData.get("category") as string,
+      industry: formData.get("industry") as string || undefined,
+      city: formData.get("city") as string || undefined,
       address: formData.get("address") as string || undefined,
       website: formData.get("website") as string || undefined,
       logoUrl: logoUrl || business?.logoUrl || undefined,
@@ -164,6 +168,25 @@ export default function Settings() {
                   placeholder="Расскажите о вашем бизнесе..."
                   className="min-h-[100px]"
                 />
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="industry">Отрасль</Label>
+                  <Input 
+                    id="industry" 
+                    name="industry"
+                    placeholder="IT, Финансы, Производство..."
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="city">Город</Label>
+                  <Input 
+                    id="city" 
+                    name="city"
+                    placeholder="Москва"
+                  />
+                </div>
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
@@ -378,6 +401,27 @@ export default function Settings() {
                     placeholder="Расскажите о вашем бизнесе..."
                     className="min-h-[100px]"
                   />
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="industry">Отрасль</Label>
+                    <Input 
+                      id="industry"
+                      name="industry"
+                      defaultValue={business?.industry || ""} 
+                      placeholder="IT, Финансы, Производство..."
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="city">Город</Label>
+                    <Input 
+                      id="city"
+                      name="city"
+                      defaultValue={business?.city || ""} 
+                      placeholder="Москва"
+                    />
+                  </div>
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
