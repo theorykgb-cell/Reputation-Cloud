@@ -2,11 +2,25 @@ import { useState, useRef, useEffect } from "react";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Star, ShieldCheck, BarChart3, TrendingUp } from "lucide-react";
-import { motion } from "framer-motion";
+import { Search, Star, ShieldCheck, BarChart3, TrendingUp, Sparkles, Zap, MessageCircle, ArrowRight } from "lucide-react";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { useBusinesses, useBusinessSuggestions } from "@/hooks/use-business";
 import { Link, useLocation } from "wouter";
 import { Card } from "@/components/ui/card";
+
+const fadeInUp = {
+  initial: { opacity: 0, y: 30 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.6, ease: [0.22, 0.61, 0.36, 1] }
+};
+
+const stagger = {
+  animate: {
+    transition: {
+      staggerChildren: 0.1
+    }
+  }
+};
 
 export default function Home() {
   const { data: businesses } = useBusinesses();
@@ -15,6 +29,9 @@ export default function Home() {
   const { data: suggestions } = useBusinessSuggestions(searchTerm);
   const searchRef = useRef<HTMLDivElement>(null);
   const [, navigate] = useLocation();
+  const { scrollY } = useScroll();
+  const heroOpacity = useTransform(scrollY, [0, 300], [1, 0]);
+  const heroScale = useTransform(scrollY, [0, 300], [1, 0.95]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -33,42 +50,60 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col overflow-x-hidden">
       <Navigation />
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden pt-20 pb-32">
-        <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent -z-10" />
-        <div className="absolute right-0 top-0 w-1/3 h-full bg-accent/5 skew-x-12 -z-10 blur-3xl" />
+      <motion.section 
+        style={{ opacity: heroOpacity, scale: heroScale }}
+        className="relative pt-20 pb-32 overflow-hidden"
+      >
+        {/* Animated Background Elements */}
+        <div className="absolute inset-0 -z-10">
+          <div className="absolute top-20 left-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl float-animation" />
+          <div className="absolute top-40 right-20 w-96 h-96 bg-accent/15 rounded-full blur-3xl float-animation" style={{ animationDelay: '-2s' }} />
+          <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-primary/10 rounded-full blur-3xl float-animation" style={{ animationDelay: '-4s' }} />
+        </div>
         
-        <div className="container mx-auto px-4 text-center max-w-4xl">
-          <motion.h1 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-5xl md:text-7xl font-display font-bold mb-6 tracking-tight"
+        <div className="container mx-auto px-4 text-center max-w-4xl relative">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5 }}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-8"
           >
-            Стройте доверие. <span className="text-gradient">Растите быстрее.</span>
+            <Sparkles className="h-4 w-4 text-primary" />
+            <span className="text-sm font-medium">Платформа нового поколения</span>
+          </motion.div>
+
+          <motion.h1 
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.1 }}
+            className="text-5xl md:text-7xl font-display font-bold mb-6 tracking-tight leading-tight"
+          >
+            Управляйте <span className="text-gradient">репутацией</span> с легкостью
           </motion.h1>
           <motion.p 
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-xl text-muted-foreground mb-10 max-w-2xl mx-auto"
+            transition={{ duration: 0.7, delay: 0.2 }}
+            className="text-xl text-muted-foreground mb-12 max-w-2xl mx-auto leading-relaxed"
           >
-            Комплексная платформа для управления репутацией вашего бизнеса и понимания мнений клиентов с помощью ИИ.
+            Wikick помогает бизнесу собирать отзывы, анализировать настроения клиентов и строить доверие с помощью ИИ
           </motion.p>
 
           <motion.div 
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="relative max-w-lg mx-auto"
+            transition={{ duration: 0.7, delay: 0.3 }}
+            className="relative max-w-xl mx-auto"
             ref={searchRef}
           >
-            <div className="flex bg-card p-2 rounded-2xl shadow-lg border border-border/50">
+            <div className="flex glass-card p-2">
               <Input 
-                placeholder="Поиск компании..." 
-                className="border-0 shadow-none focus-visible:ring-0 text-lg h-12"
+                placeholder="Найти компанию..." 
+                className="border-0 shadow-none focus-visible:ring-0 text-lg h-14 bg-transparent"
                 value={searchTerm}
                 onChange={(e) => {
                   setSearchTerm(e.target.value);
@@ -78,135 +113,265 @@ export default function Home() {
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                 data-testid="input-home-search"
               />
-              <Button size="lg" className="rounded-xl px-8" onClick={handleSearch} data-testid="button-home-search">
-                <Search className="mr-2 h-5 w-5" />
-                Найти
-              </Button>
+              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                <Button size="lg" className="rounded-xl px-8 h-14 bg-gradient-to-r from-primary to-accent hover:opacity-90 border-0" onClick={handleSearch} data-testid="button-home-search">
+                  <Search className="mr-2 h-5 w-5" />
+                  Найти
+                </Button>
+              </motion.div>
             </div>
             {showSuggestions && suggestions && suggestions.length > 0 && (
-              <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden">
-                {suggestions.map((s) => (
+              <motion.div 
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="absolute top-full left-0 right-0 mt-2 glass-card z-50 overflow-hidden"
+              >
+                {suggestions.map((s, i) => (
                   <Link 
                     key={s.id} 
                     href={`/businesses/${s.id}`}
                     onClick={() => setShowSuggestions(false)}
                   >
-                    <div className="flex items-center gap-3 p-3 hover-elevate cursor-pointer" data-testid={`suggestion-${s.id}`}>
-                      <div className="w-10 h-10 bg-secondary rounded-lg flex items-center justify-center text-sm font-bold text-primary shrink-0">
+                    <motion.div 
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: i * 0.05 }}
+                      className="flex items-center gap-3 p-4 hover:bg-secondary/50 cursor-pointer transition-colors" 
+                      data-testid={`suggestion-${s.id}`}
+                    >
+                      <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-accent/20 rounded-xl flex items-center justify-center text-sm font-bold text-primary shrink-0">
                         {s.name.substring(0, 2).toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="font-medium truncate">{s.name}</div>
+                        <div className="font-semibold truncate">{s.name}</div>
                         <div className="text-xs text-muted-foreground">{s.category}</div>
                       </div>
                       <div className="flex items-center gap-1 text-sm shrink-0">
-                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                        <span>{s.averageRating.toFixed(1)}</span>
+                        <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                        <span className="font-semibold">{s.averageRating.toFixed(1)}</span>
                         <span className="text-muted-foreground">({s.reviewCount})</span>
                       </div>
-                    </div>
+                    </motion.div>
                   </Link>
                 ))}
-              </div>
+              </motion.div>
             )}
           </motion.div>
+
+          {/* Stats */}
+          <motion.div 
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.5 }}
+            className="flex justify-center gap-12 mt-16"
+          >
+            <StatItem value="10K+" label="Компаний" />
+            <StatItem value="500K+" label="Отзывов" />
+            <StatItem value="98%" label="Довольных" />
+          </motion.div>
         </div>
-      </section>
+      </motion.section>
 
       {/* Features Grid */}
-      <section className="py-20 bg-secondary/30">
+      <motion.section 
+        initial="initial"
+        whileInView="animate"
+        viewport={{ once: true, margin: "-100px" }}
+        variants={stagger}
+        className="py-24 relative"
+      >
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/30 to-transparent -z-10" />
         <div className="container mx-auto px-4">
-          <div className="grid md:grid-cols-3 gap-8">
+          <motion.div variants={fadeInUp} className="text-center mb-16">
+            <h2 className="text-4xl font-display font-bold mb-4">Все инструменты в одном месте</h2>
+            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">Мощные функции для управления репутацией вашего бизнеса</p>
+          </motion.div>
+          <div className="grid md:grid-cols-3 gap-6">
             <FeatureCard 
-              icon={<Star className="h-8 w-8 text-yellow-500" />}
-              title="Собирайте отзывы"
-              description="Получайте подлинную обратную связь от ваших клиентов для укрепления доверия."
+              icon={<Star className="h-7 w-7" />}
+              title="Сбор отзывов"
+              description="QR-коды, виджеты и интеграции для простого сбора обратной связи от клиентов"
+              gradient="from-yellow-500/20 to-orange-500/20"
+              iconColor="text-yellow-500"
             />
             <FeatureCard 
-              icon={<BarChart3 className="h-8 w-8 text-primary" />}
+              icon={<Zap className="h-7 w-7" />}
               title="ИИ-аналитика"
-              description="Мгновенно понимайте настроения и тренды с помощью нашей панели аналитики."
+              description="Анализ настроений, NPS и автоматические инсайты для принятия решений"
+              gradient="from-primary/20 to-accent/20"
+              iconColor="text-primary"
             />
             <FeatureCard 
-              icon={<TrendingUp className="h-8 w-8 text-accent" />}
-              title="Улучшайте репутацию"
-              description="Отвечайте на отзывы и решайте проблемы, превращая критиков в сторонников."
+              icon={<MessageCircle className="h-7 w-7" />}
+              title="Модерация"
+              description="Отвечайте на отзывы публично или приватно, решайте проблемы быстро"
+              gradient="from-green-500/20 to-emerald-500/20"
+              iconColor="text-green-500"
             />
           </div>
         </div>
-      </section>
+      </motion.section>
 
       {/* Top Businesses */}
-      <section className="py-20">
+      <motion.section 
+        initial="initial"
+        whileInView="animate"
+        viewport={{ once: true, margin: "-100px" }}
+        variants={stagger}
+        className="py-24"
+      >
         <div className="container mx-auto px-4">
-          <div className="flex justify-between items-end mb-10">
+          <motion.div variants={fadeInUp} className="flex justify-between items-end mb-12">
             <div>
-              <h2 className="text-3xl font-display font-bold mb-2">Лучшие компании</h2>
-              <p className="text-muted-foreground">Откройте для себя компании, любимые сообществом</p>
+              <h2 className="text-4xl font-display font-bold mb-3">Лучшие компании</h2>
+              <p className="text-muted-foreground text-lg">Откройте для себя компании с отличной репутацией</p>
             </div>
-            <Link href="/businesses" className="text-primary font-medium hover:underline">Смотреть все</Link>
-          </div>
+            <Link href="/businesses">
+              <Button variant="ghost" className="gap-2 rounded-xl">
+                Смотреть все <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </motion.div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {businesses?.slice(0, 4).map((business) => (
-              <Link key={business.id} href={`/businesses/${business.id}`}>
-                <Card className="group cursor-pointer hover:shadow-xl transition-all duration-300 border-border/50 overflow-hidden">
-                  <div className="h-32 bg-secondary/50 flex items-center justify-center">
-                    <div className="w-16 h-16 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl font-bold text-primary">
-                      {business.name?.substring(0, 2).toUpperCase() || "B"}
+            {businesses?.slice(0, 4).map((business, i) => (
+              <motion.div key={business.id} variants={fadeInUp} custom={i}>
+                <Link href={`/businesses/${business.id}`}>
+                  <Card className="group cursor-pointer glass-card border-0 overflow-hidden transition-all duration-500 hover:shadow-glass-lg hover:-translate-y-1">
+                    <div className="h-28 bg-gradient-to-br from-primary/10 via-accent/10 to-secondary flex items-center justify-center relative overflow-hidden">
+                      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-accent/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                      <motion.div 
+                        whileHover={{ scale: 1.1, rotate: 5 }}
+                        className="w-16 h-16 bg-card rounded-2xl shadow-lg flex items-center justify-center text-xl font-bold text-primary z-10"
+                      >
+                        {business.name?.substring(0, 2).toUpperCase() || "B"}
+                      </motion.div>
                     </div>
-                  </div>
-                  <div className="p-5">
-                    <div className="flex justify-between items-start mb-2">
-                      <h3 className="font-bold text-lg group-hover:text-primary transition-colors">{business.name}</h3>
-                      {business.verified && <ShieldCheck className="text-green-500 h-5 w-5" />}
+                    <div className="p-5">
+                      <div className="flex justify-between items-start mb-2 gap-2">
+                        <h3 className="font-bold text-lg group-hover:text-primary transition-colors line-clamp-1">{business.name}</h3>
+                        {business.verified && <ShieldCheck className="text-green-500 h-5 w-5 shrink-0" />}
+                      </div>
+                      <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{business.description}</p>
+                      <div className="flex items-center gap-2 text-sm">
+                        <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-yellow-500/10">
+                          <Star className="h-4 w-4 fill-yellow-500 text-yellow-500" />
+                          <span className="font-semibold text-yellow-600 dark:text-yellow-400">{(business as any).averageRating?.toFixed(1) || "0.0"}</span>
+                        </div>
+                        <span className="text-muted-foreground">({(business as any).reviewCount || 0} отзывов)</span>
+                      </div>
                     </div>
-                    <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{business.description}</p>
-                    <div className="flex items-center gap-2 text-sm font-medium">
-                      <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                      <span>{(business as any).averageRating?.toFixed(1) || "0.0"}</span>
-                      <span className="text-muted-foreground">({(business as any).reviewCount || 0} отзывов)</span>
-                    </div>
-                  </div>
-                </Card>
-              </Link>
+                  </Card>
+                </Link>
+              </motion.div>
             ))}
           </div>
         </div>
-      </section>
+      </motion.section>
 
       {/* CTA Section */}
-      <section className="py-24 bg-primary text-primary-foreground relative overflow-hidden">
-        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&q=80')] opacity-10 bg-cover bg-center" />
+      <motion.section 
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true }}
+        className="py-24 relative overflow-hidden"
+      >
+        <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary to-accent" />
+        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&q=80')] opacity-10 bg-cover bg-center mix-blend-overlay" />
+        
+        {/* Animated orbs */}
+        <div className="absolute top-10 left-10 w-40 h-40 bg-white/10 rounded-full blur-2xl float-animation" />
+        <div className="absolute bottom-10 right-20 w-60 h-60 bg-white/10 rounded-full blur-3xl float-animation" style={{ animationDelay: '-3s' }} />
+        
         <div className="container mx-auto px-4 text-center relative z-10">
-          <h2 className="text-4xl font-display font-bold mb-6">Управляйте репутацией вашего бизнеса</h2>
-          <p className="text-xl text-primary-foreground/80 mb-10 max-w-2xl mx-auto">
-            Возьмите под контроль свое присутствие в интернете. Отвечайте на отзывы, анализируйте настроения клиентов и развивайте свой бизнес с помощью наших профессиональных инструментов.
-          </p>
-          <div className="flex justify-center gap-4">
+          <motion.h2 
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-4xl md:text-5xl font-display font-bold mb-6 text-white"
+          >
+            Готовы расти?
+          </motion.h2>
+          <motion.p 
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.1 }}
+            className="text-xl text-white/80 mb-10 max-w-2xl mx-auto"
+          >
+            Присоединяйтесь к тысячам компаний, которые уже управляют своей репутацией с Wikick
+          </motion.p>
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.2 }}
+            className="flex justify-center gap-4 flex-wrap"
+          >
             <Link href="/api/login">
-              <Button size="lg" variant="secondary" className="text-primary font-bold px-8 h-14 rounded-xl">
-                Начать бесплатно
-              </Button>
+              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                <Button size="lg" variant="secondary" className="font-bold px-10 h-14 rounded-xl shadow-xl">
+                  Начать бесплатно
+                </Button>
+              </motion.div>
             </Link>
-            <Link href="/demo">
-              <Button size="lg" variant="outline" className="text-white border-white/20 hover:bg-white/10 px-8 h-14 rounded-xl">
-                Посмотреть демо
-              </Button>
+            <Link href="/for-business">
+              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                <Button size="lg" variant="outline" className="text-white border-white/30 hover:bg-white/10 px-10 h-14 rounded-xl backdrop-blur-sm">
+                  Узнать больше
+                </Button>
+              </motion.div>
             </Link>
+          </motion.div>
+        </div>
+      </motion.section>
+
+      {/* Footer */}
+      <footer className="py-12 border-t border-border/50">
+        <div className="container mx-auto px-4">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+                <Sparkles className="h-4 w-4 text-white" />
+              </div>
+              <span className="font-display font-bold text-lg">Wikick</span>
+            </div>
+            <p className="text-sm text-muted-foreground">2026 Wikick. Все права защищены.</p>
           </div>
         </div>
-      </section>
+      </footer>
     </div>
   );
 }
 
-function FeatureCard({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) {
+function StatItem({ value, label }: { value: string; label: string }) {
   return (
-    <Card className="p-8 border-none shadow-lg bg-card/50 backdrop-blur-sm hover:-translate-y-1 transition-transform duration-300">
-      <div className="mb-6 p-3 bg-background rounded-xl w-fit shadow-sm">{icon}</div>
-      <h3 className="text-xl font-bold mb-3">{title}</h3>
-      <p className="text-muted-foreground leading-relaxed">{description}</p>
-    </Card>
+    <div className="text-center">
+      <div className="text-3xl font-display font-bold text-gradient">{value}</div>
+      <div className="text-sm text-muted-foreground mt-1">{label}</div>
+    </div>
+  );
+}
+
+function FeatureCard({ icon, title, description, gradient, iconColor }: { 
+  icon: React.ReactNode; 
+  title: string; 
+  description: string;
+  gradient: string;
+  iconColor: string;
+}) {
+  return (
+    <motion.div variants={fadeInUp}>
+      <Card className="p-8 glass-card border-0 group hover:shadow-glass-lg transition-all duration-500 hover:-translate-y-1">
+        <motion.div 
+          whileHover={{ scale: 1.1, rotate: 5 }}
+          className={`mb-6 p-4 rounded-2xl bg-gradient-to-br ${gradient} w-fit`}
+        >
+          <div className={iconColor}>{icon}</div>
+        </motion.div>
+        <h3 className="text-xl font-bold mb-3 group-hover:text-primary transition-colors">{title}</h3>
+        <p className="text-muted-foreground leading-relaxed">{description}</p>
+      </Card>
+    </motion.div>
   );
 }

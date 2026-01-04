@@ -12,7 +12,7 @@ export default function ForAuthors() {
             Зарабатывайте на отзывах
           </h1>
           <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-            Станьте автором на Reputation.io и получайте <strong className="text-foreground">150 рублей</strong> за каждый написанный отзыв
+            Станьте автором на Wikick и получайте <strong className="text-foreground">150 рублей</strong> за каждый написанный отзыв
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Link href="/author">

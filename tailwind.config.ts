@@ -83,9 +83,18 @@ export default {
         },
       },
       fontFamily: {
-        sans: ["Inter", "sans-serif"],
-        display: ["Outfit", "sans-serif"],
+        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        display: ["Plus Jakarta Sans", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
         mono: ["var(--font-mono)"],
+      },
+      boxShadow: {
+        'glass': '0 8px 32px rgba(0, 0, 0, 0.08)',
+        'glass-lg': '0 16px 48px rgba(0, 0, 0, 0.12)',
+        'glow': '0 0 40px -10px hsl(var(--primary) / 0.5)',
+        'glow-accent': '0 0 40px -10px hsl(var(--accent) / 0.5)',
+      },
+      backdropBlur: {
+        'glass': '20px',
       },
       keyframes: {
         "accordion-down": {

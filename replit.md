@@ -1,8 +1,8 @@
-# Reputation.io - Business Reputation Management Platform
+# Wikick - Business Reputation Management Platform
 
 ## Overview
 
-Reputation.io is a comprehensive business reputation management platform that enables companies to collect, manage, and analyze customer reviews. The platform features a public-facing frontend for consumers to discover businesses and leave reviews, alongside a subscription-based business dashboard for reputation analytics, review management, and customer engagement tools.
+Wikick is a comprehensive business reputation management platform that enables companies to collect, manage, and analyze customer reviews. The platform features a public-facing frontend for consumers to discover businesses and leave reviews, alongside a subscription-based business dashboard for reputation analytics, review management, and customer engagement tools.
 
 Key capabilities include:
 - Public business profiles with aggregated ratings and reviews
@@ -11,10 +11,13 @@ Key capabilities include:
 - AI-powered sentiment analysis on reviews
 - Review moderation workflow with public/private response options
 - Widget and QR code generators for review collection
+- Author payment system (150 rubles per review, minimum withdrawal 5000 RUB)
+- iOS 26 inspired modern UI with glassmorphism and fluid animations
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+Design style: iOS 26 inspired with glassmorphism, modern animations, vibrant teal/cyan primary color, electric violet accent.
 
 ## System Architecture
 
@@ -23,9 +26,10 @@ Preferred communication style: Simple, everyday language.
 - **Routing**: Wouter (lightweight React router)
 - **State Management**: TanStack React Query for server state
 - **Styling**: Tailwind CSS with shadcn/ui component library (New York style)
-- **Animations**: Framer Motion for page transitions and interactions
+- **Animations**: Framer Motion for page transitions and micro-interactions
 - **Build Tool**: Vite with HMR support
 - **Path Aliases**: `@/` maps to `client/src/`, `@shared/` maps to `shared/`
+- **Fonts**: Inter (body), Plus Jakarta Sans (headings)
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express
@@ -58,6 +62,13 @@ Preferred communication style: Simple, everyday language.
 - **Image Generation**: GPT-Image-1 model for image generation
 - **Batch Processing**: Rate-limited batch operations with retry logic for LLM calls
 
+### Design System
+- **Color Palette**: Teal/cyan primary (#0d9488), electric violet accent, pearl gray backgrounds
+- **Glass Effects**: Glassmorphism with backdrop-blur and semi-transparent backgrounds
+- **Animations**: Float animations, gradient shifts, scroll-triggered reveals
+- **Border Radius**: Large (1rem) for modern iOS-like appearance
+- **Shadows**: Soft glass shadows for depth
+
 ## External Dependencies
 
 ### Database
@@ -79,3 +90,4 @@ Preferred communication style: Simple, everyday language.
 - `recharts`: Dashboard analytics visualization
 - `lucide-react`: Icon library
 - `date-fns`: Date formatting
+- `framer-motion`: Animations and transitions
