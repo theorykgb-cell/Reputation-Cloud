@@ -45,9 +45,17 @@ export default function Businesses() {
               <Link key={business.id} href={`/businesses/${business.id}`}>
                 <Card className="group cursor-pointer hover:shadow-xl transition-all duration-300 border-border/50 overflow-hidden">
                   <div className="h-40 bg-secondary/50 flex items-center justify-center">
-                    <div className="w-20 h-20 bg-white rounded-2xl shadow-sm flex items-center justify-center text-3xl font-bold text-primary">
-                      {business.name?.substring(0, 2).toUpperCase() || "B"}
-                    </div>
+                    {business.logoUrl ? (
+                      <img 
+                        src={business.logoUrl} 
+                        alt={business.name} 
+                        className="w-20 h-20 rounded-2xl shadow-sm object-cover"
+                      />
+                    ) : (
+                      <div className="w-20 h-20 bg-white rounded-2xl shadow-sm flex items-center justify-center text-3xl font-bold text-primary">
+                        {business.name?.substring(0, 2).toUpperCase() || "B"}
+                      </div>
+                    )}
                   </div>
                   <div className="p-6">
                     <div className="flex justify-between items-start mb-2">
