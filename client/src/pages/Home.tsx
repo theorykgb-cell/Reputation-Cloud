@@ -1,14 +1,36 @@
+import { useState, useRef, useEffect } from "react";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, Star, ShieldCheck, BarChart3, TrendingUp } from "lucide-react";
 import { motion } from "framer-motion";
-import { useBusinesses } from "@/hooks/use-business";
-import { Link } from "wouter";
+import { useBusinesses, useBusinessSuggestions } from "@/hooks/use-business";
+import { Link, useLocation } from "wouter";
 import { Card } from "@/components/ui/card";
 
 export default function Home() {
   const { data: businesses } = useBusinesses();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const { data: suggestions } = useBusinessSuggestions(searchTerm);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const [, navigate] = useLocation();
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleSearch = () => {
+    if (searchTerm.trim()) {
+      navigate(`/businesses?search=${encodeURIComponent(searchTerm.trim())}`);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -40,16 +62,53 @@ export default function Home() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="flex max-w-lg mx-auto bg-card p-2 rounded-2xl shadow-lg border border-border/50"
+            className="relative max-w-lg mx-auto"
+            ref={searchRef}
           >
-            <Input 
-              placeholder="Поиск компании..." 
-              className="border-0 shadow-none focus-visible:ring-0 text-lg h-12"
-            />
-            <Button size="lg" className="rounded-xl px-8">
-              <Search className="mr-2 h-5 w-5" />
-              Найти
-            </Button>
+            <div className="flex bg-card p-2 rounded-2xl shadow-lg border border-border/50">
+              <Input 
+                placeholder="Поиск компании..." 
+                className="border-0 shadow-none focus-visible:ring-0 text-lg h-12"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setShowSuggestions(true);
+                }}
+                onFocus={() => setShowSuggestions(true)}
+                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                data-testid="input-home-search"
+              />
+              <Button size="lg" className="rounded-xl px-8" onClick={handleSearch} data-testid="button-home-search">
+                <Search className="mr-2 h-5 w-5" />
+                Найти
+              </Button>
+            </div>
+            {showSuggestions && suggestions && suggestions.length > 0 && (
+              <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden">
+                {suggestions.map((s) => (
+                  <Link 
+                    key={s.id} 
+                    href={`/businesses/${s.id}`}
+                    onClick={() => setShowSuggestions(false)}
+                  >
+                    <div className="flex items-center gap-3 p-3 hover-elevate cursor-pointer" data-testid={`suggestion-${s.id}`}>
+                      <div className="w-10 h-10 bg-secondary rounded-lg flex items-center justify-center text-sm font-bold text-primary shrink-0">
+                        {s.name.substring(0, 2).toUpperCase()}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium truncate">{s.name}</div>
+                        <div className="text-xs text-muted-foreground">{s.category}</div>
+                      </div>
+                      <div className="flex items-center gap-1 text-sm shrink-0">
+                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                        <span>{s.averageRating.toFixed(1)}</span>
+                        <span className="text-muted-foreground">({s.reviewCount})</span>
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
           </motion.div>
         </div>
       </section>
