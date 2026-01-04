@@ -69,6 +69,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(reviews);
   });
 
+  const REVIEW_PAYMENT = 150; // Rubles per approved review
+
   app.post(api.reviews.create.path, async (req, res) => {
     try {
       const input = api.reviews.create.input.parse(req.body);
@@ -88,6 +90,19 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           sentimentLabel,
           status: "pending" // Always pending first
       });
+
+      // Check if user is registered as author and pay them
+      const author = await storage.getAuthorByUserId(userId);
+      if (author) {
+        await storage.createAuthorEarning({
+          authorId: author.id,
+          reviewId: review.id,
+          amount: REVIEW_PAYMENT,
+          type: "review",
+          description: `Отзыв #${review.id}`,
+        });
+      }
+
       res.status(201).json(review);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
@@ -110,6 +125,115 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
       const response = await storage.createResponse({ ...input, authorId: userId });
       res.status(201).json(response);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      throw err;
+    }
+  });
+
+  // Authors
+  app.get(api.authors.me.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const userId = (req.user as any).claims.sub;
+    const author = await storage.getAuthorByUserId(userId);
+    if (!author) return res.status(404).json({ message: "Author not found" });
+    res.json(author);
+  });
+
+  app.post(api.authors.register.path, async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: "Must be logged in to register as author" });
+      const userId = (req.user as any).claims.sub;
+
+      // Check if already registered
+      const existing = await storage.getAuthorByUserId(userId);
+      if (existing) return res.status(400).json({ message: "Already registered as author" });
+
+      const input = api.authors.register.input.parse(req.body);
+      const author = await storage.createAuthor({
+        userId,
+        paymentDetails: input.paymentDetails || null,
+        balance: 0,
+        totalEarned: 0,
+        totalWithdrawn: 0,
+        reviewsCount: 0,
+        isActive: true,
+      });
+      res.status(201).json(author);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      throw err;
+    }
+  });
+
+  app.get(api.authors.earnings.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const userId = (req.user as any).claims.sub;
+    const author = await storage.getAuthorByUserId(userId);
+    if (!author) return res.status(404).json({ message: "Author not found" });
+    
+    const earnings = await storage.getAuthorEarnings(author.id);
+    res.json(earnings);
+  });
+
+  app.get(api.authors.withdrawals.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const userId = (req.user as any).claims.sub;
+    const author = await storage.getAuthorByUserId(userId);
+    if (!author) return res.status(404).json({ message: "Author not found" });
+    
+    const withdrawals = await storage.getWithdrawalRequests(author.id);
+    res.json(withdrawals);
+  });
+
+  app.post(api.authors.requestWithdrawal.path, async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+      const userId = (req.user as any).claims.sub;
+      const author = await storage.getAuthorByUserId(userId);
+      if (!author) return res.status(404).json({ message: "Author not found" });
+
+      const input = api.authors.requestWithdrawal.input.parse(req.body);
+      
+      if (author.balance < input.amount) {
+        return res.status(400).json({ message: "Insufficient balance" });
+      }
+
+      if (input.amount < 5000) {
+        return res.status(400).json({ message: "Minimum withdrawal is 5000 rubles" });
+      }
+
+      // Create withdrawal request and deduct from balance
+      const withdrawal = await storage.createWithdrawalRequest({
+        authorId: author.id,
+        amount: input.amount,
+        paymentDetails: input.paymentDetails,
+        status: "pending",
+      });
+
+      // Deduct from balance
+      await storage.updateAuthor(author.id, {
+        balance: author.balance - input.amount,
+        totalWithdrawn: author.totalWithdrawn + input.amount,
+      });
+
+      res.status(201).json(withdrawal);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      throw err;
+    }
+  });
+
+  app.patch(api.authors.updatePaymentDetails.path, async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+      const userId = (req.user as any).claims.sub;
+      const author = await storage.getAuthorByUserId(userId);
+      if (!author) return res.status(404).json({ message: "Author not found" });
+
+      const input = api.authors.updatePaymentDetails.input.parse(req.body);
+      const updated = await storage.updateAuthor(author.id, { paymentDetails: input.paymentDetails });
+      res.json(updated);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
       throw err;

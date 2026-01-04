@@ -1,8 +1,10 @@
 import { db } from "./db";
 import {
-  users, businesses, reviews, responses,
+  users, businesses, reviews, responses, authors, authorEarnings, withdrawalRequests,
   type User, type InsertUser, type Business, type InsertBusiness,
-  type Review, type InsertReview, type Response, type InsertResponse
+  type Review, type InsertReview, type Response, type InsertResponse,
+  type Author, type InsertAuthor, type AuthorEarning, type InsertAuthorEarning,
+  type WithdrawalRequest, type InsertWithdrawalRequest
 } from "@shared/schema";
 import { eq, desc, and, ilike, sql } from "drizzle-orm";
 
@@ -30,6 +32,21 @@ export interface IStorage {
 
   // Analytics
   getBusinessAnalytics(businessId: number): Promise<any>;
+
+  // Authors
+  getAuthor(id: number): Promise<Author | undefined>;
+  getAuthorByUserId(userId: string): Promise<Author | undefined>;
+  createAuthor(author: InsertAuthor): Promise<Author>;
+  updateAuthor(id: number, data: Partial<InsertAuthor>): Promise<Author>;
+  
+  // Author Earnings
+  getAuthorEarnings(authorId: number): Promise<AuthorEarning[]>;
+  createAuthorEarning(earning: InsertAuthorEarning): Promise<AuthorEarning>;
+  
+  // Withdrawal Requests
+  getWithdrawalRequests(authorId: number): Promise<WithdrawalRequest[]>;
+  createWithdrawalRequest(request: InsertWithdrawalRequest): Promise<WithdrawalRequest>;
+  updateWithdrawalRequest(id: number, data: Partial<WithdrawalRequest>): Promise<WithdrawalRequest>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -136,8 +153,8 @@ export class DatabaseStorage implements IStorage {
 
     const totalReviews = businessReviews.length;
     const averageRating = businessReviews.reduce((acc, r) => acc + r.rating, 0) / totalReviews;
-    const promoters = businessReviews.filter(r => (r.rating >= 9) || (r.rating === 5)).length; // mapping 5 stars to promoter loosely
-    const detractors = businessReviews.filter(r => (r.rating <= 6) || (r.rating <= 3)).length; // mapping 1-3 stars
+    const promoters = businessReviews.filter(r => (r.rating >= 9) || (r.rating === 5)).length;
+    const detractors = businessReviews.filter(r => (r.rating <= 6) || (r.rating <= 3)).length;
     const nps = ((promoters - detractors) / totalReviews) * 100;
 
     const sentimentBreakdown = {
@@ -147,6 +164,67 @@ export class DatabaseStorage implements IStorage {
     };
 
     return { nps: Math.round(nps), averageRating: Number(averageRating.toFixed(1)), totalReviews, sentimentBreakdown };
+  }
+
+  // Author methods
+  async getAuthor(id: number): Promise<Author | undefined> {
+    const [author] = await db.select().from(authors).where(eq(authors.id, id));
+    return author;
+  }
+
+  async getAuthorByUserId(userId: string): Promise<Author | undefined> {
+    const [author] = await db.select().from(authors).where(eq(authors.userId, userId));
+    return author;
+  }
+
+  async createAuthor(author: InsertAuthor): Promise<Author> {
+    const [newAuthor] = await db.insert(authors).values(author).returning();
+    return newAuthor;
+  }
+
+  async updateAuthor(id: number, data: Partial<InsertAuthor>): Promise<Author> {
+    const [updated] = await db.update(authors).set(data).where(eq(authors.id, id)).returning();
+    return updated;
+  }
+
+  // Author earnings methods
+  async getAuthorEarnings(authorId: number): Promise<AuthorEarning[]> {
+    return await db.select().from(authorEarnings)
+      .where(eq(authorEarnings.authorId, authorId))
+      .orderBy(desc(authorEarnings.createdAt));
+  }
+
+  async createAuthorEarning(earning: InsertAuthorEarning): Promise<AuthorEarning> {
+    const [newEarning] = await db.insert(authorEarnings).values(earning).returning();
+    
+    // Update author balance and stats
+    const author = await this.getAuthor(earning.authorId);
+    if (author) {
+      await this.updateAuthor(author.id, {
+        balance: author.balance + earning.amount,
+        totalEarned: author.totalEarned + earning.amount,
+        reviewsCount: earning.type === 'review' ? author.reviewsCount + 1 : author.reviewsCount,
+      });
+    }
+    
+    return newEarning;
+  }
+
+  // Withdrawal request methods
+  async getWithdrawalRequests(authorId: number): Promise<WithdrawalRequest[]> {
+    return await db.select().from(withdrawalRequests)
+      .where(eq(withdrawalRequests.authorId, authorId))
+      .orderBy(desc(withdrawalRequests.createdAt));
+  }
+
+  async createWithdrawalRequest(request: InsertWithdrawalRequest): Promise<WithdrawalRequest> {
+    const [newRequest] = await db.insert(withdrawalRequests).values(request).returning();
+    return newRequest;
+  }
+
+  async updateWithdrawalRequest(id: number, data: Partial<WithdrawalRequest>): Promise<WithdrawalRequest> {
+    const [updated] = await db.update(withdrawalRequests).set(data).where(eq(withdrawalRequests.id, id)).returning();
+    return updated;
   }
 }
 

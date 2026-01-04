@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertBusinessSchema, clientInsertBusinessSchema, insertReviewSchema, insertResponseSchema, users, businesses, reviews, responses } from './schema';
+import { insertBusinessSchema, clientInsertBusinessSchema, insertReviewSchema, insertResponseSchema, insertWithdrawalRequestSchema, users, businesses, reviews, responses, authors, authorEarnings, withdrawalRequests } from './schema';
 
 export const errorSchemas = {
   validation: z.object({ message: z.string(), field: z.string().optional() }),
@@ -77,6 +77,41 @@ export const api = {
       path: '/api/responses',
       input: insertResponseSchema,
       responses: { 201: z.custom<typeof responses.$inferSelect>(), 400: errorSchemas.validation },
+    },
+  },
+  authors: {
+    me: {
+      method: 'GET' as const,
+      path: '/api/authors/me',
+      responses: { 200: z.custom<typeof authors.$inferSelect>(), 401: errorSchemas.unauthorized, 404: errorSchemas.notFound },
+    },
+    register: {
+      method: 'POST' as const,
+      path: '/api/authors/register',
+      input: z.object({ paymentDetails: z.string().optional() }),
+      responses: { 201: z.custom<typeof authors.$inferSelect>(), 400: errorSchemas.validation },
+    },
+    earnings: {
+      method: 'GET' as const,
+      path: '/api/authors/earnings',
+      responses: { 200: z.array(z.custom<typeof authorEarnings.$inferSelect>()), 401: errorSchemas.unauthorized },
+    },
+    withdrawals: {
+      method: 'GET' as const,
+      path: '/api/authors/withdrawals',
+      responses: { 200: z.array(z.custom<typeof withdrawalRequests.$inferSelect>()), 401: errorSchemas.unauthorized },
+    },
+    requestWithdrawal: {
+      method: 'POST' as const,
+      path: '/api/authors/withdraw',
+      input: z.object({ amount: z.number().min(5000), paymentDetails: z.string() }),
+      responses: { 201: z.custom<typeof withdrawalRequests.$inferSelect>(), 400: errorSchemas.validation },
+    },
+    updatePaymentDetails: {
+      method: 'PATCH' as const,
+      path: '/api/authors/payment-details',
+      input: z.object({ paymentDetails: z.string() }),
+      responses: { 200: z.custom<typeof authors.$inferSelect>(), 401: errorSchemas.unauthorized },
     },
   },
 };
