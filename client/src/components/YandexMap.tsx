@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
+import { useRef, useEffect, useState, forwardRef, useImperativeHandle } from 'react';
 import { useYandexMaps } from '@/hooks/use-yandex-maps';
 
 interface MapMarker {
@@ -41,124 +41,98 @@ export const YandexMap = forwardRef<YandexMapRef, YandexMapProps>(({
   selectedMarkerId,
 }, ref) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { isLoaded, error } = useYandexMaps();
+  const { isLoaded, error, ymaps } = useYandexMaps();
   const [map, setMap] = useState<any>(null);
-  const [markerLayer, setMarkerLayer] = useState<any>(null);
   const markersRef = useRef<any[]>([]);
+  const mapInitialized = useRef(false);
 
   useEffect(() => {
-    if (!isLoaded || !containerRef.current || map) return;
+    if (!isLoaded || !containerRef.current || mapInitialized.current) return;
 
-    const initMap = async () => {
-      const { YMap, YMapDefaultSchemeLayer, YMapDefaultFeaturesLayer, YMapControls, YMapListener } = window.ymaps3;
+    mapInitialized.current = true;
 
-      const newMap = new YMap(containerRef.current, {
-        location: {
-          center: [center[1], center[0]],
-          zoom,
-        },
-      });
+    const newMap = new ymaps.Map(containerRef.current, {
+      center: [center[0], center[1]],
+      zoom: zoom,
+      controls: showControls ? ['zoomControl', 'geolocationControl', 'fullscreenControl'] : [],
+    });
 
-      newMap.addChild(new YMapDefaultSchemeLayer({}));
-      const featuresLayer = new YMapDefaultFeaturesLayer({});
-      newMap.addChild(featuresLayer);
-
-      if (showControls) {
-        try {
-          const { YMapZoomControl, YMapGeolocationControl } = await window.ymaps3.import('@yandex/ymaps3-controls@0.0.1');
-          const controls = new YMapControls({ position: 'right' });
-          controls.addChild(new YMapZoomControl({}));
-          controls.addChild(new YMapGeolocationControl({}));
-          newMap.addChild(controls);
-        } catch (e) {
-          console.warn('Could not load map controls');
-        }
-      }
-
-      if (onMapClick) {
-        const listener = new YMapListener({
-          layer: 'any',
-          onClick: (object: any, event: any) => {
-            if (!object) {
-              const coords = event.coordinates;
-              onMapClick([coords[1], coords[0]]);
-            }
-          },
-        });
-        newMap.addChild(listener);
-      }
-
-      setMap(newMap);
-      setMarkerLayer(featuresLayer);
-    };
-
-    initMap();
-  }, [isLoaded, center, zoom, showControls, onMapClick, map]);
-
-  useEffect(() => {
-    if (!map || !isLoaded || markers.length === 0) return;
-
-    const updateMarkers = async () => {
-      const { YMapMarker } = window.ymaps3;
-
-      markersRef.current.forEach(m => {
-        try {
-          map.removeChild(m);
-        } catch (e) {}
-      });
-      markersRef.current = [];
-
-      markers.forEach((marker) => {
-        const element = document.createElement('div');
-        element.className = 'yandex-marker';
-        element.innerHTML = `
-          <div class="marker-pin ${selectedMarkerId === marker.id ? 'marker-selected' : ''}">
-            <svg width="32" height="40" viewBox="0 0 32 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M16 0C7.164 0 0 7.164 0 16c0 12 16 24 16 24s16-12 16-24c0-8.836-7.164-16-16-16z" fill="currentColor"/>
-              <circle cx="16" cy="16" r="6" fill="white"/>
-            </svg>
-          </div>
-        `;
-
-        element.addEventListener('click', (e) => {
-          e.stopPropagation();
-          marker.onClick?.();
-          onMarkerClick?.(marker);
-        });
-
-        const yMarker = new YMapMarker(
-          {
-            coordinates: [marker.longitude, marker.latitude],
-            draggable: draggableMarker,
-            onDragEnd: draggableMarker ? (coords: [number, number]) => {
-              onMarkerDrag?.([coords[1], coords[0]]);
-            } : undefined,
-          },
-          element
-        );
-
-        map.addChild(yMarker);
-        markersRef.current.push(yMarker);
-      });
-    };
-
-    updateMarkers();
-  }, [map, isLoaded, markers, onMarkerClick, draggableMarker, onMarkerDrag, selectedMarkerId]);
-
-  const setMapCenter = useCallback((newCenter: [number, number], newZoom?: number) => {
-    if (map) {
-      map.setLocation({
-        center: [newCenter[1], newCenter[0]],
-        zoom: newZoom ?? zoom,
-        duration: 500,
+    if (onMapClick) {
+      newMap.events.add('click', (e: any) => {
+        const coords = e.get('coords');
+        onMapClick([coords[0], coords[1]]);
       });
     }
-  }, [map, zoom]);
+
+    setMap(newMap);
+
+    return () => {
+      if (newMap) {
+        newMap.destroy();
+      }
+      mapInitialized.current = false;
+    };
+  }, [isLoaded, ymaps]);
+
+  useEffect(() => {
+    if (!map || !ymaps) return;
+
+    markersRef.current.forEach(m => {
+      map.geoObjects.remove(m);
+    });
+    markersRef.current = [];
+
+    markers.forEach((marker) => {
+      const isSelected = selectedMarkerId === marker.id;
+      
+      const placemark = new ymaps.Placemark(
+        [marker.latitude, marker.longitude],
+        {
+          balloonContentHeader: marker.title || '',
+          balloonContentBody: marker.description || '',
+          hintContent: marker.title || '',
+        },
+        {
+          preset: isSelected ? 'islands#violetDotIcon' : 'islands#blueDotIcon',
+          draggable: draggableMarker,
+        }
+      );
+
+      placemark.events.add('click', () => {
+        marker.onClick?.();
+        onMarkerClick?.(marker);
+      });
+
+      if (draggableMarker) {
+        placemark.events.add('dragend', () => {
+          const coords = placemark.geometry.getCoordinates();
+          onMarkerDrag?.([coords[0], coords[1]]);
+        });
+      }
+
+      map.geoObjects.add(placemark);
+      markersRef.current.push(placemark);
+    });
+  }, [map, ymaps, markers, onMarkerClick, draggableMarker, onMarkerDrag, selectedMarkerId]);
+
+  useEffect(() => {
+    if (map && center) {
+      map.setCenter([center[0], center[1]], zoom, {
+        duration: 300,
+      });
+    }
+  }, [center, zoom]);
 
   useImperativeHandle(ref, () => ({
-    setCenter: setMapCenter,
+    setCenter: (newCenter: [number, number], newZoom?: number) => {
+      if (map) {
+        map.setCenter([newCenter[0], newCenter[1]], newZoom ?? zoom, {
+          duration: 300,
+        });
+      }
+    },
     getMap: () => map,
-  }), [setMapCenter, map]);
+  }), [map, zoom]);
 
   if (error) {
     return (
@@ -176,29 +150,7 @@ export const YandexMap = forwardRef<YandexMapRef, YandexMapProps>(({
     );
   }
 
-  return (
-    <>
-      <div ref={containerRef} className={className} />
-      <style>{`
-        .yandex-marker {
-          cursor: pointer;
-          transform: translate(-50%, -100%);
-        }
-        .marker-pin {
-          color: hsl(var(--primary));
-          filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
-          transition: transform 0.2s ease, color 0.2s ease;
-        }
-        .marker-pin:hover {
-          transform: scale(1.1);
-        }
-        .marker-selected {
-          color: hsl(var(--accent));
-          transform: scale(1.15);
-        }
-      `}</style>
-    </>
-  );
+  return <div ref={containerRef} className={className} />;
 });
 
 YandexMap.displayName = 'YandexMap';
