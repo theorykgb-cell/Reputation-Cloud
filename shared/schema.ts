@@ -68,8 +68,8 @@ export const responsesRelations = relations(responses, ({ one }) => ({
   author: one(users, { fields: [responses.authorId], references: [users.id] }),
 }));
 
-export const insertBusinessSchema = createInsertSchema(businesses).omit({ id: true, createdAt: true, verified: true });
-export const insertReviewSchema = createInsertSchema(reviews).omit({ id: true, createdAt: true, status: true, sentimentScore: true, sentimentLabel: true });
+export const insertBusinessSchema = createInsertSchema(businesses).omit({ id: true, createdAt: true });
+export const insertReviewSchema = createInsertSchema(reviews).omit({ id: true, createdAt: true });
 export const insertResponseSchema = createInsertSchema(responses).omit({ id: true, createdAt: true });
 
 export type Business = typeof businesses.$inferSelect;

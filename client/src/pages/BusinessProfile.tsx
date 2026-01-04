@@ -133,7 +133,7 @@ function WriteReviewDialog({ businessId }: { businessId: number }) {
     const formData = new FormData(e.currentTarget);
     const data: InsertReview = {
       businessId,
-      authorId: user.id as unknown as number, // Using mock user ID type compatibility
+      authorId: user.id,
       rating,
       text: formData.get("text") as string,
       category: "service", // Hardcoded for simplicity

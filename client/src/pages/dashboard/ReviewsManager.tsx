@@ -88,7 +88,7 @@ function ReplyDialog({ reviewId, open, onOpenChange }: { reviewId: number | null
 
     const data: InsertResponse = {
       reviewId,
-      authorId: user.id as unknown as number,
+      authorId: user.id,
       text,
       isPublic: true,
     };
