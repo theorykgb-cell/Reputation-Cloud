@@ -1,10 +1,10 @@
 import { Navigation } from "@/components/Navigation";
-import { useBusinesses, useBusinessFilterOptions, type BusinessFilters } from "@/hooks/use-business";
+import { useBusinesses, useBusinessFilterOptions, useBusinessSuggestions, type BusinessFilters } from "@/hooks/use-business";
 import { Card } from "@/components/ui/card";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Star, ShieldCheck, Search, Loader2, Filter, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,13 +16,54 @@ const RATING_OPTIONS = [
   { value: "4.5", label: "4.5+ звезды" },
 ];
 
+function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+  useEffect(() => {
+    const handler = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+  return debouncedValue;
+}
+
 export default function Businesses() {
+  const [, navigate] = useLocation();
+  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string>("");
   const [industry, setIndustry] = useState<string>("");
   const [city, setCity] = useState<string>("");
   const [minRating, setMinRating] = useState<string>("0");
   const [showFilters, setShowFilters] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+
+  const debouncedSearchInput = useDebounce(searchInput, 100);
+  const { data: suggestions, isFetching: isFetchingSuggestions } = useBusinessSuggestions(debouncedSearchInput, showSuggestions);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleSearchKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      setSearch(searchInput);
+      setShowSuggestions(false);
+    }
+    if (e.key === "Escape") {
+      setShowSuggestions(false);
+    }
+  }, [searchInput]);
+
+  const handleSuggestionClick = (businessId: number) => {
+    setShowSuggestions(false);
+    navigate(`/businesses/${businessId}`);
+  };
 
   const filters: BusinessFilters = useMemo(() => ({
     category: category || undefined,
@@ -54,15 +95,64 @@ export default function Businesses() {
             <p className="text-muted-foreground">Найдите надежные компании по отзывам клиентов</p>
           </div>
           <div className="flex gap-3 w-full md:w-auto">
-            <div className="relative flex-1 md:w-80">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
+            <div className="relative flex-1 md:w-80" ref={searchRef}>
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4 z-10" />
               <Input 
                 placeholder="Поиск по названию..." 
                 className="pl-10 h-12 rounded-xl"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                value={searchInput}
+                onChange={(e) => {
+                  setSearchInput(e.target.value);
+                  setShowSuggestions(true);
+                }}
+                onFocus={() => setShowSuggestions(true)}
+                onKeyDown={handleSearchKeyDown}
                 data-testid="input-search"
               />
+              {showSuggestions && searchInput.length > 0 && (
+                <div className="absolute top-full left-0 right-0 mt-1 bg-popover border border-border rounded-xl shadow-lg z-50 overflow-hidden">
+                  {isFetchingSuggestions ? (
+                    <div className="flex items-center justify-center p-4">
+                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : suggestions && suggestions.length > 0 ? (
+                    <div className="max-h-80 overflow-y-auto">
+                      {suggestions.map((s) => (
+                        <button
+                          key={s.id}
+                          className="w-full flex items-center gap-3 p-3 hover-elevate active-elevate-2 text-left"
+                          onClick={() => handleSuggestionClick(s.id)}
+                          data-testid={`suggestion-${s.id}`}
+                        >
+                          {s.logoUrl ? (
+                            <img src={s.logoUrl} alt="" className="w-10 h-10 rounded-lg object-cover" />
+                          ) : (
+                            <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center text-sm font-semibold">
+                              {s.name.substring(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium truncate">{s.name}</div>
+                            <div className="text-xs text-muted-foreground flex items-center gap-2">
+                              <span>{s.category}</span>
+                              {s.averageRating > 0 && (
+                                <span className="flex items-center gap-0.5">
+                                  <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                                  {s.averageRating}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-4 text-center text-muted-foreground text-sm">
+                      Ничего не найдено
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
             <Button 
               variant={showFilters ? "default" : "outline"} 
@@ -102,12 +192,12 @@ export default function Businesses() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="space-y-2">
                 <Label>Категория</Label>
-                <Select value={category} onValueChange={setCategory}>
+                <Select value={category} onValueChange={(v) => setCategory(v === "__all__" ? "" : v)}>
                   <SelectTrigger data-testid="select-category">
                     <SelectValue placeholder="Все категории" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Все категории</SelectItem>
+                    <SelectItem value="__all__">Все категории</SelectItem>
                     {filterOptions?.categories.map((cat) => (
                       <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                     ))}
@@ -117,12 +207,12 @@ export default function Businesses() {
 
               <div className="space-y-2">
                 <Label>Отрасль</Label>
-                <Select value={industry} onValueChange={setIndustry}>
+                <Select value={industry} onValueChange={(v) => setIndustry(v === "__all__" ? "" : v)}>
                   <SelectTrigger data-testid="select-industry">
                     <SelectValue placeholder="Все отрасли" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Все отрасли</SelectItem>
+                    <SelectItem value="__all__">Все отрасли</SelectItem>
                     {filterOptions?.industries.map((ind) => (
                       <SelectItem key={ind} value={ind}>{ind}</SelectItem>
                     ))}
@@ -132,12 +222,12 @@ export default function Businesses() {
 
               <div className="space-y-2">
                 <Label>Город</Label>
-                <Select value={city} onValueChange={setCity}>
+                <Select value={city} onValueChange={(v) => setCity(v === "__all__" ? "" : v)}>
                   <SelectTrigger data-testid="select-city">
                     <SelectValue placeholder="Все города" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Все города</SelectItem>
+                    <SelectItem value="__all__">Все города</SelectItem>
                     {filterOptions?.cities.map((c) => (
                       <SelectItem key={c} value={c}>{c}</SelectItem>
                     ))}

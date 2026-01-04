@@ -111,3 +111,29 @@ export function useMyBusinesses() {
     },
   });
 }
+
+export interface BusinessSuggestion {
+  id: number;
+  name: string;
+  category: string;
+  logoUrl: string | null;
+  averageRating: number;
+  reviewCount: number;
+}
+
+export function useBusinessSuggestions(term: string, enabled: boolean = true) {
+  return useQuery<BusinessSuggestion[]>({
+    queryKey: ["/api/businesses/search-suggestions", term],
+    queryFn: async () => {
+      if (!term || term.trim().length === 0) return [];
+      const res = await fetch(`/api/businesses/search-suggestions?term=${encodeURIComponent(term)}`, { 
+        credentials: "include" 
+      });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: enabled && term.length > 0,
+    staleTime: 30000,
+    placeholderData: (prev) => prev,
+  });
+}

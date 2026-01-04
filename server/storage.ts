@@ -6,7 +6,7 @@ import {
   type Author, type InsertAuthor, type AuthorEarning, type InsertAuthorEarning,
   type WithdrawalRequest, type InsertWithdrawalRequest
 } from "@shared/schema";
-import { eq, desc, and, ilike, sql, gte, isNotNull } from "drizzle-orm";
+import { eq, desc, and, or, ilike, sql, gte, isNotNull } from "drizzle-orm";
 
 export interface BusinessFilters {
   category?: string;
@@ -36,6 +36,7 @@ export interface IStorage {
   getBusinessesByOwner(ownerId: string): Promise<Business[]>;
   getBusinesses(filters?: BusinessFilters): Promise<(Business & { averageRating: number; reviewCount: number })[]>;
   getBusinessFilterOptions(): Promise<BusinessFilterOptions>;
+  searchBusinessesFast(term: string): Promise<{ id: number; name: string; category: string; logoUrl: string | null; averageRating: number; reviewCount: number }[]>;
   createBusiness(business: any): Promise<Business>;
   updateBusiness(id: number, business: any): Promise<Business>;
   deleteBusiness(id: number): Promise<void>;
@@ -158,6 +159,35 @@ export class DatabaseStorage implements IStorage {
     const cities = Array.from(new Set(allBusinesses.map(b => b.city).filter((x): x is string => !!x)));
     
     return { categories, industries, cities };
+  }
+
+  async searchBusinessesFast(term: string): Promise<{ id: number; name: string; category: string; logoUrl: string | null; averageRating: number; reviewCount: number }[]> {
+    if (!term || term.trim().length === 0) return [];
+    
+    const searchTerm = term.trim().toLowerCase();
+    const result = await db.select({
+      id: businesses.id,
+      name: businesses.name,
+      category: businesses.category,
+      logoUrl: businesses.logoUrl,
+    }).from(businesses).where(
+      or(
+        ilike(businesses.name, `${searchTerm}%`),
+        ilike(businesses.name, `%${searchTerm}%`)
+      )
+    ).limit(8);
+    
+    const withRatings = await Promise.all(result.map(async (b) => {
+      const businessReviews = await db.select().from(reviews).where(
+        and(eq(reviews.businessId, b.id), eq(reviews.status, "published"))
+      );
+      const avgRating = businessReviews.length 
+        ? businessReviews.reduce((acc, r) => acc + r.rating, 0) / businessReviews.length 
+        : 0;
+      return { ...b, averageRating: Number(avgRating.toFixed(1)), reviewCount: businessReviews.length };
+    }));
+    
+    return withRatings;
   }
 
   async createBusiness(business: any): Promise<Business> {

@@ -48,6 +48,12 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(options);
   });
 
+  app.get('/api/businesses/search-suggestions', async (req, res) => {
+    const term = (req.query.term as string) || "";
+    const suggestions = await storage.searchBusinessesFast(term);
+    res.json(suggestions);
+  });
+
   app.get(api.businesses.get.path, async (req, res) => {
     const business = await storage.getBusiness(Number(req.params.id));
     if (!business) return res.status(404).json({ message: "Business not found" });
