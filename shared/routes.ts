@@ -114,6 +114,100 @@ export const api = {
       responses: { 200: z.custom<typeof authors.$inferSelect>(), 401: errorSchemas.unauthorized },
     },
   },
+  admin: {
+    stats: {
+      method: 'GET' as const,
+      path: '/api/admin/stats',
+      responses: { 200: z.object({ 
+        totalUsers: z.number(), 
+        totalBusinesses: z.number(), 
+        totalReviews: z.number(), 
+        totalAuthors: z.number(),
+        pendingWithdrawals: z.number(),
+        totalPaidOut: z.number(),
+      }), 401: errorSchemas.unauthorized },
+    },
+    users: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/users',
+        responses: { 200: z.array(z.custom<typeof users.$inferSelect>()), 401: errorSchemas.unauthorized },
+      },
+      update: {
+        method: 'PATCH' as const,
+        path: '/api/admin/users/:id',
+        input: z.object({ role: z.enum(['user', 'admin']).optional(), firstName: z.string().optional(), lastName: z.string().optional() }),
+        responses: { 200: z.custom<typeof users.$inferSelect>(), 401: errorSchemas.unauthorized, 404: errorSchemas.notFound },
+      },
+      delete: {
+        method: 'DELETE' as const,
+        path: '/api/admin/users/:id',
+        responses: { 200: z.object({ success: z.boolean() }), 401: errorSchemas.unauthorized },
+      },
+    },
+    businesses: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/businesses',
+        responses: { 200: z.array(z.custom<typeof businesses.$inferSelect>()), 401: errorSchemas.unauthorized },
+      },
+      update: {
+        method: 'PATCH' as const,
+        path: '/api/admin/businesses/:id',
+        input: z.object({ name: z.string().optional(), verified: z.boolean().optional(), subscriptionPlan: z.enum(['free', 'pro', 'business']).optional() }),
+        responses: { 200: z.custom<typeof businesses.$inferSelect>(), 401: errorSchemas.unauthorized, 404: errorSchemas.notFound },
+      },
+      delete: {
+        method: 'DELETE' as const,
+        path: '/api/admin/businesses/:id',
+        responses: { 200: z.object({ success: z.boolean() }), 401: errorSchemas.unauthorized },
+      },
+    },
+    authors: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/authors',
+        responses: { 200: z.array(z.custom<typeof authors.$inferSelect & { user?: typeof users.$inferSelect }>()), 401: errorSchemas.unauthorized },
+      },
+      update: {
+        method: 'PATCH' as const,
+        path: '/api/admin/authors/:id',
+        input: z.object({ balance: z.number().optional(), isActive: z.boolean().optional() }),
+        responses: { 200: z.custom<typeof authors.$inferSelect>(), 401: errorSchemas.unauthorized, 404: errorSchemas.notFound },
+      },
+    },
+    reviews: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/reviews',
+        responses: { 200: z.array(z.custom<typeof reviews.$inferSelect & { business?: typeof businesses.$inferSelect }>()), 401: errorSchemas.unauthorized },
+      },
+      update: {
+        method: 'PATCH' as const,
+        path: '/api/admin/reviews/:id',
+        input: z.object({ status: z.enum(['pending', 'published', 'flagged']).optional(), text: z.string().optional() }),
+        responses: { 200: z.custom<typeof reviews.$inferSelect>(), 401: errorSchemas.unauthorized, 404: errorSchemas.notFound },
+      },
+      delete: {
+        method: 'DELETE' as const,
+        path: '/api/admin/reviews/:id',
+        responses: { 200: z.object({ success: z.boolean() }), 401: errorSchemas.unauthorized },
+      },
+    },
+    withdrawals: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/withdrawals',
+        responses: { 200: z.array(z.custom<typeof withdrawalRequests.$inferSelect & { author?: typeof authors.$inferSelect }>()), 401: errorSchemas.unauthorized },
+      },
+      process: {
+        method: 'PATCH' as const,
+        path: '/api/admin/withdrawals/:id',
+        input: z.object({ status: z.enum(['pending', 'processing', 'completed', 'rejected']), adminNote: z.string().optional() }),
+        responses: { 200: z.custom<typeof withdrawalRequests.$inferSelect>(), 401: errorSchemas.unauthorized, 404: errorSchemas.notFound },
+      },
+    },
+  },
 };
 
 export function buildUrl(path: string, params?: Record<string, string | number>): string {

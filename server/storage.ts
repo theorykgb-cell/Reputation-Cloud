@@ -1,7 +1,7 @@
 import { db } from "./db";
 import {
   users, businesses, reviews, responses, authors, authorEarnings, withdrawalRequests,
-  type User, type InsertUser, type Business, type InsertBusiness,
+  type User, type UpsertUser, type Business, type InsertBusiness,
   type Review, type InsertReview, type Response, type InsertResponse,
   type Author, type InsertAuthor, type AuthorEarning, type InsertAuthorEarning,
   type WithdrawalRequest, type InsertWithdrawalRequest
@@ -10,9 +10,12 @@ import { eq, desc, and, ilike, sql } from "drizzle-orm";
 
 export interface IStorage {
   // Users
-  getUser(id: number): Promise<User | undefined>;
+  getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: any): Promise<User>;
+  getAllUsers(): Promise<User[]>;
+  updateUser(id: string, data: any): Promise<User | undefined>;
+  deleteUser(id: string): Promise<void>;
 
   // Businesses
   getBusiness(id: number): Promise<Business | undefined>;
@@ -20,12 +23,16 @@ export interface IStorage {
   getBusinesses(category?: string, search?: string): Promise<(Business & { averageRating: number; reviewCount: number })[]>;
   createBusiness(business: any): Promise<Business>;
   updateBusiness(id: number, business: any): Promise<Business>;
+  deleteBusiness(id: number): Promise<void>;
 
   // Reviews
   getReviews(businessId?: number, status?: string): Promise<(Review & { author: User; responses: Response[] })[]>;
   getReview(id: number): Promise<Review | undefined>;
+  getAllReviews(): Promise<(Review & { business?: Business })[]>;
   createReview(review: any): Promise<Review>;
+  updateReview(id: number, data: any): Promise<Review>;
   updateReviewStatus(id: number, status: string): Promise<Review>;
+  deleteReview(id: number): Promise<void>;
 
   // Responses
   createResponse(response: any): Promise<Response>;
@@ -35,7 +42,9 @@ export interface IStorage {
 
   // Authors
   getAuthor(id: number): Promise<Author | undefined>;
+  getAuthorById(id: number): Promise<Author | undefined>;
   getAuthorByUserId(userId: string): Promise<Author | undefined>;
+  getAllAuthors(): Promise<(Author & { user?: User })[]>;
   createAuthor(author: InsertAuthor): Promise<Author>;
   updateAuthor(id: number, data: Partial<InsertAuthor>): Promise<Author>;
   
@@ -45,24 +54,42 @@ export interface IStorage {
   
   // Withdrawal Requests
   getWithdrawalRequests(authorId: number): Promise<WithdrawalRequest[]>;
+  getAllWithdrawals(): Promise<(WithdrawalRequest & { author?: Author })[]>;
   createWithdrawalRequest(request: InsertWithdrawalRequest): Promise<WithdrawalRequest>;
   updateWithdrawalRequest(id: number, data: Partial<WithdrawalRequest>): Promise<WithdrawalRequest>;
+  updateWithdrawal(id: number, data: Partial<WithdrawalRequest>): Promise<WithdrawalRequest>;
+  
+  // Admin
+  getAdminStats(): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
-  async getUser(id: number): Promise<User | undefined> {
+  async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
+    const [user] = await db.select().from(users).where(eq(users.email, username));
     return user;
   }
 
   async createUser(insertUser: any): Promise<User> {
     const [user] = await db.insert(users).values(insertUser).returning();
     return user;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(desc(users.createdAt));
+  }
+
+  async updateUser(id: string, data: any): Promise<User | undefined> {
+    const [updated] = await db.update(users).set(data).where(eq(users.id, id)).returning();
+    return updated;
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    await db.delete(users).where(eq(users.id, id));
   }
 
   async getBusiness(id: number): Promise<Business | undefined> {
@@ -106,10 +133,14 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
+  async deleteBusiness(id: number): Promise<void> {
+    await db.delete(businesses).where(eq(businesses.id, id));
+  }
+
   async getReviews(businessId?: number, status?: string): Promise<(Review & { author: User; responses: Response[] })[]> {
     const conditions = [];
     if (businessId) conditions.push(eq(reviews.businessId, businessId));
-    if (status) conditions.push(eq(reviews.status, status));
+    if (status) conditions.push(eq(reviews.status, status as "pending" | "published" | "flagged"));
 
     const rows = await db.query.reviews.findMany({
       where: conditions.length ? and(...conditions) : undefined,
@@ -138,8 +169,26 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateReviewStatus(id: number, status: string): Promise<Review> {
-    const [updated] = await db.update(reviews).set({ status }).where(eq(reviews.id, id)).returning();
+    const [updated] = await db.update(reviews).set({ status: status as "pending" | "published" | "flagged" }).where(eq(reviews.id, id)).returning();
     return updated;
+  }
+
+  async getAllReviews(): Promise<(Review & { business?: Business })[]> {
+    const allReviews = await db.select().from(reviews).orderBy(desc(reviews.createdAt));
+    const result = await Promise.all(allReviews.map(async (review) => {
+      const [business] = await db.select().from(businesses).where(eq(businesses.id, review.businessId));
+      return { ...review, business };
+    }));
+    return result;
+  }
+
+  async updateReview(id: number, data: any): Promise<Review> {
+    const [updated] = await db.update(reviews).set(data).where(eq(reviews.id, id)).returning();
+    return updated;
+  }
+
+  async deleteReview(id: number): Promise<void> {
+    await db.delete(reviews).where(eq(reviews.id, id));
   }
 
   async createResponse(response: any): Promise<Response> {
@@ -172,9 +221,23 @@ export class DatabaseStorage implements IStorage {
     return author;
   }
 
+  async getAuthorById(id: number): Promise<Author | undefined> {
+    const [author] = await db.select().from(authors).where(eq(authors.id, id));
+    return author;
+  }
+
   async getAuthorByUserId(userId: string): Promise<Author | undefined> {
     const [author] = await db.select().from(authors).where(eq(authors.userId, userId));
     return author;
+  }
+
+  async getAllAuthors(): Promise<(Author & { user?: User })[]> {
+    const allAuthors = await db.select().from(authors).orderBy(desc(authors.createdAt));
+    const result = await Promise.all(allAuthors.map(async (author) => {
+      const [user] = await db.select().from(users).where(eq(users.id, author.userId));
+      return { ...author, user };
+    }));
+    return result;
   }
 
   async createAuthor(author: InsertAuthor): Promise<Author> {
@@ -225,6 +288,39 @@ export class DatabaseStorage implements IStorage {
   async updateWithdrawalRequest(id: number, data: Partial<WithdrawalRequest>): Promise<WithdrawalRequest> {
     const [updated] = await db.update(withdrawalRequests).set(data).where(eq(withdrawalRequests.id, id)).returning();
     return updated;
+  }
+
+  async getAllWithdrawals(): Promise<(WithdrawalRequest & { author?: Author })[]> {
+    const allWithdrawals = await db.select().from(withdrawalRequests).orderBy(desc(withdrawalRequests.createdAt));
+    const result = await Promise.all(allWithdrawals.map(async (withdrawal) => {
+      const [author] = await db.select().from(authors).where(eq(authors.id, withdrawal.authorId));
+      return { ...withdrawal, author };
+    }));
+    return result;
+  }
+
+  async updateWithdrawal(id: number, data: Partial<WithdrawalRequest>): Promise<WithdrawalRequest> {
+    const [updated] = await db.update(withdrawalRequests).set(data).where(eq(withdrawalRequests.id, id)).returning();
+    return updated;
+  }
+
+  async getAdminStats(): Promise<any> {
+    const [usersCount] = await db.select({ count: sql<number>`count(*)` }).from(users);
+    const [businessesCount] = await db.select({ count: sql<number>`count(*)` }).from(businesses);
+    const [reviewsCount] = await db.select({ count: sql<number>`count(*)` }).from(reviews);
+    const [authorsCount] = await db.select({ count: sql<number>`count(*)` }).from(authors);
+    const pendingWithdrawalsResult = await db.select().from(withdrawalRequests).where(eq(withdrawalRequests.status, 'pending'));
+    const completedWithdrawals = await db.select().from(withdrawalRequests).where(eq(withdrawalRequests.status, 'completed'));
+    const totalPaidOut = completedWithdrawals.reduce((acc, w) => acc + w.amount, 0);
+
+    return {
+      totalUsers: Number(usersCount.count),
+      totalBusinesses: Number(businessesCount.count),
+      totalReviews: Number(reviewsCount.count),
+      totalAuthors: Number(authorsCount.count),
+      pendingWithdrawals: pendingWithdrawalsResult.length,
+      totalPaidOut,
+    };
   }
 }
 

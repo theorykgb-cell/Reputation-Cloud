@@ -254,6 +254,128 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
+  // Admin middleware
+  const isAdmin = async (req: any, res: any, next: any) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const userId = (req.user as any).claims.sub;
+    const user = await storage.getUser(userId);
+    if (!user || user.role !== "admin") {
+      return res.status(403).json({ message: "Access denied. Admin only." });
+    }
+    next();
+  };
+
+  // Admin API Routes
+  app.get(api.admin.stats.path, isAdmin, async (req, res) => {
+    const stats = await storage.getAdminStats();
+    res.json(stats);
+  });
+
+  // Admin Users
+  app.get(api.admin.users.list.path, isAdmin, async (req, res) => {
+    const users = await storage.getAllUsers();
+    res.json(users);
+  });
+
+  app.patch('/api/admin/users/:id', isAdmin, async (req, res) => {
+    const { id } = req.params;
+    const input = api.admin.users.update.input.parse(req.body);
+    const user = await storage.updateUser(id, input);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    res.json(user);
+  });
+
+  app.delete('/api/admin/users/:id', isAdmin, async (req, res) => {
+    const { id } = req.params;
+    await storage.deleteUser(id);
+    res.json({ success: true });
+  });
+
+  // Admin Businesses
+  app.get(api.admin.businesses.list.path, isAdmin, async (req, res) => {
+    const businesses = await storage.getBusinesses();
+    res.json(businesses);
+  });
+
+  app.patch('/api/admin/businesses/:id', isAdmin, async (req, res) => {
+    const id = parseInt(req.params.id);
+    const input = api.admin.businesses.update.input.parse(req.body);
+    const business = await storage.updateBusiness(id, input);
+    if (!business) return res.status(404).json({ message: "Business not found" });
+    res.json(business);
+  });
+
+  app.delete('/api/admin/businesses/:id', isAdmin, async (req, res) => {
+    const id = parseInt(req.params.id);
+    await storage.deleteBusiness(id);
+    res.json({ success: true });
+  });
+
+  // Admin Authors
+  app.get(api.admin.authors.list.path, isAdmin, async (req, res) => {
+    const authors = await storage.getAllAuthors();
+    res.json(authors);
+  });
+
+  app.patch('/api/admin/authors/:id', isAdmin, async (req, res) => {
+    const id = parseInt(req.params.id);
+    const input = api.admin.authors.update.input.parse(req.body);
+    const author = await storage.updateAuthor(id, input);
+    if (!author) return res.status(404).json({ message: "Author not found" });
+    res.json(author);
+  });
+
+  // Admin Reviews
+  app.get(api.admin.reviews.list.path, isAdmin, async (req, res) => {
+    const reviews = await storage.getAllReviews();
+    res.json(reviews);
+  });
+
+  app.patch('/api/admin/reviews/:id', isAdmin, async (req, res) => {
+    const id = parseInt(req.params.id);
+    const input = api.admin.reviews.update.input.parse(req.body);
+    const review = await storage.updateReview(id, input);
+    if (!review) return res.status(404).json({ message: "Review not found" });
+    res.json(review);
+  });
+
+  app.delete('/api/admin/reviews/:id', isAdmin, async (req, res) => {
+    const id = parseInt(req.params.id);
+    await storage.deleteReview(id);
+    res.json({ success: true });
+  });
+
+  // Admin Withdrawals
+  app.get(api.admin.withdrawals.list.path, isAdmin, async (req, res) => {
+    const withdrawals = await storage.getAllWithdrawals();
+    res.json(withdrawals);
+  });
+
+  app.patch('/api/admin/withdrawals/:id', isAdmin, async (req, res) => {
+    const id = parseInt(req.params.id);
+    const input = api.admin.withdrawals.process.input.parse(req.body);
+    
+    const withdrawal = await storage.updateWithdrawal(id, {
+      status: input.status,
+      adminNote: input.adminNote,
+      processedAt: input.status === 'completed' || input.status === 'rejected' ? new Date() : undefined,
+    });
+    
+    // If rejected, refund the balance to author
+    if (input.status === 'rejected' && withdrawal) {
+      const author = await storage.getAuthorById(withdrawal.authorId);
+      if (author) {
+        await storage.updateAuthor(author.id, {
+          balance: author.balance + withdrawal.amount,
+          totalWithdrawn: author.totalWithdrawn - withdrawal.amount,
+        });
+      }
+    }
+    
+    if (!withdrawal) return res.status(404).json({ message: "Withdrawal not found" });
+    res.json(withdrawal);
+  });
+
   // Seed Data
   if ((await storage.getBusinesses()).length === 0) {
       console.log("Seeding database...");
