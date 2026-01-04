@@ -44,18 +44,32 @@ export default function Businesses() {
             {filtered?.map((business) => (
               <Link key={business.id} href={`/businesses/${business.id}`}>
                 <Card className="group cursor-pointer hover:shadow-xl transition-all duration-300 border-border/50 overflow-hidden">
-                  <div className="h-40 bg-secondary/50 flex items-center justify-center">
-                    {business.logoUrl ? (
-                      <img 
-                        src={business.logoUrl} 
-                        alt={business.name} 
-                        className="w-20 h-20 rounded-2xl shadow-sm object-cover"
-                      />
+                  <div className="h-40 relative flex items-center justify-center overflow-hidden">
+                    {business.coverImageUrl ? (
+                      <>
+                        <img 
+                          src={business.coverImageUrl} 
+                          alt="" 
+                          className="absolute inset-0 w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-black/30" />
+                      </>
                     ) : (
-                      <div className="w-20 h-20 bg-white rounded-2xl shadow-sm flex items-center justify-center text-3xl font-bold text-primary">
-                        {business.name?.substring(0, 2).toUpperCase() || "B"}
-                      </div>
+                      <div className="absolute inset-0 bg-secondary/50" />
                     )}
+                    <div className="relative z-10">
+                      {business.logoUrl ? (
+                        <img 
+                          src={business.logoUrl} 
+                          alt={business.name} 
+                          className="w-20 h-20 rounded-2xl shadow-sm object-cover border-2 border-white/50"
+                        />
+                      ) : (
+                        <div className="w-20 h-20 bg-white rounded-2xl shadow-sm flex items-center justify-center text-3xl font-bold text-primary">
+                          {business.name?.substring(0, 2).toUpperCase() || "B"}
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <div className="p-6">
                     <div className="flex justify-between items-start mb-2">
