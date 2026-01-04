@@ -165,29 +165,31 @@ export class DatabaseStorage implements IStorage {
     if (!term || term.trim().length === 0) return [];
     
     const searchTerm = term.trim().toLowerCase();
-    const result = await db.select({
-      id: businesses.id,
-      name: businesses.name,
-      category: businesses.category,
-      logoUrl: businesses.logoUrl,
-    }).from(businesses).where(
-      or(
-        ilike(businesses.name, `${searchTerm}%`),
-        ilike(businesses.name, `%${searchTerm}%`)
-      )
-    ).limit(8);
     
-    const withRatings = await Promise.all(result.map(async (b) => {
-      const businessReviews = await db.select().from(reviews).where(
-        and(eq(reviews.businessId, b.id), eq(reviews.status, "published"))
-      );
-      const avgRating = businessReviews.length 
-        ? businessReviews.reduce((acc, r) => acc + r.rating, 0) / businessReviews.length 
-        : 0;
-      return { ...b, averageRating: Number(avgRating.toFixed(1)), reviewCount: businessReviews.length };
+    const result = await db.execute(sql`
+      SELECT 
+        b.id,
+        b.name,
+        b.category,
+        b.logo_url as "logoUrl",
+        COALESCE(ROUND(AVG(r.rating)::numeric, 1), 0) as "averageRating",
+        COUNT(r.id)::int as "reviewCount"
+      FROM businesses b
+      LEFT JOIN reviews r ON r.business_id = b.id AND r.status = 'published'
+      WHERE LOWER(b.name) LIKE ${searchTerm + '%'} OR LOWER(b.name) LIKE ${'%' + searchTerm + '%'}
+      GROUP BY b.id, b.name, b.category, b.logo_url
+      ORDER BY CASE WHEN LOWER(b.name) LIKE ${searchTerm + '%'} THEN 0 ELSE 1 END, b.name
+      LIMIT 8
+    `);
+    
+    return (result.rows as any[]).map(row => ({
+      id: row.id,
+      name: row.name,
+      category: row.category,
+      logoUrl: row.logoUrl,
+      averageRating: Number(row.averageRating) || 0,
+      reviewCount: Number(row.reviewCount) || 0,
     }));
-    
-    return withRatings;
   }
 
   async createBusiness(business: any): Promise<Business> {
