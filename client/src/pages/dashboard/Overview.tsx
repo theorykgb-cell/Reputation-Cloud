@@ -1,14 +1,32 @@
 import { DashboardLayout } from "./DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useBusinessAnalytics } from "@/hooks/use-business";
+import { useCurrentBusiness } from "@/hooks/use-current-business";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { ArrowUpRight, MessageSquare, Star, Users } from "lucide-react";
-
-// Mock ID for demo - normally would come from user context
-const DEMO_BUSINESS_ID = 1;
+import { ArrowUpRight, MessageSquare, Star, Users, Building2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
 
 export default function Overview() {
-  const { data: analytics } = useBusinessAnalytics(DEMO_BUSINESS_ID);
+  const { business } = useCurrentBusiness();
+  const { data: analytics } = useBusinessAnalytics(business?.id || 0);
+
+  if (!business) {
+    return (
+      <DashboardLayout>
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <Building2 className="h-16 w-16 text-muted-foreground mb-6" />
+          <h2 className="text-2xl font-bold mb-2">Нет зарегистрированного бизнеса</h2>
+          <p className="text-muted-foreground mb-6 max-w-md">
+            Чтобы начать управлять репутацией, создайте профиль вашего бизнеса.
+          </p>
+          <Link href="/dashboard/settings">
+            <Button size="lg">Создать бизнес</Button>
+          </Link>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   const sentimentData = analytics ? [
     { name: 'Позитивные', value: analytics.sentimentBreakdown.positive || 0, color: '#22c55e' },

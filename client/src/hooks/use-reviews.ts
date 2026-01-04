@@ -18,6 +18,7 @@ export function useReviews(filters?: { businessId?: number; status?: "pending" |
       if (!res.ok) throw new Error("Failed to fetch reviews");
       return api.reviews.list.responses[200].parse(await res.json());
     },
+    enabled: filters?.businessId !== undefined,
   });
 }
 
@@ -41,10 +42,10 @@ export function useCreateReview() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.reviews.list.path] });
-      toast({ title: "Success", description: "Review submitted successfully" });
+      toast({ title: "Успех", description: "Отзыв успешно отправлен" });
     },
     onError: (error: Error) => {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
     },
   });
 }
@@ -67,10 +68,10 @@ export function useModerateReview() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.reviews.list.path] });
-      toast({ title: "Success", description: "Review status updated" });
+      toast({ title: "Успех", description: "Статус отзыва обновлён" });
     },
     onError: (error: Error) => {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
     },
   });
 }
@@ -92,10 +93,10 @@ export function useCreateResponse() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.reviews.list.path] });
-      toast({ title: "Success", description: "Response posted successfully" });
+      toast({ title: "Успех", description: "Ответ успешно опубликован" });
     },
     onError: (error: Error) => {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
     },
   });
 }

@@ -4,15 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Download, QrCode, Layout } from "lucide-react";
+import { Copy, Download, QrCode, Layout, Building2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useCurrentBusiness } from "@/hooks/use-current-business";
+import { Link } from "wouter";
 
 export default function Tools() {
   const { toast } = useToast();
-  const businessId = 1; // Demo ID
-  const reviewUrl = `${window.location.origin}/business/${businessId}`;
-  const [widgetCode] = useState(`<script src="${window.location.origin}/widget.js" data-id="${businessId}"></script>`);
+  const { business } = useCurrentBusiness();
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
@@ -21,6 +20,26 @@ export default function Tools() {
       description: `${label} скопирован в буфер обмена`,
     });
   };
+
+  if (!business) {
+    return (
+      <DashboardLayout>
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <Building2 className="h-16 w-16 text-muted-foreground mb-6" />
+          <h2 className="text-2xl font-bold mb-2">Нет зарегистрированного бизнеса</h2>
+          <p className="text-muted-foreground mb-6 max-w-md">
+            Чтобы использовать инструменты сбора отзывов, сначала создайте профиль вашего бизнеса.
+          </p>
+          <Link href="/dashboard/settings">
+            <Button size="lg">Создать бизнес</Button>
+          </Link>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  const reviewUrl = `${window.location.origin}/businesses/${business.id}`;
+  const widgetCode = `<script src="${window.location.origin}/widget.js" data-id="${business.id}"></script>`;
 
   return (
     <DashboardLayout>
@@ -61,7 +80,7 @@ export default function Tools() {
                     </Button>
                   </div>
                 </div>
-                <div className="flex gap-3">
+                <div className="flex gap-3 flex-wrap">
                   <Button className="gap-2">
                     <Download size={16} /> Скачать PNG
                   </Button>

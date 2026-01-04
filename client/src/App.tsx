@@ -14,6 +14,7 @@ import BusinessProfile from "@/pages/BusinessProfile";
 import Overview from "@/pages/dashboard/Overview";
 import ReviewsManager from "@/pages/dashboard/ReviewsManager";
 import Tools from "@/pages/dashboard/Tools";
+import Settings from "@/pages/dashboard/Settings";
 import ForBusiness from "@/pages/ForBusiness";
 
 function Router() {
@@ -29,6 +30,8 @@ function Router() {
       <Route path="/dashboard" component={Overview} />
       <Route path="/dashboard/reviews" component={ReviewsManager} />
       <Route path="/dashboard/tools" component={Tools} />
+      <Route path="/dashboard/analytics" component={Overview} />
+      <Route path="/dashboard/settings" component={Settings} />
       
       {/* 404 Fallback */}
       <Route component={NotFound} />

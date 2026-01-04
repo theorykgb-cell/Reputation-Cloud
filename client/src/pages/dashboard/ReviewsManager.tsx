@@ -1,5 +1,6 @@
 import { DashboardLayout } from "./DashboardLayout";
 import { useReviews, useCreateResponse, useModerateReview } from "@/hooks/use-reviews";
+import { useCurrentBusiness } from "@/hooks/use-current-business";
 import { ReviewCard } from "@/components/ReviewCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,17 +9,34 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
-import { Search, Filter, Loader2 } from "lucide-react";
+import { Search, Filter, Loader2, Building2 } from "lucide-react";
 import { type InsertResponse } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
-
-const DEMO_BUSINESS_ID = 1;
+import { Link } from "wouter";
 
 export default function ReviewsManager() {
+  const { business } = useCurrentBusiness();
   const [statusFilter, setStatusFilter] = useState<"pending" | "published" | "flagged" | undefined>(undefined);
-  const { data: reviews, isLoading } = useReviews({ businessId: DEMO_BUSINESS_ID, status: statusFilter });
+  const { data: reviews, isLoading } = useReviews({ businessId: business?.id, status: statusFilter });
   
   const [replyReviewId, setReplyReviewId] = useState<number | null>(null);
+
+  if (!business) {
+    return (
+      <DashboardLayout>
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <Building2 className="h-16 w-16 text-muted-foreground mb-6" />
+          <h2 className="text-2xl font-bold mb-2">Нет зарегистрированного бизнеса</h2>
+          <p className="text-muted-foreground mb-6 max-w-md">
+            Чтобы управлять отзывами, сначала создайте профиль вашего бизнеса.
+          </p>
+          <Link href="/dashboard/settings">
+            <Button size="lg">Создать бизнес</Button>
+          </Link>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
@@ -52,12 +70,10 @@ export default function ReviewsManager() {
       ) : (
         <div className="space-y-4">
           {reviews?.map((review) => (
-            <ReviewCard 
+            <ReviewCardWithModeration 
               key={review.id} 
               review={review} 
-              isOwner={true}
               onReply={() => setReplyReviewId(review.id)}
-              onFlag={() => { /* Implement flag logic */ }}
             />
           ))}
           {reviews?.length === 0 && (
@@ -74,6 +90,21 @@ export default function ReviewsManager() {
         onOpenChange={(open) => !open && setReplyReviewId(null)} 
       />
     </DashboardLayout>
+  );
+}
+
+function ReviewCardWithModeration({ review, onReply }: { review: any, onReply: () => void }) {
+  const moderateReview = useModerateReview();
+  
+  return (
+    <ReviewCard 
+      review={review} 
+      isOwner={true}
+      onReply={onReply}
+      onApprove={() => moderateReview.mutate({ id: review.id, status: "published" })}
+      onReject={() => moderateReview.mutate({ id: review.id, status: "flagged" })}
+      onFlag={() => moderateReview.mutate({ id: review.id, status: "flagged" })}
+    />
   );
 }
 

@@ -14,7 +14,8 @@ export interface IStorage {
 
   // Businesses
   getBusiness(id: number): Promise<Business | undefined>;
-  getBusinesses(category?: string, search?: string): Promise<Business[]>;
+  getBusinessesByOwner(ownerId: string): Promise<Business[]>;
+  getBusinesses(category?: string, search?: string): Promise<(Business & { averageRating: number; reviewCount: number })[]>;
   createBusiness(business: any): Promise<Business>;
   updateBusiness(id: number, business: any): Promise<Business>;
 
@@ -52,11 +53,27 @@ export class DatabaseStorage implements IStorage {
     return business;
   }
 
-  async getBusinesses(category?: string, search?: string): Promise<Business[]> {
+  async getBusinessesByOwner(ownerId: string): Promise<Business[]> {
+    return await db.select().from(businesses).where(eq(businesses.ownerId, ownerId));
+  }
+
+  async getBusinesses(category?: string, search?: string): Promise<(Business & { averageRating: number; reviewCount: number })[]> {
     let query = db.select().from(businesses);
     if (category) query = query.where(eq(businesses.category, category)) as any;
     if (search) query = query.where(ilike(businesses.name, `%${search}%`)) as any;
-    return await query;
+    const result = await query;
+    
+    const withRatings = await Promise.all(result.map(async (business) => {
+      const businessReviews = await db.select().from(reviews).where(
+        and(eq(reviews.businessId, business.id), eq(reviews.status, "published"))
+      );
+      const avgRating = businessReviews.length 
+        ? businessReviews.reduce((acc, r) => acc + r.rating, 0) / businessReviews.length 
+        : 0;
+      return { ...business, averageRating: Number(avgRating.toFixed(1)), reviewCount: businessReviews.length };
+    }));
+    
+    return withRatings;
   }
 
   async createBusiness(business: any): Promise<Business> {

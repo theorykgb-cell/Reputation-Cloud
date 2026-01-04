@@ -105,8 +105,8 @@ export default function Home() {
                     <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{business.description}</p>
                     <div className="flex items-center gap-2 text-sm font-medium">
                       <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                      <span>4.8</span>
-                      <span className="text-muted-foreground">(120 reviews)</span>
+                      <span>{(business as any).averageRating?.toFixed(1) || "0.0"}</span>
+                      <span className="text-muted-foreground">({(business as any).reviewCount || 0} отзывов)</span>
                     </div>
                   </div>
                 </Card>

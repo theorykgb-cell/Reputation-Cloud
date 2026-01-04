@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertUserSchema, insertBusinessSchema, insertReviewSchema, insertResponseSchema, users, businesses, reviews, responses } from './schema';
+import { insertBusinessSchema, clientInsertBusinessSchema, insertReviewSchema, insertResponseSchema, users, businesses, reviews, responses } from './schema';
 
 export const errorSchemas = {
   validation: z.object({ message: z.string(), field: z.string().optional() }),
@@ -23,6 +23,11 @@ export const api = {
       input: z.object({ category: z.string().optional(), search: z.string().optional() }).optional(),
       responses: { 200: z.array(z.custom<typeof businesses.$inferSelect>()) },
     },
+    my: {
+      method: 'GET' as const,
+      path: '/api/businesses/my',
+      responses: { 200: z.array(z.custom<typeof businesses.$inferSelect>()), 401: errorSchemas.unauthorized },
+    },
     get: {
       method: 'GET' as const,
       path: '/api/businesses/:id',
@@ -31,7 +36,7 @@ export const api = {
     create: {
       method: 'POST' as const,
       path: '/api/businesses',
-      input: insertBusinessSchema,
+      input: clientInsertBusinessSchema,
       responses: { 201: z.custom<typeof businesses.$inferSelect>(), 400: errorSchemas.validation },
     },
     update: {

@@ -69,11 +69,13 @@ export const responsesRelations = relations(responses, ({ one }) => ({
 }));
 
 export const insertBusinessSchema = createInsertSchema(businesses).omit({ id: true, createdAt: true });
+export const clientInsertBusinessSchema = insertBusinessSchema.omit({ ownerId: true });
 export const insertReviewSchema = createInsertSchema(reviews).omit({ id: true, createdAt: true });
 export const insertResponseSchema = createInsertSchema(responses).omit({ id: true, createdAt: true });
 
 export type Business = typeof businesses.$inferSelect;
 export type InsertBusiness = z.infer<typeof insertBusinessSchema>;
+export type ClientInsertBusiness = z.infer<typeof clientInsertBusinessSchema>;
 export type Review = typeof reviews.$inferSelect;
 export type InsertReview = z.infer<typeof insertReviewSchema>;
 export type Response = typeof responses.$inferSelect;

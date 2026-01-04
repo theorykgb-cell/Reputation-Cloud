@@ -58,7 +58,8 @@ export default function Businesses() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 font-medium">
                         <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
-                        <span>4.8</span>
+                        <span>{(business as any).averageRating?.toFixed(1) || "0.0"}</span>
+                        <span className="text-xs text-muted-foreground">({(business as any).reviewCount || 0})</span>
                       </div>
                       <span className="text-xs px-2 py-1 bg-primary/10 text-primary rounded-full font-medium">
                         {business.category}

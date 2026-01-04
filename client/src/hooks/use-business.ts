@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
-import { type InsertBusiness, type Business } from "@shared/schema";
+import { type ClientInsertBusiness, type Business } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
 export function useBusinesses(filters?: { category?: string; search?: string }) {
@@ -39,7 +39,7 @@ export function useCreateBusiness() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (data: InsertBusiness) => {
+    mutationFn: async (data: ClientInsertBusiness) => {
       const res = await fetch(api.businesses.create.path, {
         method: api.businesses.create.method,
         headers: { "Content-Type": "application/json" },
@@ -54,6 +54,7 @@ export function useCreateBusiness() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.businesses.list.path] });
+      queryClient.invalidateQueries({ queryKey: [api.businesses.my.path] });
       toast({ title: "Успех", description: "Бизнес успешно создан" });
     },
     onError: (error: Error) => {
@@ -72,5 +73,19 @@ export function useBusinessAnalytics(id: number) {
       return api.businesses.analytics.responses[200].parse(await res.json());
     },
     enabled: !!id,
+  });
+}
+
+export function useMyBusinesses() {
+  return useQuery<Business[]>({
+    queryKey: [api.businesses.my.path],
+    queryFn: async () => {
+      const res = await fetch(api.businesses.my.path, { credentials: "include" });
+      if (res.status === 401) {
+        return [];
+      }
+      if (!res.ok) throw new Error("Failed to fetch businesses");
+      return res.json();
+    },
   });
 }

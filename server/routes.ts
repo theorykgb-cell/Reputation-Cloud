@@ -22,6 +22,13 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   // Businesses
+  app.get(api.businesses.my.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const userId = (req.user as any).claims.sub;
+    const myBusinesses = await storage.getBusinessesByOwner(userId);
+    res.json(myBusinesses);
+  });
+
   app.get(api.businesses.list.path, async (req, res) => {
     const { category, search } = req.query as any;
     const businesses = await storage.getBusinesses(category, search);
@@ -125,7 +132,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           subscriptionPlan: "pro"
       });
 
-      // Create reviews
+      // Create reviews - mark as published so they show on public profile
       await storage.createReview({
           businessId: business.id,
           authorId: consumer.id,
@@ -133,17 +140,41 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           text: "Потрясающий сервис! Настоятельно рекомендую.",
           category: "Сервис",
           sentimentScore: 95,
-          sentimentLabel: "positive"
+          sentimentLabel: "positive",
+          status: "published"
+      });
+
+      await storage.createReview({
+          businessId: business.id,
+          authorId: consumer.id,
+          rating: 4,
+          text: "Хорошее качество товаров, буду заказывать ещё.",
+          category: "Качество",
+          sentimentScore: 80,
+          sentimentLabel: "positive",
+          status: "published"
+      });
+
+      await storage.createReview({
+          businessId: business.id,
+          authorId: consumer.id,
+          rating: 3,
+          text: "Неплохо, но есть куда расти. Доставка могла бы быть быстрее.",
+          category: "Доставка",
+          sentimentScore: 50,
+          sentimentLabel: "neutral",
+          status: "published"
       });
 
       await storage.createReview({
           businessId: business.id,
           authorId: consumer.id,
           rating: 2,
-          text: "Доставка была задержана.",
+          text: "Доставка была задержана на 3 дня.",
           category: "Доставка",
           sentimentScore: 30,
-          sentimentLabel: "negative"
+          sentimentLabel: "negative",
+          status: "pending"
       });
   }
 

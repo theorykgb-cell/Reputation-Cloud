@@ -1,5 +1,5 @@
 import { useParams } from "wouter";
-import { useBusiness } from "@/hooks/use-business";
+import { useBusiness, useBusinessAnalytics } from "@/hooks/use-business";
 import { useReviews, useCreateReview } from "@/hooks/use-reviews";
 import { Navigation } from "@/components/Navigation";
 import { ReviewCard } from "@/components/ReviewCard";
@@ -19,6 +19,7 @@ export default function BusinessProfile() {
   const businessId = parseInt(id);
   const { data: business, isLoading: loadingBusiness } = useBusiness(businessId);
   const { data: reviews, isLoading: loadingReviews } = useReviews({ businessId, status: "published" });
+  const { data: analytics } = useBusinessAnalytics(businessId);
   const { user } = useAuth();
   
   if (loadingBusiness || loadingReviews) {
@@ -72,9 +73,9 @@ export default function BusinessProfile() {
                 <div className="flex flex-col items-end gap-3">
                   <div className="flex items-center gap-2">
                     <Star className="h-8 w-8 fill-yellow-400 text-yellow-400" />
-                    <span className="text-4xl font-bold">4.8</span>
+                    <span className="text-4xl font-bold">{analytics?.averageRating?.toFixed(1) || "0.0"}</span>
                   </div>
-                  <span className="text-muted-foreground">На основе {reviews?.length || 0} отзывов</span>
+                  <span className="text-muted-foreground">На основе {analytics?.totalReviews || 0} отзывов</span>
                   
                   <WriteReviewDialog businessId={businessId} />
                 </div>
