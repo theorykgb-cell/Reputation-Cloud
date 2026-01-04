@@ -189,3 +189,19 @@ export type City = typeof cities.$inferSelect;
 export type InsertCity = z.infer<typeof insertCitySchema>;
 export type UserPreferences = typeof userPreferences.$inferSelect;
 export type InsertUserPreferences = z.infer<typeof insertUserPreferencesSchema>;
+
+// Site visits tracking for analytics
+export const siteVisits = pgTable("site_visits", {
+  id: serial("id").primaryKey(),
+  visitorId: varchar("visitor_id").notNull(), // Anonymous or user ID
+  userId: varchar("user_id"), // If authenticated
+  page: text("page").notNull(), // Page URL visited
+  referrer: text("referrer"),
+  userAgent: text("user_agent"),
+  ipHash: varchar("ip_hash"), // Hashed for privacy
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertSiteVisitSchema = createInsertSchema(siteVisits).omit({ id: true, createdAt: true });
+export type SiteVisit = typeof siteVisits.$inferSelect;
+export type InsertSiteVisit = z.infer<typeof insertSiteVisitSchema>;

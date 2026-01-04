@@ -1,12 +1,12 @@
 import { db } from "./db";
 import {
   users, businesses, reviews, responses, authors, authorEarnings, withdrawalRequests,
-  cities, userPreferences,
+  cities, userPreferences, siteVisits,
   type User, type UpsertUser, type Business, type InsertBusiness,
   type Review, type InsertReview, type Response, type InsertResponse,
   type Author, type InsertAuthor, type AuthorEarning, type InsertAuthorEarning,
   type WithdrawalRequest, type InsertWithdrawalRequest,
-  type City, type UserPreferences
+  type City, type UserPreferences, type SiteVisit, type InsertSiteVisit
 } from "@shared/schema";
 import { eq, desc, and, or, ilike, sql, gte, isNotNull, asc } from "drizzle-orm";
 
@@ -93,6 +93,13 @@ export interface IStorage {
   // User Preferences
   getUserPreferences(userId: string): Promise<UserPreferences | undefined>;
   upsertUserPreferences(userId: string, cityId: number | null): Promise<UserPreferences>;
+
+  // Site Visits
+  recordSiteVisit(visit: InsertSiteVisit): Promise<SiteVisit>;
+  getSiteVisitsStats(period: 'day' | 'week' | 'month' | 'year'): Promise<any>;
+  
+  // Enhanced Admin Stats
+  getDetailedAdminStats(period: 'week' | 'month' | 'year'): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -688,6 +695,148 @@ export class DatabaseStorage implements IStorage {
         .returning();
       return created;
     }
+  }
+
+  // Site Visits
+  async recordSiteVisit(visit: InsertSiteVisit): Promise<SiteVisit> {
+    const [created] = await db.insert(siteVisits).values(visit).returning();
+    return created;
+  }
+
+  async getSiteVisitsStats(period: 'day' | 'week' | 'month' | 'year'): Promise<any> {
+    const now = new Date();
+    let startDate: Date;
+    
+    switch (period) {
+      case 'day':
+        startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        break;
+      case 'week':
+        startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        break;
+      case 'month':
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        break;
+      case 'year':
+        startDate = new Date(now.getFullYear(), 0, 1);
+        break;
+    }
+
+    const visits = await db.select().from(siteVisits).where(gte(siteVisits.createdAt, startDate));
+    const uniqueVisitors = new Set(visits.map(v => v.visitorId)).size;
+    
+    return {
+      totalVisits: visits.length,
+      uniqueVisitors,
+      period,
+    };
+  }
+
+  async getDetailedAdminStats(period: 'week' | 'month' | 'year'): Promise<any> {
+    const now = new Date();
+    let startDate: Date;
+    let groupBy: string;
+    
+    switch (period) {
+      case 'week':
+        startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        groupBy = 'day';
+        break;
+      case 'month':
+        startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        groupBy = 'day';
+        break;
+      case 'year':
+        startDate = new Date(now.getFullYear(), 0, 1);
+        groupBy = 'month';
+        break;
+    }
+
+    // Get all entities for grouping
+    const allUsers = await db.select().from(users).where(gte(users.createdAt, startDate));
+    const allBusinesses = await db.select().from(businesses).where(gte(businesses.createdAt, startDate));
+    const allReviews = await db.select().from(reviews).where(gte(reviews.createdAt, startDate));
+    const allVisits = await db.select().from(siteVisits).where(gte(siteVisits.createdAt, startDate));
+
+    // Group data by time periods
+    const groupData = (items: any[], dateField: string) => {
+      const grouped: Record<string, number> = {};
+      
+      items.forEach(item => {
+        const date = new Date(item[dateField]);
+        let key: string;
+        
+        if (groupBy === 'day') {
+          key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        } else if (groupBy === 'week') {
+          const weekNum = Math.ceil((date.getDate() + new Date(date.getFullYear(), date.getMonth(), 1).getDay()) / 7);
+          key = `${date.getFullYear()}-W${weekNum}`;
+        } else {
+          key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        }
+        
+        grouped[key] = (grouped[key] || 0) + 1;
+      });
+      
+      return grouped;
+    };
+
+    // Fill in missing periods with zeros
+    const fillPeriods = (data: Record<string, number>) => {
+      const result: { date: string; count: number }[] = [];
+      const current = new Date(startDate);
+      
+      while (current <= now) {
+        let key: string;
+        if (groupBy === 'day') {
+          key = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, '0')}-${String(current.getDate()).padStart(2, '0')}`;
+          current.setDate(current.getDate() + 1);
+        } else if (groupBy === 'week') {
+          const weekNum = Math.ceil((current.getDate() + new Date(current.getFullYear(), current.getMonth(), 1).getDay()) / 7);
+          key = `${current.getFullYear()}-W${weekNum}`;
+          current.setDate(current.getDate() + 7);
+        } else {
+          key = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, '0')}`;
+          current.setMonth(current.getMonth() + 1);
+        }
+        
+        if (!result.find(r => r.date === key)) {
+          result.push({ date: key, count: data[key] || 0 });
+        }
+      }
+      
+      return result;
+    };
+
+    const usersGrouped = groupData(allUsers, 'createdAt');
+    const businessesGrouped = groupData(allBusinesses, 'createdAt');
+    const reviewsGrouped = groupData(allReviews, 'createdAt');
+    const visitsGrouped = groupData(allVisits, 'createdAt');
+
+    // Get totals
+    const [totalUsersCount] = await db.select({ count: sql<number>`count(*)` }).from(users);
+    const [totalBusinessesCount] = await db.select({ count: sql<number>`count(*)` }).from(businesses);
+    const [totalReviewsCount] = await db.select({ count: sql<number>`count(*)` }).from(reviews);
+
+    return {
+      period,
+      totals: {
+        users: Number(totalUsersCount.count),
+        businesses: Number(totalBusinessesCount.count),
+        reviews: Number(totalReviewsCount.count),
+        newUsers: allUsers.length,
+        newBusinesses: allBusinesses.length,
+        newReviews: allReviews.length,
+        visits: allVisits.length,
+        uniqueVisitors: new Set(allVisits.map(v => v.visitorId)).size,
+      },
+      charts: {
+        users: fillPeriods(usersGrouped),
+        businesses: fillPeriods(businessesGrouped),
+        reviews: fillPeriods(reviewsGrouped),
+        visits: fillPeriods(visitsGrouped),
+      },
+    };
   }
 }
 

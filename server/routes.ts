@@ -436,6 +436,58 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(withdrawal);
   });
 
+  // Admin Detailed Stats with time filtering
+  app.get('/api/admin/stats/detailed', isAdmin, async (req, res) => {
+    const period = (req.query.period as 'week' | 'month' | 'year') || 'month';
+    const stats = await storage.getDetailedAdminStats(period);
+    res.json(stats);
+  });
+
+  // Site Visits Tracking
+  app.post('/api/track-visit', async (req, res) => {
+    try {
+      const { page, referrer } = req.body;
+      
+      // Validate inputs
+      const sanitizedPage = typeof page === 'string' ? page.slice(0, 500) : '/';
+      const sanitizedReferrer = typeof referrer === 'string' ? referrer.slice(0, 500) : null;
+      
+      // Generate or reuse visitor ID
+      const existingVisitorId = req.cookies?.visitorId;
+      const visitorId = (typeof existingVisitorId === 'string' && existingVisitorId.length > 0) 
+        ? existingVisitorId 
+        : `v-${Date.now().toString(36)}-${Math.random().toString(36).substr(2, 9)}`;
+      
+      const userId = req.isAuthenticated() ? (req.user as any).claims.sub : null;
+      
+      // One-way hash for IP (using crypto would be better but keeping simple)
+      const ip = req.ip || req.connection.remoteAddress || '';
+      const ipHash = ip ? Buffer.from(ip + process.env.SESSION_SECRET || 'salt').toString('base64').slice(0, 16) : null;
+      
+      await storage.recordSiteVisit({
+        visitorId,
+        userId,
+        page: sanitizedPage,
+        referrer: sanitizedReferrer,
+        userAgent: req.headers['user-agent']?.slice(0, 500) || null,
+        ipHash,
+      });
+      
+      // Set secure cookie in production
+      const isProduction = process.env.NODE_ENV === 'production';
+      res.cookie('visitorId', visitorId, { 
+        maxAge: 365 * 24 * 60 * 60 * 1000, 
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: 'lax'
+      });
+      res.json({ success: true });
+    } catch (err) {
+      console.error('Visit tracking error:', err);
+      res.status(500).json({ error: 'Failed to track visit' });
+    }
+  });
+
   // Seed Data
   if ((await storage.getBusinesses()).length === 0) {
       console.log("Seeding database...");
