@@ -6,6 +6,7 @@ import { z } from "zod";
 import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerImageRoutes } from "./replit_integrations/image";
+import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
   // Setup Integrations
@@ -13,6 +14,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   registerAuthRoutes(app);
   registerChatRoutes(app);
   registerImageRoutes(app);
+  registerObjectStorageRoutes(app);
 
   // Users
   app.get(api.users.me.path, (req, res) => {
@@ -60,6 +62,23 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.get(api.businesses.analytics.path, async (req, res) => {
     const stats = await storage.getBusinessAnalytics(Number(req.params.id));
     res.json(stats);
+  });
+
+  // Update business (for owners)
+  app.patch('/api/businesses/:id', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const userId = (req.user as any).claims.sub;
+    const businessId = Number(req.params.id);
+    
+    const business = await storage.getBusiness(businessId);
+    if (!business) return res.status(404).json({ message: "Business not found" });
+    if (business.ownerId !== userId) return res.status(403).json({ message: "Not authorized to update this business" });
+    
+    const { name, description, category, address, website, logoUrl, coverImageUrl } = req.body;
+    const updated = await storage.updateBusiness(businessId, {
+      name, description, category, address, website, logoUrl, coverImageUrl
+    });
+    res.json(updated);
   });
 
   // Reviews

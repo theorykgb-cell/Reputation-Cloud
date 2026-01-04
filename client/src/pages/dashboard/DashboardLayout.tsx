@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
-  const { data: myBusinesses, isLoading: loadingBusinesses } = useMyBusinesses();
+  const { data: myBusinesses, isLoading: loadingBusinesses, refetch } = useMyBusinesses();
 
   if (isLoading || loadingBusinesses) {
     return (
@@ -24,7 +24,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const currentBusiness = myBusinesses?.[0] || null;
 
   return (
-    <BusinessContext.Provider value={{ business: currentBusiness, isLoading: loadingBusinesses }}>
+    <BusinessContext.Provider value={{ business: currentBusiness, isLoading: loadingBusinesses, refetch }}>
       <div className="min-h-screen bg-background flex">
         <Navigation />
         <main className="flex-1 p-8 overflow-y-auto h-screen bg-secondary/20 ml-64">

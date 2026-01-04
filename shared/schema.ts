@@ -9,13 +9,15 @@ export * from "./models/chat";
 
 export const businesses = pgTable("businesses", {
   id: serial("id").primaryKey(),
-  ownerId: varchar("owner_id").notNull(), // Changed to varchar to match auth.users.id (UUID)
+  ownerId: varchar("owner_id").notNull(),
   name: text("name").notNull(),
   description: text("description"),
   category: text("category").notNull(),
   subscriptionPlan: text("subscription_plan", { enum: ["free", "pro", "business"] }).default("free").notNull(),
   address: text("address"),
   website: text("website"),
+  logoUrl: text("logo_url"),
+  coverImageUrl: text("cover_image_url"),
   verified: boolean("verified").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
