@@ -60,7 +60,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createBusiness(business: any): Promise<Business> {
-    const [newBusiness] = await db.insert(businesses).values(business).returning();
+    const [newBusiness] = await db.insert(businesses).values({
+      ...business,
+      verified: business.verified || false
+    }).returning();
     return newBusiness;
   }
 
@@ -91,7 +94,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createReview(review: any): Promise<Review> {
-    const [newReview] = await db.insert(reviews).values(review).returning();
+    const [newReview] = await db.insert(reviews).values({
+      ...review,
+      status: review.status || "pending",
+      sentimentScore: review.sentimentScore || 0,
+      sentimentLabel: review.sentimentLabel || "neutral"
+    }).returning();
     return newReview;
   }
 
