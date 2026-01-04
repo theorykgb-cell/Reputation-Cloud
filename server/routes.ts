@@ -122,8 +122,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           name: "Пример Компании",
           description: "Лучшие товары и услуги в городе.",
           category: "Ритейл",
-          subscriptionPlan: "pro",
-          verified: true
+          subscriptionPlan: "pro"
       });
 
       // Create reviews
@@ -133,7 +132,6 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           rating: 5,
           text: "Потрясающий сервис! Настоятельно рекомендую.",
           category: "Сервис",
-          status: "published",
           sentimentScore: 95,
           sentimentLabel: "positive"
       });
@@ -144,7 +142,6 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           rating: 2,
           text: "Доставка была задержана.",
           category: "Доставка",
-          status: "pending",
           sentimentScore: 30,
           sentimentLabel: "negative"
       });

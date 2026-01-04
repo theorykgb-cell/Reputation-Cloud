@@ -8,7 +8,8 @@ import {
   LayoutDashboard, 
   Settings, 
   LogOut, 
-  UserCircle 
+  UserCircle,
+  QrCode
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -32,6 +33,7 @@ export function Navigation() {
           <NavLink href="/dashboard" icon={<LayoutDashboard size={20} />} label="Обзор" active={location === "/dashboard"} />
           <NavLink href="/dashboard/reviews" icon={<MessageSquare size={20} />} label="Отзывы" active={location === "/dashboard/reviews"} />
           <NavLink href="/dashboard/analytics" icon={<BarChart3 size={20} />} label="Аналитика" active={location === "/dashboard/analytics"} />
+          <NavLink href="/dashboard/tools" icon={<QrCode size={20} />} label="Инструменты" active={location === "/dashboard/tools"} />
           <NavLink href="/dashboard/settings" icon={<Settings size={20} />} label="Настройки" active={location === "/dashboard/settings"} />
         </div>
 

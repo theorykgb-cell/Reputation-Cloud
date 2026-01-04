@@ -12,6 +12,7 @@ import BusinessProfile from "@/pages/BusinessProfile";
 // Dashboard Pages
 import Overview from "@/pages/dashboard/Overview";
 import ReviewsManager from "@/pages/dashboard/ReviewsManager";
+import Tools from "@/pages/dashboard/Tools";
 
 function Router() {
   return (
@@ -23,6 +24,7 @@ function Router() {
       {/* Protected Dashboard Routes */}
       <Route path="/dashboard" component={Overview} />
       <Route path="/dashboard/reviews" component={ReviewsManager} />
+      <Route path="/dashboard/tools" component={Tools} />
       
       {/* 404 Fallback */}
       <Route component={NotFound} />

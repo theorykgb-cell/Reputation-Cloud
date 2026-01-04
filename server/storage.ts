@@ -59,12 +59,12 @@ export class DatabaseStorage implements IStorage {
     return await query;
   }
 
-  async createBusiness(business: InsertBusiness): Promise<Business> {
+  async createBusiness(business: any): Promise<Business> {
     const [newBusiness] = await db.insert(businesses).values(business).returning();
     return newBusiness;
   }
 
-  async updateBusiness(id: number, business: Partial<InsertBusiness>): Promise<Business> {
+  async updateBusiness(id: number, business: any): Promise<Business> {
     const [updated] = await db.update(businesses).set(business).where(eq(businesses.id, id)).returning();
     return updated;
   }
@@ -90,7 +90,7 @@ export class DatabaseStorage implements IStorage {
     return review;
   }
 
-  async createReview(review: InsertReview): Promise<Review> {
+  async createReview(review: any): Promise<Review> {
     const [newReview] = await db.insert(reviews).values(review).returning();
     return newReview;
   }
@@ -100,7 +100,7 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async createResponse(response: InsertResponse): Promise<Response> {
+  async createResponse(response: any): Promise<Response> {
     const [newResponse] = await db.insert(responses).values(response).returning();
     return newResponse;
   }
@@ -111,8 +111,8 @@ export class DatabaseStorage implements IStorage {
 
     const totalReviews = businessReviews.length;
     const averageRating = businessReviews.reduce((acc, r) => acc + r.rating, 0) / totalReviews;
-    const promoters = businessReviews.filter(r => r.rating >= 9 || (r.rating === 5)).length; // mapping 5 stars to promoter loosely
-    const detractors = businessReviews.filter(r => r.rating <= 6 || (r.rating <= 3)).length; // mapping 1-3 stars
+    const promoters = businessReviews.filter(r => (r.rating >= 9) || (r.rating === 5)).length; // mapping 5 stars to promoter loosely
+    const detractors = businessReviews.filter(r => (r.rating <= 6) || (r.rating <= 3)).length; // mapping 1-3 stars
     const nps = ((promoters - detractors) / totalReviews) * 100;
 
     const sentimentBreakdown = {
