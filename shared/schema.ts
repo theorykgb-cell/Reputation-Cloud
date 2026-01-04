@@ -151,3 +151,41 @@ export type AuthorEarning = typeof authorEarnings.$inferSelect;
 export type InsertAuthorEarning = z.infer<typeof insertAuthorEarningSchema>;
 export type WithdrawalRequest = typeof withdrawalRequests.$inferSelect;
 export type InsertWithdrawalRequest = z.infer<typeof insertWithdrawalRequestSchema>;
+
+// Cities table for Russian cities
+export const cities = pgTable("cities", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  region: text("region").notNull(), // Oblast, Krai, Republic, etc.
+  federalDistrict: text("federal_district"), // Central, Northwestern, etc.
+  latitude: doublePrecision("latitude").notNull(),
+  longitude: doublePrecision("longitude").notNull(),
+  population: integer("population"),
+  isRegionalCenter: boolean("is_regional_center").default(false),
+});
+
+// User preferences for city selection
+export const userPreferences = pgTable("user_preferences", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().unique(),
+  cityId: integer("city_id").references(() => cities.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const citiesRelations = relations(cities, ({ many }) => ({
+  userPreferences: many(userPreferences),
+}));
+
+export const userPreferencesRelations = relations(userPreferences, ({ one }) => ({
+  user: one(users, { fields: [userPreferences.userId], references: [users.id] }),
+  city: one(cities, { fields: [userPreferences.cityId], references: [cities.id] }),
+}));
+
+export const insertCitySchema = createInsertSchema(cities).omit({ id: true });
+export const insertUserPreferencesSchema = createInsertSchema(userPreferences).omit({ id: true, createdAt: true, updatedAt: true });
+
+export type City = typeof cities.$inferSelect;
+export type InsertCity = z.infer<typeof insertCitySchema>;
+export type UserPreferences = typeof userPreferences.$inferSelect;
+export type InsertUserPreferences = z.infer<typeof insertUserPreferencesSchema>;

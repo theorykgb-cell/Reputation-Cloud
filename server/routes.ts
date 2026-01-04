@@ -491,5 +491,53 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       });
   }
 
+  // Cities API
+  app.get('/api/cities', async (req, res) => {
+    const { search, federalDistrict } = req.query as { search?: string; federalDistrict?: string };
+    const citiesList = await storage.getCities(search, federalDistrict);
+    res.json(citiesList);
+  });
+
+  app.get('/api/cities/districts', async (req, res) => {
+    const districts = await storage.getFederalDistricts();
+    res.json(districts);
+  });
+
+  app.get('/api/cities/:id', async (req, res) => {
+    const city = await storage.getCity(Number(req.params.id));
+    if (!city) return res.status(404).json({ message: "City not found" });
+    res.json(city);
+  });
+
+  // User Preferences API
+  app.get('/api/users/me/preferences', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const userId = (req.user as any).claims.sub;
+    const prefs = await storage.getUserPreferences(userId);
+    
+    // If user has a city preference, include the city data
+    if (prefs?.cityId) {
+      const city = await storage.getCity(prefs.cityId);
+      return res.json({ ...prefs, city });
+    }
+    
+    res.json(prefs || { userId, cityId: null });
+  });
+
+  app.patch('/api/users/me/preferences', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const userId = (req.user as any).claims.sub;
+    const { cityId } = req.body;
+    
+    const prefs = await storage.upsertUserPreferences(userId, cityId);
+    
+    if (prefs.cityId) {
+      const city = await storage.getCity(prefs.cityId);
+      return res.json({ ...prefs, city });
+    }
+    
+    res.json(prefs);
+  });
+
   return httpServer;
 }

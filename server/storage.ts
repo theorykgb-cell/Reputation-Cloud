@@ -1,12 +1,14 @@
 import { db } from "./db";
 import {
   users, businesses, reviews, responses, authors, authorEarnings, withdrawalRequests,
+  cities, userPreferences,
   type User, type UpsertUser, type Business, type InsertBusiness,
   type Review, type InsertReview, type Response, type InsertResponse,
   type Author, type InsertAuthor, type AuthorEarning, type InsertAuthorEarning,
-  type WithdrawalRequest, type InsertWithdrawalRequest
+  type WithdrawalRequest, type InsertWithdrawalRequest,
+  type City, type UserPreferences
 } from "@shared/schema";
-import { eq, desc, and, or, ilike, sql, gte, isNotNull } from "drizzle-orm";
+import { eq, desc, and, or, ilike, sql, gte, isNotNull, asc } from "drizzle-orm";
 
 export interface BusinessFilters {
   category?: string;
@@ -80,6 +82,16 @@ export interface IStorage {
   
   // Admin
   getAdminStats(): Promise<any>;
+
+  // Cities
+  getCities(search?: string, federalDistrict?: string): Promise<City[]>;
+  getCity(id: number): Promise<City | undefined>;
+  getCityByName(name: string): Promise<City | undefined>;
+  getFederalDistricts(): Promise<string[]>;
+
+  // User Preferences
+  getUserPreferences(userId: string): Promise<UserPreferences | undefined>;
+  upsertUserPreferences(userId: string, cityId: number | null): Promise<UserPreferences>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -578,6 +590,60 @@ export class DatabaseStorage implements IStorage {
       pendingWithdrawals: pendingWithdrawalsResult.length,
       totalPaidOut,
     };
+  }
+
+  // Cities
+  async getCities(search?: string, federalDistrict?: string): Promise<City[]> {
+    const conditions = [];
+    if (search) {
+      conditions.push(ilike(cities.name, `%${search}%`));
+    }
+    if (federalDistrict) {
+      conditions.push(eq(cities.federalDistrict, federalDistrict));
+    }
+    
+    const query = conditions.length > 0 
+      ? db.select().from(cities).where(and(...conditions)).orderBy(desc(cities.population))
+      : db.select().from(cities).orderBy(desc(cities.population));
+    
+    return await query;
+  }
+
+  async getCity(id: number): Promise<City | undefined> {
+    const [city] = await db.select().from(cities).where(eq(cities.id, id));
+    return city;
+  }
+
+  async getCityByName(name: string): Promise<City | undefined> {
+    const [city] = await db.select().from(cities).where(eq(cities.name, name));
+    return city;
+  }
+
+  async getFederalDistricts(): Promise<string[]> {
+    const result = await db.selectDistinct({ federalDistrict: cities.federalDistrict }).from(cities);
+    return result.map(r => r.federalDistrict).filter((d): d is string => d !== null);
+  }
+
+  // User Preferences
+  async getUserPreferences(userId: string): Promise<UserPreferences | undefined> {
+    const [prefs] = await db.select().from(userPreferences).where(eq(userPreferences.userId, userId));
+    return prefs;
+  }
+
+  async upsertUserPreferences(userId: string, cityId: number | null): Promise<UserPreferences> {
+    const existing = await this.getUserPreferences(userId);
+    if (existing) {
+      const [updated] = await db.update(userPreferences)
+        .set({ cityId, updatedAt: new Date() })
+        .where(eq(userPreferences.userId, userId))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(userPreferences)
+        .values({ userId, cityId })
+        .returning();
+      return created;
+    }
   }
 }
 
