@@ -135,10 +135,10 @@ function MapControls({
     <motion.div 
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="absolute top-4 left-4 right-4 z-[100] flex flex-wrap gap-2"
+      className="absolute top-4 left-14 right-4 z-[50] flex flex-wrap gap-2"
     >
       <div className="relative flex-1 min-w-[200px] max-w-md">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
         <Input
           placeholder="Поиск компании..."
           value={searchQuery}
@@ -183,7 +183,7 @@ function BusinessList({ businesses, selectedId, onSelect }: {
   onSelect: (business: MapBusiness) => void;
 }) {
   return (
-    <div className="absolute bottom-4 left-4 right-4 z-[100] md:left-auto md:top-20 md:bottom-4 md:w-96">
+    <div className="absolute bottom-4 left-4 right-4 z-[50] md:left-auto md:top-20 md:bottom-4 md:w-96">
       <Card className="bg-background/95 backdrop-blur-sm shadow-xl max-h-[300px] md:max-h-[calc(100vh-120px)] overflow-hidden flex flex-col">
         <div className="p-3 border-b flex items-center gap-2">
           <Building2 className="w-4 h-4 text-primary" />
@@ -259,9 +259,22 @@ export default function Map() {
       
       const matchesCategory = category === 'all' || b.category === category;
       
-      return matchesSearch && matchesCategory;
+      // Filter by selected city if one is selected
+      let matchesCity = true;
+      if (cityId !== 'all' && selectedCity) {
+        // Check if business address contains city name or is within reasonable distance
+        const cityName = selectedCity.name.toLowerCase();
+        const addressMatch = b.address?.toLowerCase().includes(cityName) ?? false;
+        const cityMatch = b.city?.toLowerCase().includes(cityName) ?? false;
+        const distanceMatch = b.latitude != null && b.longitude != null && 
+                              Math.abs(b.latitude - selectedCity.latitude) < 0.5 && 
+                              Math.abs(b.longitude - selectedCity.longitude) < 0.5;
+        matchesCity = addressMatch || cityMatch || distanceMatch;
+      }
+      
+      return matchesSearch && matchesCategory && matchesCity;
     });
-  }, [mapData?.businesses, searchQuery, category]);
+  }, [mapData?.businesses, searchQuery, category, cityId, selectedCity]);
 
   const markers = useMemo(() => {
     return filteredBusinesses.map(b => ({
