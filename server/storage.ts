@@ -55,6 +55,7 @@ export interface IStorage {
 
   // Analytics
   getBusinessAnalytics(businessId: number): Promise<any>;
+  getReviewTrends(businessId: number, period?: string): Promise<any>;
 
   // Authors
   getAuthor(id: number): Promise<Author | undefined>;
@@ -285,6 +286,106 @@ export class DatabaseStorage implements IStorage {
     };
 
     return { nps: Math.round(nps), averageRating: Number(averageRating.toFixed(1)), totalReviews, sentimentBreakdown };
+  }
+
+  async getReviewTrends(businessId: number, period: string = '30d'): Promise<any> {
+    if (!businessId || businessId <= 0) {
+      return { reviewVolume: [], sentimentTrends: [], ratingDistribution: [], summary: { totalReviews: 0, averageRating: 0, positivePercent: 0 } };
+    }
+    
+    const days = period === '7d' ? 7 : period === '90d' ? 90 : period === '365d' ? 365 : 30;
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+
+    const businessReviews = await db.select().from(reviews)
+      .where(and(
+        eq(reviews.businessId, businessId),
+        or(
+          gte(reviews.createdAt, startDate),
+          sql`${reviews.createdAt} IS NULL`
+        )
+      ))
+      .orderBy(reviews.createdAt);
+
+    // Group by date
+    const dailyData: Record<string, { reviews: number; totalRating: number; positive: number; neutral: number; negative: number }> = {};
+    
+    // Initialize all dates in range - use base timestamp to avoid mutation issues
+    const baseTime = startDate.getTime();
+    for (let i = 0; i <= days; i++) {
+      const date = new Date(baseTime + i * 24 * 60 * 60 * 1000);
+      const dateKey = date.toISOString().split('T')[0];
+      dailyData[dateKey] = { reviews: 0, totalRating: 0, positive: 0, neutral: 0, negative: 0 };
+    }
+
+    // Aggregate reviews
+    businessReviews.forEach(r => {
+      const dateKey = r.createdAt ? new Date(r.createdAt).toISOString().split('T')[0] : null;
+      if (dateKey && dailyData[dateKey]) {
+        dailyData[dateKey].reviews++;
+        dailyData[dateKey].totalRating += r.rating;
+        if (r.sentimentLabel === 'positive') dailyData[dateKey].positive++;
+        else if (r.sentimentLabel === 'neutral') dailyData[dateKey].neutral++;
+        else if (r.sentimentLabel === 'negative') dailyData[dateKey].negative++;
+      }
+    });
+
+    // Convert to array with cumulative and rolling averages
+    const sortedDates = Object.keys(dailyData).sort();
+    let cumulativeReviews = 0;
+    let cumulativeRating = 0;
+
+    const reviewVolume = sortedDates.map(date => {
+      cumulativeReviews += dailyData[date].reviews;
+      cumulativeRating += dailyData[date].totalRating;
+      const avgRating = cumulativeReviews > 0 ? cumulativeRating / cumulativeReviews : 0;
+      return {
+        date,
+        reviews: dailyData[date].reviews,
+        cumulative: cumulativeReviews,
+        avgRating: Number(avgRating.toFixed(2)),
+      };
+    });
+
+    const sentimentTrends = sortedDates.map(date => ({
+      date,
+      positive: dailyData[date].positive,
+      neutral: dailyData[date].neutral,
+      negative: dailyData[date].negative,
+    }));
+
+    // Rating distribution
+    const ratingDistribution = [1, 2, 3, 4, 5].map(rating => ({
+      rating,
+      count: businessReviews.filter(r => r.rating === rating).length,
+    }));
+
+    // Weekly aggregation for larger periods
+    const weeklyData: Record<string, { reviews: number; avgRating: number }> = {};
+    if (days > 30) {
+      sortedDates.forEach(date => {
+        const weekStart = new Date(date);
+        weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+        const weekKey = weekStart.toISOString().split('T')[0];
+        if (!weeklyData[weekKey]) weeklyData[weekKey] = { reviews: 0, avgRating: 0 };
+        weeklyData[weekKey].reviews += dailyData[date].reviews;
+      });
+    }
+
+    return {
+      reviewVolume,
+      sentimentTrends,
+      ratingDistribution,
+      summary: {
+        totalReviews: businessReviews.length,
+        averageRating: businessReviews.length > 0 
+          ? Number((businessReviews.reduce((acc, r) => acc + r.rating, 0) / businessReviews.length).toFixed(1))
+          : 0,
+        positivePercent: businessReviews.length > 0 
+          ? Math.round((businessReviews.filter(r => r.sentimentLabel === 'positive').length / businessReviews.length) * 100)
+          : 0,
+      }
+    };
   }
 
   // Author methods

@@ -14,6 +14,7 @@ import BusinessProfile from "@/pages/BusinessProfile";
 import { DashboardLayout } from "@/pages/dashboard/DashboardLayout";
 import Overview from "@/pages/dashboard/Overview";
 import ReviewsManager from "@/pages/dashboard/ReviewsManager";
+import Analytics from "@/pages/dashboard/Analytics";
 import Tools from "@/pages/dashboard/Tools";
 import Settings from "@/pages/dashboard/Settings";
 import ForBusiness from "@/pages/ForBusiness";
@@ -36,8 +37,8 @@ function DashboardRoutes() {
       <Switch>
         <Route path="/dashboard" component={Overview} />
         <Route path="/dashboard/reviews" component={ReviewsManager} />
+        <Route path="/dashboard/analytics" component={Analytics} />
         <Route path="/dashboard/tools" component={Tools} />
-        <Route path="/dashboard/analytics" component={Overview} />
         <Route path="/dashboard/settings" component={Settings} />
       </Switch>
     </DashboardLayout>

@@ -137,3 +137,24 @@ export function useBusinessSuggestions(term: string, enabled: boolean = true) {
     placeholderData: (prev) => prev,
   });
 }
+
+export interface ReviewTrendsData {
+  reviewVolume: { date: string; reviews: number; cumulative: number; avgRating: number }[];
+  sentimentTrends: { date: string; positive: number; neutral: number; negative: number }[];
+  ratingDistribution: { rating: number; count: number }[];
+  summary: { totalReviews: number; averageRating: number; positivePercent: number };
+}
+
+export function useReviewTrends(businessId: number, period: string = '30d') {
+  return useQuery<ReviewTrendsData>({
+    queryKey: ['/api/businesses/trends', businessId, period],
+    queryFn: async () => {
+      const res = await fetch(`/api/businesses/${businessId}/trends?period=${period}`, {
+        credentials: "include"
+      });
+      if (!res.ok) throw new Error("Failed to fetch trends");
+      return res.json();
+    },
+    enabled: !!businessId && businessId > 0,
+  });
+}

@@ -81,6 +81,12 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(stats);
   });
 
+  app.get('/api/businesses/:id/trends', async (req, res) => {
+    const period = (req.query.period as string) || '30d';
+    const trends = await storage.getReviewTrends(Number(req.params.id), period);
+    res.json(trends);
+  });
+
   // Update business (for owners)
   app.patch('/api/businesses/:id', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
