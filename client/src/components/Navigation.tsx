@@ -73,8 +73,14 @@ export function Navigation() {
           <Link href="/for-business" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
             Для бизнеса
           </Link>
+          <Link href="/for-authors" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
+            Стать автором
+          </Link>
           {user ? (
             <div className="flex items-center gap-4">
+              <Link href="/author">
+                <Button variant="ghost" size="sm">Кабинет автора</Button>
+              </Link>
               <Link href="/dashboard">
                 <Button variant="outline" size="sm">Панель управления</Button>
               </Link>

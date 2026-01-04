@@ -18,6 +18,10 @@ import Tools from "@/pages/dashboard/Tools";
 import Settings from "@/pages/dashboard/Settings";
 import ForBusiness from "@/pages/ForBusiness";
 
+// Author Pages
+import AuthorCabinet from "@/pages/author/AuthorCabinet";
+import ForAuthors from "@/pages/author/ForAuthors";
+
 function DashboardRoutes() {
   return (
     <DashboardLayout>
@@ -40,6 +44,8 @@ function Router() {
       <Route path="/businesses" component={Businesses} />
       <Route path="/businesses/:id" component={BusinessProfile} />
       <Route path="/for-business" component={ForBusiness} />
+      <Route path="/for-authors" component={ForAuthors} />
+      <Route path="/author" component={AuthorCabinet} />
       
       {/* Protected Dashboard Routes - wrapped in DashboardLayout for context */}
       <Route path="/dashboard/:rest*" component={DashboardRoutes} />

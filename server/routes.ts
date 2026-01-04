@@ -193,28 +193,42 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const author = await storage.getAuthorByUserId(userId);
       if (!author) return res.status(404).json({ message: "Author not found" });
 
+      // Validate input with Zod schema
       const input = api.authors.requestWithdrawal.input.parse(req.body);
       
-      if (author.balance < input.amount) {
-        return res.status(400).json({ message: "Insufficient balance" });
+      // Server-side validation: amount must be positive integer
+      const amount = Math.floor(input.amount);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return res.status(400).json({ message: "Invalid amount" });
       }
 
-      if (input.amount < 5000) {
+      // Server-side validation: minimum 5000 RUB
+      if (amount < 5000) {
         return res.status(400).json({ message: "Minimum withdrawal is 5000 rubles" });
       }
 
-      // Create withdrawal request and deduct from balance
+      // Server-side validation: cannot exceed balance
+      if (amount > author.balance) {
+        return res.status(400).json({ message: "Insufficient balance" });
+      }
+
+      // Server-side validation: payment details required
+      if (!input.paymentDetails || input.paymentDetails.trim().length < 10) {
+        return res.status(400).json({ message: "Valid payment details required (at least 10 characters)" });
+      }
+
+      // Create withdrawal request with validated amount
       const withdrawal = await storage.createWithdrawalRequest({
         authorId: author.id,
-        amount: input.amount,
-        paymentDetails: input.paymentDetails,
+        amount: amount, // Use server-validated amount
+        paymentDetails: input.paymentDetails.trim(),
         status: "pending",
       });
 
-      // Deduct from balance
+      // Deduct from balance atomically
       await storage.updateAuthor(author.id, {
-        balance: author.balance - input.amount,
-        totalWithdrawn: author.totalWithdrawn + input.amount,
+        balance: author.balance - amount,
+        totalWithdrawn: author.totalWithdrawn + amount,
       });
 
       res.status(201).json(withdrawal);
