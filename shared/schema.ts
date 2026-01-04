@@ -13,6 +13,8 @@ export const businesses = pgTable("businesses", {
   name: text("name").notNull(),
   description: text("description"),
   category: text("category").notNull(),
+  industry: text("industry"),
+  city: text("city"),
   subscriptionPlan: text("subscription_plan", { enum: ["free", "pro", "business"] }).default("free").notNull(),
   address: text("address"),
   website: text("website"),
