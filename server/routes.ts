@@ -122,6 +122,44 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(updated);
   });
 
+  // Upgrade subscription plan - with strict validation
+  const upgradePlanSchema = z.object({
+    plan: z.enum(['free', 'pro', 'business']),
+  });
+
+  app.post('/api/businesses/:id/upgrade', async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+      const userId = (req.user as any).claims.sub;
+      
+      // Validate businessId is a valid number
+      const businessId = Number(req.params.id);
+      if (!Number.isFinite(businessId) || businessId <= 0) {
+        return res.status(400).json({ message: "Invalid business ID" });
+      }
+      
+      const business = await storage.getBusiness(businessId);
+      if (!business) return res.status(404).json({ message: "Business not found" });
+      if (business.ownerId !== userId) return res.status(403).json({ message: "Not authorized to update this business" });
+      
+      // Strictly validate plan using Zod
+      const parsed = upgradePlanSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid plan. Must be one of: free, pro, business" });
+      }
+      
+      const { plan } = parsed.data;
+      
+      const updated = await storage.updateBusiness(businessId, {
+        subscriptionPlan: plan,
+      });
+      res.json(updated);
+    } catch (err) {
+      console.error('Upgrade plan error:', err);
+      res.status(500).json({ message: "Failed to upgrade plan" });
+    }
+  });
+
   // Reviews
   app.get(api.reviews.list.path, async (req, res) => {
     const { businessId, status } = req.query as any;

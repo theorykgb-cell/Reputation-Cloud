@@ -1,9 +1,100 @@
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Check, Star, BarChart3, MessageSquare, QrCode, ArrowRight } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Check, X, Star, BarChart3, MessageSquare, QrCode, ArrowRight, Sparkles, Shield, Code, Headphones, Users, Crown, Building2, Zap, TrendingUp } from "lucide-react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
+
+const pricingPlans = [
+  {
+    id: 'free',
+    name: 'Бесплатный',
+    price: 0,
+    period: 'навсегда',
+    description: 'Для начала работы с платформой',
+    features: [
+      { text: 'Базовый профиль компании', included: true },
+      { text: 'Сбор до 10 отзывов в месяц', included: true },
+      { text: 'Публичные ответы на отзывы', included: true },
+      { text: 'Отображение на карте', included: true },
+      { text: 'AI-аналитика настроений', included: false },
+      { text: 'Приватные ответы клиентам', included: false },
+      { text: 'QR-код для сбора отзывов', included: false },
+      { text: 'Виджет для сайта', included: false },
+    ],
+  },
+  {
+    id: 'pro',
+    name: 'Профессионал',
+    price: 2990,
+    period: 'месяц',
+    description: 'Для растущих компаний',
+    highlighted: true,
+    badge: 'Популярный',
+    features: [
+      { text: 'Всё из бесплатного плана', included: true },
+      { text: 'Безлимитный сбор отзывов', included: true },
+      { text: 'AI-аналитика настроений', included: true },
+      { text: 'Приватные ответы клиентам', included: true },
+      { text: 'QR-код для сбора отзывов', included: true },
+      { text: 'Подробная статистика NPS', included: true },
+      { text: 'Экспорт данных в Excel', included: true },
+      { text: 'Виджет для сайта', included: false },
+    ],
+  },
+  {
+    id: 'business',
+    name: 'Бизнес',
+    price: 7990,
+    period: 'месяц',
+    description: 'Для крупных организаций',
+    badge: 'Максимум',
+    features: [
+      { text: 'Всё из плана Профессионал', included: true },
+      { text: 'Виджет для встраивания на сайт', included: true },
+      { text: 'API-интеграция', included: true },
+      { text: 'Мульти-локации (до 10)', included: true },
+      { text: 'Командный доступ (до 5 сотр.)', included: true },
+      { text: 'Белый лейбл виджетов', included: true },
+      { text: 'Приоритетная поддержка 24/7', included: true },
+      { text: 'Персональный менеджер', included: true },
+    ],
+  },
+];
+
+const advantages = [
+  {
+    icon: <BarChart3 className="w-8 h-8" />,
+    title: 'Глубокая аналитика',
+    description: 'Отслеживайте тренды, настроения клиентов и NPS в режиме реального времени',
+  },
+  {
+    icon: <Sparkles className="w-8 h-8" />,
+    title: 'AI-анализ настроений',
+    description: 'Автоматическая классификация отзывов на позитивные, нейтральные и негативные',
+  },
+  {
+    icon: <QrCode className="w-8 h-8" />,
+    title: 'QR-коды',
+    description: 'Генерируйте уникальные QR-коды для сбора отзывов в точках продаж',
+  },
+  {
+    icon: <Code className="w-8 h-8" />,
+    title: 'Виджеты для сайта',
+    description: 'Встраивайте отзывы прямо на ваш сайт с помощью готовых виджетов',
+  },
+  {
+    icon: <Shield className="w-8 h-8" />,
+    title: 'Модерация',
+    description: 'Полный контроль над публикуемыми отзывами с возможностью приватных ответов',
+  },
+  {
+    icon: <TrendingUp className="w-8 h-8" />,
+    title: 'Рост репутации',
+    description: 'Улучшайте рейтинг компании и привлекайте новых клиентов',
+  },
+];
 
 export default function ForBusiness() {
   return (
@@ -13,89 +104,272 @@ export default function ForBusiness() {
       {/* Hero */}
       <section className="pt-24 pb-16 px-4">
         <div className="container mx-auto text-center max-w-4xl">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full mb-6"
+          >
+            <Crown className="w-4 h-4" />
+            <span className="text-sm font-medium">Платформа #1 для управления репутацией</span>
+          </motion.div>
           <motion.h1 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
             className="text-4xl md:text-6xl font-display font-bold mb-6"
           >
             Управляйте репутацией <span className="text-primary">профессионально</span>
           </motion.h1>
-          <p className="text-xl text-muted-foreground mb-10 max-w-2xl mx-auto">
-            Инструменты для сбора отзывов, глубокая аналитика и автоматизация ответов — всё в одной платформе.
-          </p>
-          <div className="flex justify-center gap-4">
+          <motion.p 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="text-xl text-muted-foreground mb-10 max-w-2xl mx-auto"
+          >
+            Собирайте отзывы, анализируйте настроения клиентов и автоматизируйте работу с репутацией — всё в одной платформе.
+          </motion.p>
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="flex justify-center gap-4 flex-wrap"
+          >
             <Link href="/api/login">
-              <Button size="lg" className="h-14 px-8 rounded-xl text-lg font-bold">
-                Начать сейчас
+              <Button size="lg" className="h-14 px-8 rounded-xl text-lg font-bold" data-testid="button-start-now">
+                Начать бесплатно
+                <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </Link>
-            <Button size="lg" variant="outline" className="h-14 px-8 rounded-xl text-lg">
-              Узнать больше
-            </Button>
+            <a href="#pricing">
+              <Button size="lg" variant="outline" className="h-14 px-8 rounded-xl text-lg" data-testid="button-view-pricing">
+                Тарифы
+              </Button>
+            </a>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Advantages */}
+      <section className="py-20 bg-secondary/30">
+        <div className="container mx-auto px-4">
+          <h2 className="text-3xl font-display font-bold text-center mb-4">Преимущества платформы</h2>
+          <p className="text-muted-foreground text-center mb-12 max-w-2xl mx-auto">
+            Wikick предоставляет полный набор инструментов для управления репутацией вашего бизнеса
+          </p>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+            {advantages.map((adv, idx) => (
+              <motion.div
+                key={idx}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: idx * 0.1 }}
+              >
+                <Card className="h-full">
+                  <CardContent className="pt-6">
+                    <div className="text-primary mb-4">{adv.icon}</div>
+                    <h3 className="text-lg font-bold mb-2">{adv.title}</h3>
+                    <p className="text-muted-foreground text-sm">{adv.description}</p>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* Pricing */}
+      <section id="pricing" className="py-20">
+        <div className="container mx-auto px-4">
+          <h2 className="text-3xl font-display font-bold text-center mb-4">Тарифные планы</h2>
+          <p className="text-muted-foreground text-center mb-12 max-w-2xl mx-auto">
+            Выберите план, который подходит вашему бизнесу. Начните бесплатно и масштабируйтесь по мере роста.
+          </p>
+          <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            {pricingPlans.map((plan, idx) => (
+              <motion.div
+                key={plan.id}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: idx * 0.1 }}
+              >
+                <PricingCard plan={plan} />
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* What you get section */}
       <section className="py-20 bg-secondary/30">
         <div className="container mx-auto px-4">
-          <h2 className="text-3xl font-display font-bold text-center mb-16">Тарифные планы</h2>
-          <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-            <PricingCard 
-              name="Free"
-              price="0"
-              description="Для малого бизнеса и стартапов"
-              features={["Базовый профиль", "Сбор отзывов", "Публичные ответы"]}
-            />
-            <PricingCard 
-              name="Pro"
-              price="49"
-              description="Для растущих компаний"
-              features={["Всё в Free", "AI-аналитика настроений", "Приватные ответы", "Генератор QR-кодов"]}
-              highlighted={true}
-            />
-            <PricingCard 
-              name="Business"
-              price="99"
-              description="Для крупных организаций"
-              features={["Всё в Pro", "API интеграция", "Виджеты для сайта", "Приоритетная поддержка"]}
-            />
+          <h2 className="text-3xl font-display font-bold text-center mb-12">Что получает ваша компания</h2>
+          <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Building2 className="w-5 h-5 text-primary" />
+                  Профиль компании
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-muted-foreground text-sm">
+                  Создайте привлекательный профиль с логотипом, описанием, фотографиями и контактной информацией. 
+                  Ваша компания будет отображаться на карте и в поиске.
+                </p>
+                <ul className="space-y-2 text-sm">
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> Загрузка логотипа и обложки</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> Отображение на интерактивной карте</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> Рейтинг и отзывы</li>
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MessageSquare className="w-5 h-5 text-primary" />
+                  Управление отзывами
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-muted-foreground text-sm">
+                  Модерируйте отзывы, отвечайте клиентам публично или приватно. 
+                  Превращайте недовольных клиентов в лояльных.
+                </p>
+                <ul className="space-y-2 text-sm">
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> Модерация перед публикацией</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> Публичные и приватные ответы</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> Уведомления о новых отзывах</li>
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="w-5 h-5 text-primary" />
+                  Аналитика и NPS
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-muted-foreground text-sm">
+                  Отслеживайте динамику рейтинга, анализируйте тренды и понимайте настроения клиентов 
+                  с помощью AI-аналитики.
+                </p>
+                <ul className="space-y-2 text-sm">
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> Графики и тренды</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> AI-анализ настроений</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> Расчёт NPS</li>
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Zap className="w-5 h-5 text-primary" />
+                  Инструменты сбора
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-muted-foreground text-sm">
+                  Используйте QR-коды в точках продаж и виджеты на сайте для активного 
+                  сбора отзывов от клиентов.
+                </p>
+                <ul className="space-y-2 text-sm">
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> Генератор QR-кодов</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> Виджеты для сайта</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> API-интеграция</li>
+                </ul>
+              </CardContent>
+            </Card>
           </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="py-20">
+        <div className="container mx-auto px-4 text-center">
+          <h2 className="text-3xl font-display font-bold mb-4">Готовы начать?</h2>
+          <p className="text-muted-foreground mb-8 max-w-xl mx-auto">
+            Присоединяйтесь к тысячам компаний, которые уже управляют своей репутацией с Wikick
+          </p>
+          <Link href="/api/login">
+            <Button size="lg" className="h-14 px-10 rounded-xl text-lg font-bold" data-testid="button-cta-start">
+              Начать бесплатно
+              <ArrowRight className="ml-2 w-5 h-5" />
+            </Button>
+          </Link>
         </div>
       </section>
     </div>
   );
 }
 
-function PricingCard({ name, price, description, features, highlighted = false }: any) {
+function PricingCard({ plan }: { plan: typeof pricingPlans[0] }) {
   return (
-    <Card className={`p-8 border-border/50 relative ${highlighted ? 'ring-2 ring-primary shadow-xl scale-105' : 'shadow-lg'}`}>
-      {highlighted && (
-        <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full uppercase">
-          Популярный
-        </span>
+    <Card className={`relative overflow-visible h-full flex flex-col ${
+      plan.highlighted 
+        ? 'ring-2 ring-primary shadow-xl md:scale-105 z-10' 
+        : 'shadow-lg'
+    }`} data-testid={`card-pricing-${plan.id}`}>
+      {plan.badge && (
+        <Badge 
+          className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1"
+          variant={plan.highlighted ? 'default' : 'secondary'}
+        >
+          {plan.badge}
+        </Badge>
       )}
-      <div className="mb-8">
-        <h3 className="text-xl font-bold mb-2">{name}</h3>
-        <div className="flex items-baseline gap-1 mb-2">
-          <span className="text-4xl font-bold">${price}</span>
-          <span className="text-muted-foreground">/мес</span>
+      <CardHeader className="pt-8">
+        <CardTitle className="text-xl">{plan.name}</CardTitle>
+        <p className="text-sm text-muted-foreground">{plan.description}</p>
+        <div className="pt-4">
+          <div className="flex items-baseline gap-1">
+            <span className="text-4xl font-bold">
+              {plan.price === 0 ? 'Бесплатно' : `${plan.price.toLocaleString()}`}
+            </span>
+            {plan.price > 0 && (
+              <span className="text-muted-foreground">руб/{plan.period}</span>
+            )}
+          </div>
+          {plan.price > 0 && (
+            <p className="text-sm text-muted-foreground mt-1">
+              ~{Math.round(plan.price / 30)} руб/день
+            </p>
+          )}
         </div>
-        <p className="text-sm text-muted-foreground">{description}</p>
-      </div>
-      <ul className="space-y-4 mb-8">
-        {features.map((f: string) => (
-          <li key={f} className="flex items-center gap-3 text-sm">
-            <Check size={16} className="text-primary" />
-            {f}
-          </li>
-        ))}
-      </ul>
-      <Link href="/api/login">
-        <Button className="w-full h-12 rounded-xl font-bold" variant={highlighted ? "default" : "outline"}>
-          Выбрать план
-        </Button>
-      </Link>
+      </CardHeader>
+      <CardContent className="flex-1 flex flex-col">
+        <ul className="space-y-3 flex-1">
+          {plan.features.map((feature, idx) => (
+            <li 
+              key={idx} 
+              className={`flex items-center gap-3 text-sm ${
+                feature.included ? '' : 'text-muted-foreground'
+              }`}
+            >
+              {feature.included ? (
+                <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
+              ) : (
+                <X className="w-4 h-4 text-muted-foreground/50 flex-shrink-0" />
+              )}
+              <span className={feature.included ? '' : 'line-through'}>{feature.text}</span>
+            </li>
+          ))}
+        </ul>
+        <Link href="/api/login" className="mt-6">
+          <Button 
+            className="w-full h-12 rounded-xl font-bold" 
+            variant={plan.highlighted ? "default" : "outline"}
+            data-testid={`button-select-${plan.id}`}
+          >
+            {plan.price === 0 ? 'Начать бесплатно' : 'Выбрать план'}
+          </Button>
+        </Link>
+      </CardContent>
     </Card>
   );
 }

@@ -5,16 +5,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/use-auth";
 import { useCurrentBusiness } from "@/hooks/use-current-business";
 import { useCreateBusiness } from "@/hooks/use-business";
 import { useToast } from "@/hooks/use-toast";
 import { useUpload } from "@/hooks/use-upload";
 import { useState, useRef, useEffect } from "react";
-import { Building2, Globe, MapPin, Save, Shield, Plus, Upload, Image, X, Phone, Clock, Navigation } from "lucide-react";
+import { Building2, Globe, MapPin, Save, Shield, Plus, Upload, Image, X, Phone, Clock, Navigation, Crown } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@shared/routes";
 import { YandexMap } from "@/components/YandexMap";
+import { SubscriptionPlans, CurrentPlanBadge } from "@/components/SubscriptionPlans";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -35,6 +37,7 @@ export default function Settings() {
   const { uploadFile, isUploading } = useUpload();
   const logoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
+  const [showPlanDialog, setShowPlanDialog] = useState(false);
 
   const updateBusinessMutation = useMutation({
     mutationFn: async (data: Record<string, any>) => {
@@ -586,34 +589,97 @@ export default function Settings() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Shield className="h-5 w-5" />
+                <Crown className="h-5 w-5" />
                 Тарифный план
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-center p-4 bg-primary/5 rounded-xl border border-primary/20 mb-4">
                 <p className="text-sm text-muted-foreground mb-1">Текущий план</p>
-                <p className="text-2xl font-bold text-primary uppercase">{business?.subscriptionPlan || "Free"}</p>
+                <p className="text-2xl font-bold text-primary capitalize">
+                  {business?.subscriptionPlan === 'business' ? 'Бизнес' : 
+                   business?.subscriptionPlan === 'pro' ? 'Профессионал' : 'Бесплатный'}
+                </p>
+                {business?.subscriptionPlan && business.subscriptionPlan !== 'free' && (
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {business.subscriptionPlan === 'pro' ? '2 990' : '7 990'} руб/мес
+                  </p>
+                )}
               </div>
               <ul className="space-y-2 text-sm mb-4">
-                <li className="flex items-center gap-2 text-muted-foreground">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                  AI-аналитика настроений
-                </li>
-                <li className="flex items-center gap-2 text-muted-foreground">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                  QR-код для сбора отзывов
-                </li>
-                <li className="flex items-center gap-2 text-muted-foreground">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                  Приватные ответы
-                </li>
+                {business?.subscriptionPlan === 'free' && (
+                  <>
+                    <li className="flex items-center gap-2 text-muted-foreground">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                      Базовый профиль
+                    </li>
+                    <li className="flex items-center gap-2 text-muted-foreground">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                      До 10 отзывов в месяц
+                    </li>
+                  </>
+                )}
+                {business?.subscriptionPlan === 'pro' && (
+                  <>
+                    <li className="flex items-center gap-2 text-muted-foreground">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                      AI-аналитика настроений
+                    </li>
+                    <li className="flex items-center gap-2 text-muted-foreground">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                      QR-код для сбора отзывов
+                    </li>
+                    <li className="flex items-center gap-2 text-muted-foreground">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                      Приватные ответы
+                    </li>
+                  </>
+                )}
+                {business?.subscriptionPlan === 'business' && (
+                  <>
+                    <li className="flex items-center gap-2 text-muted-foreground">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                      Всё из плана Профессионал
+                    </li>
+                    <li className="flex items-center gap-2 text-muted-foreground">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                      Виджет для сайта
+                    </li>
+                    <li className="flex items-center gap-2 text-muted-foreground">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                      Приоритетная поддержка 24/7
+                    </li>
+                  </>
+                )}
               </ul>
-              <Button variant="outline" className="w-full">
-                Улучшить план
+              <Button 
+                variant={business?.subscriptionPlan === 'business' ? 'secondary' : 'default'}
+                className="w-full"
+                onClick={() => setShowPlanDialog(true)}
+                data-testid="button-upgrade-plan"
+              >
+                {business?.subscriptionPlan === 'business' ? 'Управление планом' : 'Улучшить план'}
               </Button>
             </CardContent>
           </Card>
+
+          <Dialog open={showPlanDialog} onOpenChange={setShowPlanDialog}>
+            <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle className="text-2xl">Выберите тарифный план</DialogTitle>
+              </DialogHeader>
+              <div className="py-4">
+                <SubscriptionPlans 
+                  currentPlan={business?.subscriptionPlan || 'free'}
+                  businessId={business?.id}
+                  onUpgrade={() => {
+                    setShowPlanDialog(false);
+                    refetch();
+                  }}
+                />
+              </div>
+            </DialogContent>
+          </Dialog>
 
           <Card className="border-destructive/30 bg-destructive/5">
             <CardHeader>
