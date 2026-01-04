@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { clsx } from "clsx";
 import { motion } from "framer-motion";
+import { CitySelector } from "@/components/CitySelector";
 
 export function Navigation() {
   const [location] = useLocation();
@@ -86,6 +87,7 @@ export function Navigation() {
         </Link>
 
         <div className="flex items-center gap-6">
+          <CitySelector variant="header" />
           <NavItem href="/businesses" label="Компании" />
           <NavItem href="/map" label="Карта" />
           <NavItem href="/for-business" label="Для бизнеса" />
