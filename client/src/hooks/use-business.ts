@@ -3,20 +3,42 @@ import { api, buildUrl } from "@shared/routes";
 import { type ClientInsertBusiness, type Business } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
-export function useBusinesses(filters?: { category?: string; search?: string }) {
+export interface BusinessFilters {
+  category?: string;
+  industry?: string;
+  city?: string;
+  minRating?: number;
+  search?: string;
+}
+
+export function useBusinesses(filters?: BusinessFilters) {
   const queryParams = new URLSearchParams();
   if (filters?.category) queryParams.append("category", filters.category);
+  if (filters?.industry) queryParams.append("industry", filters.industry);
+  if (filters?.city) queryParams.append("city", filters.city);
+  if (filters?.minRating) queryParams.append("minRating", String(filters.minRating));
   if (filters?.search) queryParams.append("search", filters.search);
 
   const queryString = queryParams.toString();
   const path = `${api.businesses.list.path}${queryString ? `?${queryString}` : ""}`;
 
   return useQuery({
-    queryKey: [path, filters],
+    queryKey: [api.businesses.list.path, filters],
     queryFn: async () => {
       const res = await fetch(path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch businesses");
       return api.businesses.list.responses[200].parse(await res.json());
+    },
+  });
+}
+
+export function useBusinessFilterOptions() {
+  return useQuery<{ categories: string[]; industries: string[]; cities: string[] }>({
+    queryKey: ["/api/businesses/filters"],
+    queryFn: async () => {
+      const res = await fetch("/api/businesses/filters", { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch filter options");
+      return res.json();
     },
   });
 }
