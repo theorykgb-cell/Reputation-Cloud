@@ -9,10 +9,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Trash2, ShieldCheck, Edit, User, Mail, Phone, MapPin } from "lucide-react";
+import { Trash2, ShieldCheck, Edit, User, Mail, Phone, MapPin, Search } from "lucide-react";
 import { AdminLayout } from "./AdminLayout";
 import { useToast } from "@/hooks/use-toast";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import type { Business } from "@shared/schema";
 import type { User as UserType } from "@shared/models/auth";
 import { useYandexMaps } from "@/hooks/use-yandex-maps";
@@ -25,6 +25,8 @@ export default function AdminBusinesses() {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editLatitude, setEditLatitude] = useState<number | null>(null);
   const [editLongitude, setEditLongitude] = useState<number | null>(null);
+  const [addressSearch, setAddressSearch] = useState('');
+  const [mapReady, setMapReady] = useState(false);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markerRef = useRef<any>(null);
@@ -76,63 +78,97 @@ export default function AdminBusinesses() {
     updateBusinessMutation.mutate({ id: editingBusiness.id, data });
   };
 
-  // Initialize map when dialog opens
-  useEffect(() => {
-    if (!editDialogOpen || !editingBusiness || !isLoaded || !mapContainerRef.current) return;
-    if (mapInstanceRef.current) return; // Already initialized
+  // Search address function
+  const handleAddressSearch = useCallback(() => {
+    if (!addressSearch.trim() || !mapInstanceRef.current) return;
     
     const ymaps = (window as any).ymaps;
     if (!ymaps) return;
-
-    ymaps.ready(() => {
-      const initialLat = editingBusiness.latitude ?? 55.7558;
-      const initialLng = editingBusiness.longitude ?? 37.6173;
-      
-      // Ensure state is synchronized with business coordinates
-      if (editingBusiness.latitude != null && editingBusiness.longitude != null) {
-        setEditLatitude(editingBusiness.latitude);
-        setEditLongitude(editingBusiness.longitude);
+    
+    ymaps.geocode(addressSearch, { results: 1 }).then((res: any) => {
+      const firstGeoObject = res.geoObjects.get(0);
+      if (firstGeoObject) {
+        const coords = firstGeoObject.geometry.getCoordinates();
+        mapInstanceRef.current.setCenter(coords, 16);
+        if (markerRef.current) {
+          markerRef.current.geometry.setCoordinates(coords);
+        }
+        setEditLatitude(coords[0]);
+        setEditLongitude(coords[1]);
+        toast({ title: "Адрес найден" });
+      } else {
+        toast({ title: "Адрес не найден", variant: "destructive" });
       }
-      
-      const map = new ymaps.Map(mapContainerRef.current, {
-        center: [initialLat, initialLng],
-        zoom: editingBusiness.latitude ? 15 : 10,
-        controls: ['zoomControl', 'searchControl'],
-      });
-      
-      mapInstanceRef.current = map;
-      
-      // Create placemark
-      const placemark = new ymaps.Placemark([initialLat, initialLng], {}, {
-        preset: 'islands#redDotIcon',
-        draggable: true,
-      });
-      
-      markerRef.current = placemark;
-      map.geoObjects.add(placemark);
-      
-      // Update coordinates when marker is dragged
-      placemark.events.add('dragend', () => {
-        const coords = placemark.geometry.getCoordinates();
-        setEditLatitude(coords[0]);
-        setEditLongitude(coords[1]);
-      });
-      
-      // Update coordinates when clicking on map
-      map.events.add('click', (e: any) => {
-        const coords = e.get('coords');
-        placemark.geometry.setCoordinates(coords);
-        setEditLatitude(coords[0]);
-        setEditLongitude(coords[1]);
-      });
+    }).catch(() => {
+      toast({ title: "Ошибка поиска адреса", variant: "destructive" });
     });
+  }, [addressSearch, toast]);
+
+  // Initialize map when dialog opens - with delay to ensure container is rendered
+  useEffect(() => {
+    if (!editDialogOpen || !editingBusiness || !isLoaded) return;
+    
+    // Wait for dialog content to render
+    const timeoutId = setTimeout(() => {
+      if (!mapContainerRef.current || mapInstanceRef.current) return;
+      
+      const ymaps = (window as any).ymaps;
+      if (!ymaps) return;
+
+      ymaps.ready(() => {
+        if (!mapContainerRef.current) return;
+        
+        const initialLat = editingBusiness.latitude ?? 55.7558;
+        const initialLng = editingBusiness.longitude ?? 37.6173;
+        
+        // Ensure state is synchronized with business coordinates
+        if (editingBusiness.latitude != null && editingBusiness.longitude != null) {
+          setEditLatitude(editingBusiness.latitude);
+          setEditLongitude(editingBusiness.longitude);
+        }
+        
+        try {
+          const map = new ymaps.Map(mapContainerRef.current, {
+            center: [initialLat, initialLng],
+            zoom: editingBusiness.latitude ? 15 : 10,
+            controls: ['zoomControl'],
+          });
+          
+          mapInstanceRef.current = map;
+          
+          // Create placemark
+          const placemark = new ymaps.Placemark([initialLat, initialLng], {}, {
+            preset: 'islands#redDotIcon',
+            draggable: true,
+          });
+          
+          markerRef.current = placemark;
+          map.geoObjects.add(placemark);
+          
+          // Update coordinates when marker is dragged
+          placemark.events.add('dragend', () => {
+            const coords = placemark.geometry.getCoordinates();
+            setEditLatitude(coords[0]);
+            setEditLongitude(coords[1]);
+          });
+          
+          // Update coordinates when clicking on map
+          map.events.add('click', (e: any) => {
+            const coords = e.get('coords');
+            placemark.geometry.setCoordinates(coords);
+            setEditLatitude(coords[0]);
+            setEditLongitude(coords[1]);
+          });
+          
+          setMapReady(true);
+        } catch (error) {
+          console.error('Map initialization error:', error);
+        }
+      });
+    }, 300); // Wait 300ms for dialog to render
     
     return () => {
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.destroy();
-        mapInstanceRef.current = null;
-        markerRef.current = null;
-      }
+      clearTimeout(timeoutId);
     };
   }, [editDialogOpen, editingBusiness, isLoaded]);
 
@@ -140,10 +176,16 @@ export default function AdminBusinesses() {
   useEffect(() => {
     if (!editDialogOpen) {
       if (mapInstanceRef.current) {
-        mapInstanceRef.current.destroy();
+        try {
+          mapInstanceRef.current.destroy();
+        } catch (e) {
+          // Ignore destroy errors
+        }
         mapInstanceRef.current = null;
         markerRef.current = null;
       }
+      setMapReady(false);
+      setAddressSearch('');
     }
   }, [editDialogOpen]);
 
@@ -313,14 +355,44 @@ export default function AdminBusinesses() {
                                 <MapPin className="h-4 w-4" />
                                 Местоположение на карте
                               </Label>
+                              <div className="flex gap-2">
+                                <Input
+                                  placeholder="Поиск адреса..."
+                                  value={addressSearch}
+                                  onChange={(e) => setAddressSearch(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      handleAddressSearch();
+                                    }
+                                  }}
+                                  data-testid="input-address-search"
+                                />
+                                <Button 
+                                  type="button" 
+                                  variant="outline" 
+                                  size="icon"
+                                  onClick={handleAddressSearch}
+                                  disabled={!mapReady}
+                                  data-testid="button-search-address"
+                                >
+                                  <Search className="h-4 w-4" />
+                                </Button>
+                              </div>
                               <p className="text-xs text-muted-foreground">
-                                Кликните на карту или перетащите маркер, чтобы указать местоположение
+                                Введите адрес для поиска, кликните на карту или перетащите маркер
                               </p>
                               <div 
                                 ref={mapContainerRef} 
-                                className="h-64 rounded-lg border overflow-hidden"
+                                className="h-64 rounded-lg border bg-muted"
                                 data-testid="map-edit-location"
-                              />
+                              >
+                                {!mapReady && (
+                                  <div className="h-full flex items-center justify-center text-muted-foreground">
+                                    Загрузка карты...
+                                  </div>
+                                )}
+                              </div>
                               {(editLatitude !== null && editLongitude !== null) && (
                                 <p className="text-xs text-muted-foreground">
                                   Координаты: {editLatitude?.toFixed(6)}, {editLongitude?.toFixed(6)}
