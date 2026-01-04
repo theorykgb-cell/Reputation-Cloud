@@ -9,6 +9,7 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import Businesses from "@/pages/Businesses";
 import BusinessProfile from "@/pages/BusinessProfile";
+import Map from "@/pages/Map";
 
 // Dashboard Pages
 import { DashboardLayout } from "@/pages/dashboard/DashboardLayout";
@@ -50,6 +51,7 @@ function Router() {
     <Switch>
       {/* Public Routes */}
       <Route path="/" component={Home} />
+      <Route path="/map" component={Map} />
       <Route path="/businesses" component={Businesses} />
       <Route path="/businesses/:id" component={BusinessProfile} />
       <Route path="/for-business" component={ForBusiness} />

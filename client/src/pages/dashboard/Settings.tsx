@@ -10,10 +10,37 @@ import { useCurrentBusiness } from "@/hooks/use-current-business";
 import { useCreateBusiness } from "@/hooks/use-business";
 import { useToast } from "@/hooks/use-toast";
 import { useUpload } from "@/hooks/use-upload";
-import { useState, useRef } from "react";
-import { Building2, Globe, MapPin, Save, Shield, Plus, Upload, Image, X } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { Building2, Globe, MapPin, Save, Shield, Plus, Upload, Image, X, Phone, Clock, Navigation } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@shared/routes";
+import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
+import { Icon } from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+
+const markerIcon = new Icon({
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+});
+
+function LocationPicker({ 
+  position, 
+  onPositionChange 
+}: { 
+  position: [number, number] | null; 
+  onPositionChange: (pos: [number, number]) => void;
+}) {
+  useMapEvents({
+    click(e) {
+      onPositionChange([e.latlng.lat, e.latlng.lng]);
+    },
+  });
+  
+  return position ? <Marker position={position} icon={markerIcon} /> : null;
+}
 
 export default function Settings() {
   const { user } = useAuth();
@@ -25,6 +52,12 @@ export default function Settings() {
   const [logoUrl, setLogoUrl] = useState<string | null>(business?.logoUrl || null);
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(business?.coverImageUrl || null);
   const [hasImageChanges, setHasImageChanges] = useState(false);
+  const [mapPosition, setMapPosition] = useState<[number, number] | null>(
+    business?.latitude && business?.longitude ? [business.latitude, business.longitude] : null
+  );
+  const [phone, setPhone] = useState(business?.phone || '');
+  const [openingHours, setOpeningHours] = useState(business?.openingHours || '');
+  const [hasLocationChanges, setHasLocationChanges] = useState(false);
   const { uploadFile, isUploading } = useUpload();
   const logoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -93,6 +126,25 @@ export default function Settings() {
         setHasImageChanges(false);
       }
     });
+  };
+
+  const handleSaveLocation = () => {
+    updateBusinessMutation.mutate({
+      latitude: mapPosition ? mapPosition[0] : null,
+      longitude: mapPosition ? mapPosition[1] : null,
+      phone: phone || null,
+      openingHours: openingHours || null,
+    }, {
+      onSuccess: () => {
+        setHasLocationChanges(false);
+        toast({ title: "Местоположение сохранено", description: "Ваша компания теперь отображается на карте" });
+      }
+    });
+  };
+
+  const handlePositionChange = (pos: [number, number]) => {
+    setMapPosition(pos);
+    setHasLocationChanges(true);
   };
 
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -454,6 +506,77 @@ export default function Settings() {
                   {saving ? "Сохранение..." : "Сохранить изменения"}
                 </Button>
               </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Navigation className="h-5 w-5" />
+                Местоположение на карте
+              </CardTitle>
+              <CardDescription>Укажите расположение вашей компании для отображения на карте</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="h-64 rounded-lg overflow-hidden border">
+                <MapContainer
+                  center={mapPosition || [55.7558, 37.6173]}
+                  zoom={mapPosition ? 15 : 5}
+                  className="h-full w-full"
+                  scrollWheelZoom={true}
+                >
+                  <TileLayer
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
+                  <LocationPicker position={mapPosition} onPositionChange={handlePositionChange} />
+                </MapContainer>
+              </div>
+              <p className="text-sm text-muted-foreground">Кликните на карту, чтобы указать местоположение</p>
+              
+              {mapPosition && (
+                <div className="text-sm text-muted-foreground bg-muted p-2 rounded">
+                  Координаты: {mapPosition[0].toFixed(6)}, {mapPosition[1].toFixed(6)}
+                </div>
+              )}
+              
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="phone" className="flex items-center gap-2">
+                    <Phone className="h-4 w-4" /> Телефон
+                  </Label>
+                  <Input 
+                    id="phone"
+                    value={phone}
+                    onChange={(e) => { setPhone(e.target.value); setHasLocationChanges(true); }}
+                    placeholder="+7 (999) 123-45-67"
+                    data-testid="input-phone"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="openingHours" className="flex items-center gap-2">
+                    <Clock className="h-4 w-4" /> Часы работы
+                  </Label>
+                  <Input 
+                    id="openingHours"
+                    value={openingHours}
+                    onChange={(e) => { setOpeningHours(e.target.value); setHasLocationChanges(true); }}
+                    placeholder="Пн-Пт: 9:00-18:00"
+                    data-testid="input-opening-hours"
+                  />
+                </div>
+              </div>
+              
+              {hasLocationChanges && (
+                <Button 
+                  onClick={handleSaveLocation} 
+                  disabled={updateBusinessMutation.isPending}
+                  data-testid="button-save-location"
+                >
+                  <Save className="h-4 w-4 mr-2" />
+                  {updateBusinessMutation.isPending ? "Сохранение..." : "Сохранить местоположение"}
+                </Button>
+              )}
             </CardContent>
           </Card>
 

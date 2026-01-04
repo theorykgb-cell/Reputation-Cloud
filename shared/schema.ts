@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, varchar, doublePrecision } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
@@ -22,6 +22,11 @@ export const businesses = pgTable("businesses", {
   coverImageUrl: text("cover_image_url"),
   verified: boolean("verified").default(false),
   createdAt: timestamp("created_at").defaultNow(),
+  // Location fields for map
+  latitude: doublePrecision("latitude"),
+  longitude: doublePrecision("longitude"),
+  phone: text("phone"),
+  openingHours: text("opening_hours"), // JSON string with hours
 });
 
 export const reviews = pgTable("reviews", {

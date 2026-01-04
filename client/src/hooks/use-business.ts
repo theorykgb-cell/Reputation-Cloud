@@ -158,3 +158,22 @@ export function useReviewTrends(businessId: number, period: string = '30d') {
     enabled: !!businessId && businessId > 0,
   });
 }
+
+export interface SimilarBusiness extends Business {
+  averageRating: number;
+  reviewCount: number;
+}
+
+export function useSimilarBusinesses(businessId: number) {
+  return useQuery<SimilarBusiness[]>({
+    queryKey: ['/api/businesses/similar', businessId],
+    queryFn: async () => {
+      const res = await fetch(`/api/businesses/${businessId}/similar`, {
+        credentials: "include"
+      });
+      if (!res.ok) throw new Error("Failed to fetch similar businesses");
+      return res.json();
+    },
+    enabled: !!businessId && businessId > 0,
+  });
+}

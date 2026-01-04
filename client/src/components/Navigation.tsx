@@ -87,6 +87,7 @@ export function Navigation() {
 
         <div className="flex items-center gap-6">
           <NavItem href="/businesses" label="Компании" />
+          <NavItem href="/map" label="Карта" />
           <NavItem href="/for-business" label="Для бизнеса" />
           <NavItem href="/for-authors" label="Стать автором" />
           {user ? (

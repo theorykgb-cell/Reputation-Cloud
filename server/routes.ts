@@ -48,6 +48,17 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(options);
   });
 
+  app.get('/api/businesses/map', async (req, res) => {
+    const mapData = await storage.getBusinessesForMap();
+    res.json(mapData);
+  });
+
+  app.get('/api/businesses/:id/similar', async (req, res) => {
+    const businessId = Number(req.params.id);
+    const similar = await storage.getSimilarBusinesses(businessId);
+    res.json(similar);
+  });
+
   app.get('/api/businesses/search-suggestions', async (req, res) => {
     const term = (req.query.term as string) || "";
     const suggestions = await storage.searchBusinessesFast(term);
@@ -97,9 +108,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     if (!business) return res.status(404).json({ message: "Business not found" });
     if (business.ownerId !== userId) return res.status(403).json({ message: "Not authorized to update this business" });
     
-    const { name, description, category, industry, city, address, website, logoUrl, coverImageUrl } = req.body;
+    const { name, description, category, industry, city, address, website, logoUrl, coverImageUrl, latitude, longitude, phone, openingHours } = req.body;
     const updated = await storage.updateBusiness(businessId, {
-      name, description, category, industry, city, address, website, logoUrl, coverImageUrl
+      name, description, category, industry, city, address, website, logoUrl, coverImageUrl, latitude, longitude, phone, openingHours
     });
     res.json(updated);
   });

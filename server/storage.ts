@@ -37,6 +37,8 @@ export interface IStorage {
   getBusinesses(filters?: BusinessFilters): Promise<(Business & { averageRating: number; reviewCount: number })[]>;
   getBusinessFilterOptions(): Promise<BusinessFilterOptions>;
   searchBusinessesFast(term: string): Promise<{ id: number; name: string; category: string; logoUrl: string | null; averageRating: number; reviewCount: number }[]>;
+  getBusinessesForMap(): Promise<{ businesses: (Business & { averageRating: number; reviewCount: number })[]; categories: string[] }>;
+  getSimilarBusinesses(businessId: number): Promise<(Business & { averageRating: number; reviewCount: number })[]>;
   createBusiness(business: any): Promise<Business>;
   updateBusiness(id: number, business: any): Promise<Business>;
   deleteBusiness(id: number): Promise<void>;
@@ -188,6 +190,88 @@ export class DatabaseStorage implements IStorage {
       name: row.name,
       category: row.category,
       logoUrl: row.logoUrl,
+      averageRating: Number(row.averageRating) || 0,
+      reviewCount: Number(row.reviewCount) || 0,
+    }));
+  }
+
+  async getBusinessesForMap(): Promise<{ businesses: (Business & { averageRating: number; reviewCount: number })[]; categories: string[] }> {
+    const result = await db.execute(sql`
+      SELECT 
+        b.*,
+        COALESCE(ROUND(AVG(r.rating)::numeric, 1), 0) as "averageRating",
+        COUNT(r.id)::int as "reviewCount"
+      FROM businesses b
+      LEFT JOIN reviews r ON r.business_id = b.id AND r.status = 'published'
+      GROUP BY b.id
+      ORDER BY "averageRating" DESC, "reviewCount" DESC
+    `);
+    
+    const businessesList = (result.rows as any[]).map(row => ({
+      id: row.id,
+      ownerId: row.owner_id,
+      name: row.name,
+      description: row.description,
+      category: row.category,
+      industry: row.industry,
+      city: row.city,
+      subscriptionPlan: row.subscription_plan,
+      address: row.address,
+      website: row.website,
+      logoUrl: row.logo_url,
+      coverImageUrl: row.cover_image_url,
+      verified: row.verified,
+      createdAt: row.created_at,
+      latitude: row.latitude,
+      longitude: row.longitude,
+      phone: row.phone,
+      openingHours: row.opening_hours,
+      averageRating: Number(row.averageRating) || 0,
+      reviewCount: Number(row.reviewCount) || 0,
+    }));
+    
+    const categories = Array.from(new Set(businessesList.map(b => b.category).filter((x): x is string => !!x)));
+    
+    return { businesses: businessesList, categories };
+  }
+
+  async getSimilarBusinesses(businessId: number): Promise<(Business & { averageRating: number; reviewCount: number })[]> {
+    const [business] = await db.select().from(businesses).where(eq(businesses.id, businessId));
+    if (!business) return [];
+    
+    const result = await db.execute(sql`
+      SELECT 
+        b.*,
+        COALESCE(ROUND(AVG(r.rating)::numeric, 1), 0) as "averageRating",
+        COUNT(r.id)::int as "reviewCount"
+      FROM businesses b
+      LEFT JOIN reviews r ON r.business_id = b.id AND r.status = 'published'
+      WHERE b.id != ${businessId}
+        AND (b.category = ${business.category} OR b.industry = ${business.industry} OR b.city = ${business.city})
+      GROUP BY b.id
+      ORDER BY "averageRating" DESC, "reviewCount" DESC
+      LIMIT 5
+    `);
+    
+    return (result.rows as any[]).map(row => ({
+      id: row.id,
+      ownerId: row.owner_id,
+      name: row.name,
+      description: row.description,
+      category: row.category,
+      industry: row.industry,
+      city: row.city,
+      subscriptionPlan: row.subscription_plan,
+      address: row.address,
+      website: row.website,
+      logoUrl: row.logo_url,
+      coverImageUrl: row.cover_image_url,
+      verified: row.verified,
+      createdAt: row.created_at,
+      latitude: row.latitude,
+      longitude: row.longitude,
+      phone: row.phone,
+      openingHours: row.opening_hours,
       averageRating: Number(row.averageRating) || 0,
       reviewCount: Number(row.reviewCount) || 0,
     }));

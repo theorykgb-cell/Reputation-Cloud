@@ -1,5 +1,5 @@
-import { useParams } from "wouter";
-import { useBusiness, useBusinessAnalytics } from "@/hooks/use-business";
+import { useParams, Link } from "wouter";
+import { useBusiness, useBusinessAnalytics, useSimilarBusinesses } from "@/hooks/use-business";
 import { useReviews, useCreateReview } from "@/hooks/use-reviews";
 import { Navigation } from "@/components/Navigation";
 import { ReviewCard } from "@/components/ReviewCard";
@@ -8,11 +8,23 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
 import { useState } from "react";
-import { Star, MapPin, Globe, ShieldCheck, Loader2 } from "lucide-react";
+import { Star, MapPin, Globe, ShieldCheck, Loader2, Phone, Clock, Building2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { type InsertReview } from "@shared/schema";
+import { MapContainer, TileLayer, Marker } from 'react-leaflet';
+import { Icon } from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+
+const markerIcon = new Icon({
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+});
 
 export default function BusinessProfile() {
   const { id } = useParams<{ id: string }>();
@@ -20,6 +32,7 @@ export default function BusinessProfile() {
   const { data: business, isLoading: loadingBusiness } = useBusiness(businessId);
   const { data: reviews, isLoading: loadingReviews } = useReviews({ businessId, status: "published" });
   const { data: analytics } = useBusinessAnalytics(businessId);
+  const { data: similarBusinesses } = useSimilarBusinesses(businessId);
   const { user } = useAuth();
   
   if (loadingBusiness || loadingReviews) {
@@ -116,16 +129,86 @@ export default function BusinessProfile() {
 
           {/* Sidebar */}
           <div className="w-full md:w-80 space-y-6">
-            <div className="bg-card p-6 rounded-xl shadow-sm border border-border/50 sticky top-24">
-              <h3 className="font-bold mb-4">О компании</h3>
-              <div className="space-y-4 text-sm text-muted-foreground">
-                <p>Участник с 2023 года</p>
-                <p>Обычно отвечает в течение 24 часов</p>
-                <hr className="border-border" />
-                <p className="text-xs">
-                  Этот бизнес подтвердил свой профиль и активно управляет своей репутацией на нашей платформе.
-                </p>
+            <div className="bg-card p-6 rounded-xl shadow-sm border border-border/50 sticky top-24 space-y-6">
+              <div>
+                <h3 className="font-bold mb-4">О компании</h3>
+                <div className="space-y-3 text-sm text-muted-foreground">
+                  {business.phone && (
+                    <div className="flex items-center gap-2">
+                      <Phone size={16} className="text-primary" />
+                      <span>{business.phone}</span>
+                    </div>
+                  )}
+                  {business.openingHours && (
+                    <div className="flex items-center gap-2">
+                      <Clock size={16} className="text-primary" />
+                      <span>{business.openingHours}</span>
+                    </div>
+                  )}
+                  <p>Участник с 2023 года</p>
+                </div>
               </div>
+
+              {business.latitude && business.longitude && (
+                <div>
+                  <h3 className="font-bold mb-3">Местоположение</h3>
+                  <div className="h-40 rounded-lg overflow-hidden border">
+                    <MapContainer
+                      center={[business.latitude, business.longitude]}
+                      zoom={15}
+                      className="h-full w-full"
+                      scrollWheelZoom={false}
+                      dragging={false}
+                      zoomControl={false}
+                    >
+                      <TileLayer
+                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                      />
+                      <Marker position={[business.latitude, business.longitude]} icon={markerIcon} />
+                    </MapContainer>
+                  </div>
+                  <Link href="/map">
+                    <Button variant="outline" size="sm" className="w-full mt-2" data-testid="button-view-on-map">
+                      <MapPin className="w-4 h-4 mr-2" />
+                      Посмотреть на карте
+                    </Button>
+                  </Link>
+                </div>
+              )}
+
+              {similarBusinesses && similarBusinesses.length > 0 && (
+                <div>
+                  <h3 className="font-bold mb-3">Похожие компании</h3>
+                  <div className="space-y-3">
+                    {similarBusinesses.map(similar => (
+                      <Link key={similar.id} href={`/businesses/${similar.id}`}>
+                        <Card className="p-3 hover-elevate cursor-pointer">
+                          <div className="flex items-center gap-3">
+                            {similar.logoUrl ? (
+                              <img src={similar.logoUrl} alt="" className="w-10 h-10 rounded-lg object-cover" />
+                            ) : (
+                              <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
+                                <Building2 className="w-5 h-5 text-muted-foreground" />
+                              </div>
+                            )}
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium text-sm truncate">{similar.name}</p>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <div className="flex items-center gap-1 text-amber-500">
+                                  <Star className="w-3 h-3 fill-current" />
+                                  <span className="text-xs font-medium">{similar.averageRating?.toFixed(1) || '0.0'}</span>
+                                </div>
+                                <span className="text-xs text-muted-foreground">{similar.reviewCount} отз.</span>
+                              </div>
+                            </div>
+                          </div>
+                        </Card>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
