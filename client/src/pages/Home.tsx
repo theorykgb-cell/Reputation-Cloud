@@ -25,7 +25,7 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             className="text-5xl md:text-7xl font-display font-bold mb-6 tracking-tight"
           >
-            Build Trust. <span className="text-gradient">Grow Faster.</span>
+            Стройте доверие. <span className="text-gradient">Растите быстрее.</span>
           </motion.h1>
           <motion.p 
             initial={{ opacity: 0, y: 20 }}
@@ -33,7 +33,7 @@ export default function Home() {
             transition={{ delay: 0.1 }}
             className="text-xl text-muted-foreground mb-10 max-w-2xl mx-auto"
           >
-            The comprehensive platform for managing your business reputation and understanding customer sentiment through AI.
+            Комплексная платформа для управления репутацией вашего бизнеса и понимания мнений клиентов с помощью ИИ.
           </motion.p>
 
           <motion.div 
@@ -43,12 +43,12 @@ export default function Home() {
             className="flex max-w-lg mx-auto bg-card p-2 rounded-2xl shadow-lg border border-border/50"
           >
             <Input 
-              placeholder="Search for a company..." 
+              placeholder="Поиск компании..." 
               className="border-0 shadow-none focus-visible:ring-0 text-lg h-12"
             />
             <Button size="lg" className="rounded-xl px-8">
               <Search className="mr-2 h-5 w-5" />
-              Search
+              Найти
             </Button>
           </motion.div>
         </div>
@@ -60,18 +60,18 @@ export default function Home() {
           <div className="grid md:grid-cols-3 gap-8">
             <FeatureCard 
               icon={<Star className="h-8 w-8 text-yellow-500" />}
-              title="Collect Reviews"
-              description="Gather authentic feedback from your customers to build social proof and trust."
+              title="Собирайте отзывы"
+              description="Получайте подлинную обратную связь от ваших клиентов для укрепления доверия."
             />
             <FeatureCard 
               icon={<BarChart3 className="h-8 w-8 text-primary" />}
-              title="AI Analytics"
-              description="Understand sentiment and trends instantly with our advanced analytics dashboard."
+              title="ИИ-аналитика"
+              description="Мгновенно понимайте настроения и тренды с помощью нашей панели аналитики."
             />
             <FeatureCard 
               icon={<TrendingUp className="h-8 w-8 text-accent" />}
-              title="Improve Reputation"
-              description="Respond to feedback and resolve issues to turn detractors into promoters."
+              title="Улучшайте репутацию"
+              description="Отвечайте на отзывы и решайте проблемы, превращая критиков в сторонников."
             />
           </div>
         </div>
@@ -82,10 +82,10 @@ export default function Home() {
         <div className="container mx-auto px-4">
           <div className="flex justify-between items-end mb-10">
             <div>
-              <h2 className="text-3xl font-display font-bold mb-2">Top Rated Businesses</h2>
-              <p className="text-muted-foreground">Discover companies loved by the community</p>
+              <h2 className="text-3xl font-display font-bold mb-2">Лучшие компании</h2>
+              <p className="text-muted-foreground">Откройте для себя компании, любимые сообществом</p>
             </div>
-            <Link href="/businesses" className="text-primary font-medium hover:underline">View All</Link>
+            <Link href="/businesses" className="text-primary font-medium hover:underline">Смотреть все</Link>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -120,19 +120,19 @@ export default function Home() {
       <section className="py-24 bg-primary text-primary-foreground relative overflow-hidden">
         <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&q=80')] opacity-10 bg-cover bg-center" />
         <div className="container mx-auto px-4 text-center relative z-10">
-          <h2 className="text-4xl font-display font-bold mb-6">Manage Your Business Reputation</h2>
+          <h2 className="text-4xl font-display font-bold mb-6">Управляйте репутацией вашего бизнеса</h2>
           <p className="text-xl text-primary-foreground/80 mb-10 max-w-2xl mx-auto">
-            Take control of your online presence. Respond to reviews, analyze customer sentiment, and grow your business with our professional tools.
+            Возьмите под контроль свое присутствие в интернете. Отвечайте на отзывы, анализируйте настроения клиентов и развивайте свой бизнес с помощью наших профессиональных инструментов.
           </p>
           <div className="flex justify-center gap-4">
             <Link href="/api/login">
               <Button size="lg" variant="secondary" className="text-primary font-bold px-8 h-14 rounded-xl">
-                Get Started for Free
+                Начать бесплатно
               </Button>
             </Link>
             <Link href="/demo">
               <Button size="lg" variant="outline" className="text-white border-white/20 hover:bg-white/10 px-8 h-14 rounded-xl">
-                View Demo
+                Посмотреть демо
               </Button>
             </Link>
           </div>

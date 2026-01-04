@@ -109,5 +109,46 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
+  // Seed Data
+  if ((await storage.getBusinesses()).length === 0) {
+      console.log("Seeding database...");
+      // Create demo user
+      const user = await storage.createUser({ username: "demo_user", email: "demo@example.com", role: "business" });
+      const consumer = await storage.createUser({ username: "happy_customer", email: "customer@example.com", role: "consumer" });
+      
+      // Create demo business
+      const business = await storage.createBusiness({
+          ownerId: user.id,
+          name: "Пример Компании",
+          description: "Лучшие товары и услуги в городе.",
+          category: "Ритейл",
+          subscriptionPlan: "pro",
+          verified: true
+      });
+
+      // Create reviews
+      await storage.createReview({
+          businessId: business.id,
+          authorId: consumer.id,
+          rating: 5,
+          text: "Потрясающий сервис! Настоятельно рекомендую.",
+          category: "Сервис",
+          status: "published",
+          sentimentScore: 95,
+          sentimentLabel: "positive"
+      });
+
+      await storage.createReview({
+          businessId: business.id,
+          authorId: consumer.id,
+          rating: 2,
+          text: "Доставка была задержана.",
+          category: "Доставка",
+          status: "pending",
+          sentimentScore: 30,
+          sentimentLabel: "negative"
+      });
+  }
+
   return httpServer;
 }

@@ -24,24 +24,24 @@ export default function ReviewsManager() {
     <DashboardLayout>
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-display font-bold">Reviews Manager</h1>
-          <p className="text-muted-foreground">Monitor and respond to customer feedback</p>
+          <h1 className="text-3xl font-display font-bold">Менеджер отзывов</h1>
+          <p className="text-muted-foreground">Отслеживайте и отвечайте на отзывы клиентов</p>
         </div>
         <div className="flex gap-2">
-           <Button variant={!statusFilter ? "default" : "outline"} onClick={() => setStatusFilter(undefined)}>All</Button>
-           <Button variant={statusFilter === "pending" ? "default" : "outline"} onClick={() => setStatusFilter("pending")}>Pending</Button>
-           <Button variant={statusFilter === "published" ? "default" : "outline"} onClick={() => setStatusFilter("published")}>Published</Button>
-           <Button variant={statusFilter === "flagged" ? "default" : "outline"} onClick={() => setStatusFilter("flagged")}>Flagged</Button>
+           <Button variant={!statusFilter ? "default" : "outline"} onClick={() => setStatusFilter(undefined)}>Все</Button>
+           <Button variant={statusFilter === "pending" ? "default" : "outline"} onClick={() => setStatusFilter("pending")}>Ожидающие</Button>
+           <Button variant={statusFilter === "published" ? "default" : "outline"} onClick={() => setStatusFilter("published")}>Опубликованные</Button>
+           <Button variant={statusFilter === "flagged" ? "default" : "outline"} onClick={() => setStatusFilter("flagged")}>Помеченные</Button>
         </div>
       </div>
 
       <div className="bg-card rounded-xl border border-border/50 shadow-sm mb-8 p-4 flex gap-4">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
-          <Input placeholder="Search reviews..." className="pl-10" />
+          <Input placeholder="Поиск отзывов..." className="pl-10" />
         </div>
         <Button variant="outline" className="gap-2">
-          <Filter size={16} /> Filter
+          <Filter size={16} /> Фильтр
         </Button>
       </div>
 
@@ -62,7 +62,7 @@ export default function ReviewsManager() {
           ))}
           {reviews?.length === 0 && (
             <div className="text-center py-20 text-muted-foreground">
-              No reviews found matching your criteria.
+              Отзывов, соответствующих вашим критериям, не найдено.
             </div>
           )}
         </div>
@@ -105,23 +105,23 @@ function ReplyDialog({ reviewId, open, onOpenChange }: { reviewId: number | null
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Reply to Review</DialogTitle>
+          <DialogTitle>Ответить на отзыв</DialogTitle>
           <DialogDescription>
-            Your response will be public and visible on your business profile.
+            Ваш ответ будет публичным и виден в профиле вашего бизнеса.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           <Textarea 
-            placeholder="Write your response here..." 
+            placeholder="Напишите ваш ответ здесь..." 
             value={text}
             onChange={(e) => setText(e.target.value)}
             className="min-h-[150px]"
             required
           />
           <div className="flex justify-end gap-3">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Отмена</Button>
             <Button type="submit" disabled={createResponse.isPending}>
-              {createResponse.isPending ? "Posting..." : "Post Response"}
+              {createResponse.isPending ? "Публикация..." : "Опубликовать ответ"}
             </Button>
           </div>
         </form>

@@ -11,37 +11,37 @@ export default function Overview() {
   const { data: analytics } = useBusinessAnalytics(DEMO_BUSINESS_ID);
 
   const sentimentData = analytics ? [
-    { name: 'Positive', value: analytics.sentimentBreakdown.positive || 0, color: '#22c55e' },
-    { name: 'Neutral', value: analytics.sentimentBreakdown.neutral || 0, color: '#94a3b8' },
-    { name: 'Negative', value: analytics.sentimentBreakdown.negative || 0, color: '#ef4444' },
+    { name: 'Позитивные', value: analytics.sentimentBreakdown.positive || 0, color: '#22c55e' },
+    { name: 'Нейтральные', value: analytics.sentimentBreakdown.neutral || 0, color: '#94a3b8' },
+    { name: 'Негативные', value: analytics.sentimentBreakdown.negative || 0, color: '#ef4444' },
   ] : [];
 
   return (
     <DashboardLayout>
       <div className="mb-8">
-        <h1 className="text-3xl font-display font-bold text-foreground">Dashboard Overview</h1>
-        <p className="text-muted-foreground">Welcome back! Here's what's happening with your business today.</p>
+        <h1 className="text-3xl font-display font-bold text-foreground">Обзор дашборда</h1>
+        <p className="text-muted-foreground">Добро пожаловать! Вот что происходит с вашим бизнесом сегодня.</p>
       </div>
 
       {/* KPI Cards */}
       <div className="grid md:grid-cols-3 gap-6 mb-8">
         <KPICard 
-          title="Total Reviews" 
+          title="Всего отзывов" 
           value={analytics?.totalReviews || 0} 
           icon={<MessageSquare className="h-5 w-5 text-blue-500" />}
-          trend="+12% from last month"
+          trend="+12% с прошлого месяца"
         />
         <KPICard 
-          title="Average Rating" 
+          title="Средний рейтинг" 
           value={analytics?.averageRating?.toFixed(1) || "0.0"} 
           icon={<Star className="h-5 w-5 text-yellow-500" />}
-          trend="+0.2 from last month"
+          trend="+0.2 с прошлого месяца"
         />
         <KPICard 
-          title="Net Promoter Score" 
+          title="Индекс NPS" 
           value={analytics?.nps || 0} 
           icon={<Users className="h-5 w-5 text-purple-500" />}
-          trend="+5 points from last month"
+          trend="+5 пунктов с прошлого месяца"
         />
       </div>
 
@@ -49,7 +49,7 @@ export default function Overview() {
       <div className="grid md:grid-cols-2 gap-8">
         <Card className="shadow-sm border-border/60">
           <CardHeader>
-            <CardTitle>Sentiment Analysis</CardTitle>
+            <CardTitle>Анализ настроений</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[300px] w-full">
@@ -75,22 +75,22 @@ export default function Overview() {
 
         <Card className="bg-gradient-to-br from-primary to-primary/90 text-primary-foreground border-none shadow-lg shadow-primary/20">
           <CardHeader>
-            <CardTitle className="text-white">Reputation Insights</CardTitle>
+            <CardTitle className="text-white">Инсайты репутации</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
               <div>
-                <h4 className="font-medium text-white/80 mb-1">Highlight</h4>
-                <p className="text-2xl font-bold">Your response rate is up 15%</p>
+                <h4 className="font-medium text-white/80 mb-1">Главное</h4>
+                <p className="text-2xl font-bold">Частота ответов выросла на 15%</p>
               </div>
               <div>
-                <h4 className="font-medium text-white/80 mb-1">Action Item</h4>
-                <p className="text-lg">You have 3 pending reviews that need attention.</p>
+                <h4 className="font-medium text-white/80 mb-1">Задачи</h4>
+                <p className="text-lg">У вас 3 новых отзыва, требующих внимания.</p>
               </div>
               <div className="pt-4">
                 <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
-                  <p className="text-sm font-medium mb-2">AI Suggestion</p>
-                  <p className="text-sm text-white/90 italic">"Customers are frequently mentioning 'shipping speed' negatively this week. Consider reviewing your logistics partner."</p>
+                  <p className="text-sm font-medium mb-2">Совет ИИ</p>
+                  <p className="text-sm text-white/90 italic">«Клиенты часто негативно упоминают „скорость доставки“ на этой неделе. Рекомендуем проверить работу вашего логистического партнера».</p>
                 </div>
               </div>
             </div>

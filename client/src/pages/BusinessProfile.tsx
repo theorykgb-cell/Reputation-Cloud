@@ -29,7 +29,7 @@ export default function BusinessProfile() {
     );
   }
 
-  if (!business) return <div>Business not found</div>;
+  if (!business) return <div>Компания не найдена</div>;
 
   return (
     <div className="min-h-screen bg-secondary/20">
@@ -74,21 +74,21 @@ export default function BusinessProfile() {
                     <Star className="h-8 w-8 fill-yellow-400 text-yellow-400" />
                     <span className="text-4xl font-bold">4.8</span>
                   </div>
-                  <span className="text-muted-foreground">Based on {reviews?.length || 0} reviews</span>
+                  <span className="text-muted-foreground">На основе {reviews?.length || 0} отзывов</span>
                   
                   <WriteReviewDialog businessId={businessId} />
                 </div>
               </div>
             </div>
 
-            <h2 className="text-2xl font-display font-bold mb-6">Customer Reviews</h2>
+            <h2 className="text-2xl font-display font-bold mb-6">Отзывы клиентов</h2>
             <div className="space-y-6">
               {reviews?.map((review) => (
                 <ReviewCard key={review.id} review={review} />
               ))}
               {reviews?.length === 0 && (
                 <div className="text-center py-12 bg-card rounded-xl border border-dashed border-border">
-                  <p className="text-muted-foreground">No reviews yet. Be the first to share your experience!</p>
+                  <p className="text-muted-foreground">Пока нет отзывов. Станьте первым, кто поделится своим опытом!</p>
                 </div>
               )}
             </div>
@@ -97,13 +97,13 @@ export default function BusinessProfile() {
           {/* Sidebar */}
           <div className="w-full md:w-80 space-y-6">
             <div className="bg-card p-6 rounded-xl shadow-sm border border-border/50 sticky top-24">
-              <h3 className="font-bold mb-4">About the Company</h3>
+              <h3 className="font-bold mb-4">О компании</h3>
               <div className="space-y-4 text-sm text-muted-foreground">
-                <p>Member since 2023</p>
-                <p>Typically replies within 24 hours</p>
+                <p>Участник с 2023 года</p>
+                <p>Обычно отвечает в течение 24 часов</p>
                 <hr className="border-border" />
                 <p className="text-xs">
-                  This business has claimed their profile and is actively managing their reputation on our platform.
+                  Этот бизнес подтвердил свой профиль и активно управляет своей репутацией на нашей платформе.
                 </p>
               </div>
             </div>
@@ -126,7 +126,7 @@ function WriteReviewDialog({ businessId }: { businessId: number }) {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!user) {
-      toast({ title: "Sign in required", description: "Please sign in to write a review", variant: "destructive" });
+      toast({ title: "Требуется вход", description: "Пожалуйста, войдите, чтобы написать отзыв", variant: "destructive" });
       return;
     }
     
@@ -149,16 +149,16 @@ function WriteReviewDialog({ businessId }: { businessId: number }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="lg" className="rounded-xl shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all">
-          Write a Review
+          Написать отзыв
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Share your experience</DialogTitle>
+          <DialogTitle>Поделитесь вашим опытом</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-6 mt-4">
           <div className="space-y-2">
-            <Label>Rating</Label>
+            <Label>Рейтинг</Label>
             <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
@@ -179,24 +179,24 @@ function WriteReviewDialog({ businessId }: { businessId: number }) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="text">Your Review</Label>
+            <Label htmlFor="text">Ваш отзыв</Label>
             <Textarea 
               id="text" 
               name="text" 
-              placeholder="Tell us about your experience..." 
+              placeholder="Расскажите нам о вашем опыте..." 
               required 
               className="min-h-[120px]"
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="proofUrl">Proof of Purchase (Optional)</Label>
+            <Label htmlFor="proofUrl">Подтверждение покупки (необязательно)</Label>
             <Input id="proofUrl" name="proofUrl" placeholder="https://..." />
-            <p className="text-xs text-muted-foreground">Link to an image or receipt to get the Verified Badge.</p>
+            <p className="text-xs text-muted-foreground">Ссылка на изображение или чек для получения значка «Подтверждено».</p>
           </div>
 
           <Button type="submit" className="w-full" disabled={createReview.isPending || rating === 0}>
-            {createReview.isPending ? "Submitting..." : "Submit Review"}
+            {createReview.isPending ? "Отправка..." : "Отправить отзыв"}
           </Button>
         </form>
       </DialogContent>

@@ -54,10 +54,10 @@ export function useCreateBusiness() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.businesses.list.path] });
-      toast({ title: "Success", description: "Business created successfully" });
+      toast({ title: "Успех", description: "Бизнес успешно создан" });
     },
     onError: (error: Error) => {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
     },
   });
 }
