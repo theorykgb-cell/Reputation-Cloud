@@ -151,7 +151,7 @@ export default function BusinessProfile() {
                       markers={[{ id: business.id, latitude: business.latitude, longitude: business.longitude }]}
                     />
                   </div>
-                  <Link href="/map">
+                  <Link href={`/map?business=${business.id}`}>
                     <Button variant="outline" size="sm" className="w-full mt-2" data-testid="button-view-on-map">
                       <MapPin className="w-4 h-4 mr-2" />
                       Посмотреть на карте

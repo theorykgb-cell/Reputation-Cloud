@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'wouter';
+import { Link, useSearch } from 'wouter';
 import { motion } from 'framer-motion';
 import { MapPin, Phone, Clock, Building2, ChevronRight, Search, Filter, Navigation as NavIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -268,10 +268,17 @@ function BusinessList({ businesses, selectedId, onSelect }: {
 }
 
 export default function Map() {
+  const searchParams = useSearch();
+  const urlParams = new URLSearchParams(searchParams);
+  const businessIdFromUrl = urlParams.get('business');
+  
   const [searchQuery, setSearchQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [cityId, setCityId] = useState('all');
-  const [selectedBusinessId, setSelectedBusinessId] = useState<number | null>(null);
+  const [selectedBusinessId, setSelectedBusinessId] = useState<number | null>(
+    businessIdFromUrl ? Number(businessIdFromUrl) : null
+  );
+  const [initialCenterDone, setInitialCenterDone] = useState(false);
   const mapRef = useRef<YandexMapRef>(null);
   
   const { data: userCity } = useUserCity();
@@ -280,6 +287,18 @@ export default function Map() {
   const { data: mapData, isLoading } = useQuery<{ businesses: MapBusiness[]; categories: string[] }>({
     queryKey: ['/api/businesses/map'],
   });
+  
+  useEffect(() => {
+    if (!initialCenterDone && businessIdFromUrl && mapData?.businesses && mapRef.current) {
+      const targetBusiness = mapData.businesses.find(b => b.id === Number(businessIdFromUrl));
+      if (targetBusiness?.latitude && targetBusiness?.longitude) {
+        setTimeout(() => {
+          mapRef.current?.setCenter([targetBusiness.latitude!, targetBusiness.longitude!], 15);
+        }, 500);
+        setInitialCenterDone(true);
+      }
+    }
+  }, [businessIdFromUrl, mapData?.businesses, initialCenterDone]);
 
   const selectedCity = useMemo(() => {
     if (cityId === 'all') return null;
