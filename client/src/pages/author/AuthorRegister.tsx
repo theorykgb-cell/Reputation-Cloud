@@ -79,24 +79,7 @@ export default function AuthorRegister() {
     );
   }
 
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Navigation />
-        <div className="flex flex-col items-center justify-center min-h-[calc(100vh-64px)] p-6 text-center">
-          <FileText className="h-16 w-16 text-muted-foreground mb-6" />
-          <h1 className="text-2xl font-bold mb-2">Авторизуйтесь</h1>
-          <p className="text-muted-foreground mb-6 max-w-md">
-            Для регистрации в программе авторов необходимо войти в систему
-          </p>
-          <Link href="/api/login">
-            <Button size="lg" data-testid="button-login">Войти</Button>
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
+  
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
@@ -184,78 +167,98 @@ export default function AuthorRegister() {
             <CardHeader>
               <CardTitle>Форма регистрации</CardTitle>
               <CardDescription>
-                Заполните данные для участия в программе авторов
+                {user 
+                  ? "Заполните данные для участия в программе авторов" 
+                  : "Войдите в систему, чтобы стать автором"
+                }
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                  <div className="p-4 rounded-lg bg-muted/50">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <span className="text-lg font-semibold text-primary">
-                          {user.firstName?.[0] || user.email?.[0]?.toUpperCase() || "?"}
-                        </span>
-                      </div>
-                      <div>
-                        <p className="font-medium" data-testid="text-user-name">
-                          {user.firstName && user.lastName 
-                            ? `${user.firstName} ${user.lastName}` 
-                            : user.email || "Пользователь"}
-                        </p>
-                        <p className="text-sm text-muted-foreground">Ваш аккаунт</p>
+              {user ? (
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    <div className="p-4 rounded-lg bg-muted/50">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                          <span className="text-lg font-semibold text-primary">
+                            {user.firstName?.[0] || user.email?.[0]?.toUpperCase() || "?"}
+                          </span>
+                        </div>
+                        <div>
+                          <p className="font-medium" data-testid="text-user-name">
+                            {user.firstName && user.lastName 
+                              ? `${user.firstName} ${user.lastName}` 
+                              : user.email || "Пользователь"}
+                          </p>
+                          <p className="text-sm text-muted-foreground">Ваш аккаунт</p>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <FormField
-                    control={form.control}
-                    name="paymentDetails"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Реквизиты для выплат (необязательно)</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="Номер карты или кошелька" 
-                            data-testid="input-payment-details"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormDescription>
-                          Вы можете указать реквизиты позже в личном кабинете
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <div className="pt-4">
-                    <Button 
-                      type="submit" 
-                      size="lg" 
-                      className="w-full"
-                      disabled={registerMutation.isPending}
-                      data-testid="button-register-author"
-                    >
-                      {registerMutation.isPending ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Регистрация...
-                        </>
-                      ) : (
-                        <>
-                          Стать автором
-                          <ArrowRight className="ml-2 h-4 w-4" />
-                        </>
+                    <FormField
+                      control={form.control}
+                      name="paymentDetails"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Реквизиты для выплат (необязательно)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="Номер карты или кошелька" 
+                              data-testid="input-payment-details"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Вы можете указать реквизиты позже в личном кабинете
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
                       )}
-                    </Button>
-                  </div>
+                    />
 
-                  <p className="text-xs text-center text-muted-foreground">
-                    Нажимая кнопку, вы соглашаетесь с правилами программы авторов
-                  </p>
-                </form>
-              </Form>
+                    <div className="pt-4">
+                      <Button 
+                        type="submit" 
+                        size="lg" 
+                        className="w-full"
+                        disabled={registerMutation.isPending}
+                        data-testid="button-register-author"
+                      >
+                        {registerMutation.isPending ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Регистрация...
+                          </>
+                        ) : (
+                          <>
+                            Стать автором
+                            <ArrowRight className="ml-2 h-4 w-4" />
+                          </>
+                        )}
+                      </Button>
+                    </div>
+
+                    <p className="text-xs text-center text-muted-foreground">
+                      Нажимая кнопку, вы соглашаетесь с правилами программы авторов
+                    </p>
+                  </form>
+                </Form>
+              ) : (
+                <div className="space-y-6">
+                  <div className="p-6 rounded-lg bg-muted/50 text-center">
+                    <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                    <p className="text-muted-foreground mb-4">
+                      Для регистрации в программе авторов необходимо войти в систему
+                    </p>
+                  </div>
+                  <Link href="/api/login">
+                    <Button size="lg" className="w-full" data-testid="button-login">
+                      Войти и стать автором
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  </Link>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
