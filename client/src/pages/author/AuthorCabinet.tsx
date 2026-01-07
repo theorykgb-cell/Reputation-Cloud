@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { Navigation } from "@/components/Navigation";
 
 export default function AuthorCabinet() {
   const { user, isLoading: authLoading } = useAuth();
@@ -75,49 +76,58 @@ export default function AuthorCabinet() {
 
   if (authLoading || authorLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="flex items-center justify-center min-h-[calc(100vh-64px)]">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
-        <FileText className="h-16 w-16 text-muted-foreground mb-6" />
-        <h1 className="text-2xl font-bold mb-2">Авторизуйтесь</h1>
-        <p className="text-muted-foreground mb-6 max-w-md">
-          Для доступа к кабинету автора необходимо войти в систему
-        </p>
-        <Link href="/api/login">
-          <Button size="lg" data-testid="button-login">Войти</Button>
-        </Link>
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="flex flex-col items-center justify-center min-h-[calc(100vh-64px)] p-6 text-center">
+          <FileText className="h-16 w-16 text-muted-foreground mb-6" />
+          <h1 className="text-2xl font-bold mb-2">Авторизуйтесь</h1>
+          <p className="text-muted-foreground mb-6 max-w-md">
+            Для доступа к кабинету автора необходимо войти в систему
+          </p>
+          <Link href="/api/login">
+            <Button size="lg" data-testid="button-login">Войти</Button>
+          </Link>
+        </div>
       </div>
     );
   }
 
   if (error || !author) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
-        <FileText className="h-16 w-16 text-muted-foreground mb-6" />
-        <h1 className="text-2xl font-bold mb-2">Станьте автором</h1>
-        <p className="text-muted-foreground mb-6 max-w-md">
-          Зарегистрируйтесь как автор отзывов и зарабатывайте 150 рублей за каждый написанный отзыв
-        </p>
-        <Button 
-          size="lg" 
-          onClick={() => registerMutation.mutate()}
-          disabled={registerMutation.isPending}
-          data-testid="button-register-author"
-        >
-          {registerMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Стать автором
-        </Button>
-        <Link href="/for-authors" className="mt-4">
-          <Button variant="ghost" data-testid="link-learn-more">
-            Узнать больше о программе
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="flex flex-col items-center justify-center min-h-[calc(100vh-64px)] p-6 text-center">
+          <FileText className="h-16 w-16 text-muted-foreground mb-6" />
+          <h1 className="text-2xl font-bold mb-2">Станьте автором</h1>
+          <p className="text-muted-foreground mb-6 max-w-md">
+            Зарегистрируйтесь как автор отзывов и зарабатывайте 150 рублей за каждый написанный отзыв
+          </p>
+          <Button 
+            size="lg" 
+            onClick={() => registerMutation.mutate()}
+            disabled={registerMutation.isPending}
+            data-testid="button-register-author"
+          >
+            {registerMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Стать автором
           </Button>
-        </Link>
+          <Link href="/for-authors" className="mt-4">
+            <Button variant="ghost" data-testid="link-learn-more">
+              Узнать больше о программе
+            </Button>
+          </Link>
+        </div>
       </div>
     );
   }
@@ -158,6 +168,7 @@ export default function AuthorCabinet() {
 
   return (
     <div className="min-h-screen bg-background">
+      <Navigation />
       <div className="max-w-6xl mx-auto p-6">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Кабинет автора</h1>

@@ -2,10 +2,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { FileText, Wallet, Users, Star, ArrowRight, CheckCircle, Clock, CreditCard } from "lucide-react";
+import { Navigation } from "@/components/Navigation";
 
 export default function ForAuthors() {
   return (
     <div className="min-h-screen bg-background">
+      <Navigation />
       <section className="relative py-20 px-6 bg-gradient-to-br from-primary/10 via-background to-background">
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="text-4xl md:text-5xl font-bold mb-6">
