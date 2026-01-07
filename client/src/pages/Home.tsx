@@ -428,13 +428,13 @@ export default function Home() {
             transition={{ delay: 0.2 }}
             className="flex justify-center gap-4 flex-wrap"
           >
-            <Link href="/api/login">
+            <a href="/api/login">
               <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                 <Button size="lg" variant="secondary" className="font-bold px-10 h-14 rounded-xl shadow-xl">
                   Начать бесплатно
                 </Button>
               </motion.div>
-            </Link>
+            </a>
             <Link href="/for-business">
               <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                 <Button size="lg" variant="outline" className="text-white border-white/30 hover:bg-white/10 px-10 h-14 rounded-xl backdrop-blur-sm">

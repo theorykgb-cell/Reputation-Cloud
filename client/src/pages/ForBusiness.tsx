@@ -134,12 +134,12 @@ export default function ForBusiness() {
             transition={{ delay: 0.3 }}
             className="flex justify-center gap-4 flex-wrap"
           >
-            <Link href="/api/login">
+            <a href="/api/login">
               <Button size="lg" className="h-14 px-8 rounded-xl text-lg font-bold" data-testid="button-start-now">
                 Начать бесплатно
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
-            </Link>
+            </a>
             <a href="#pricing">
               <Button size="lg" variant="outline" className="h-14 px-8 rounded-xl text-lg" data-testid="button-view-pricing">
                 Тарифы
@@ -296,12 +296,12 @@ export default function ForBusiness() {
           <p className="text-muted-foreground mb-8 max-w-xl mx-auto">
             Присоединяйтесь к тысячам компаний, которые уже управляют своей репутацией с Wikick
           </p>
-          <Link href="/api/login">
+          <a href="/api/login">
             <Button size="lg" className="h-14 px-10 rounded-xl text-lg font-bold" data-testid="button-cta-start">
               Начать бесплатно
               <ArrowRight className="ml-2 w-5 h-5" />
             </Button>
-          </Link>
+          </a>
         </div>
       </section>
     </div>
@@ -360,7 +360,7 @@ function PricingCard({ plan }: { plan: typeof pricingPlans[0] }) {
             </li>
           ))}
         </ul>
-        <Link href="/api/login" className="mt-6">
+        <a href="/api/login" className="mt-6 block">
           <Button 
             className="w-full h-12 rounded-xl font-bold" 
             variant={plan.highlighted ? "default" : "outline"}
@@ -368,7 +368,7 @@ function PricingCard({ plan }: { plan: typeof pricingPlans[0] }) {
           >
             {plan.price === 0 ? 'Начать бесплатно' : 'Выбрать план'}
           </Button>
-        </Link>
+        </a>
       </CardContent>
     </Card>
   );
