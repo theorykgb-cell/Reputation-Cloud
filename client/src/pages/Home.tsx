@@ -2,12 +2,13 @@ import { useState, useRef, useEffect } from "react";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Star, ShieldCheck, BarChart3, TrendingUp, Sparkles, Zap, MessageCircle, ArrowRight } from "lucide-react";
+import { Search, Star, ShieldCheck, BarChart3, TrendingUp, Sparkles, Zap, MessageCircle, ArrowRight, MapPin } from "lucide-react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useBusinesses, useBusinessSuggestions } from "@/hooks/use-business";
 import { Link, useLocation } from "wouter";
 import { Card } from "@/components/ui/card";
 import { StarRating } from "@/components/StarRating";
+import { YandexMap } from "@/components/YandexMap";
 
 const fadeInUp = {
   initial: { opacity: 0, y: 30 },
@@ -211,6 +212,55 @@ export default function Home() {
         </div>
       </motion.section>
 
+      {/* Map Section */}
+      <motion.section 
+        initial="initial"
+        whileInView="animate"
+        viewport={{ once: true, margin: "-100px" }}
+        variants={stagger}
+        className="py-24 relative"
+      >
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-primary/5 to-transparent -z-10" />
+        <div className="container mx-auto px-4">
+          <motion.div variants={fadeInUp} className="text-center mb-12">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-6">
+              <MapPin className="h-4 w-4 text-primary" />
+              <span className="text-sm font-medium">Интерактивная карта</span>
+            </div>
+            <h2 className="text-4xl font-display font-bold mb-4">Компании рядом с вами</h2>
+            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">Найдите проверенные компании в вашем городе на карте</p>
+          </motion.div>
+          
+          <motion.div variants={fadeInUp}>
+            <Card className="glass-card border-0 overflow-hidden p-2">
+              <YandexMap 
+                className="h-[450px] rounded-xl overflow-hidden"
+                zoom={11}
+                showControls={true}
+                markers={businesses?.map(b => ({
+                  id: b.id,
+                  latitude: (b as any).latitude || 55.7558 + (Math.random() - 0.5) * 0.1,
+                  longitude: (b as any).longitude || 37.6173 + (Math.random() - 0.5) * 0.1,
+                  title: b.name,
+                  description: `${(b as any).averageRating?.toFixed(1) || '0.0'} — ${(b as any).reviewCount || 0} отзывов`,
+                  isPremium: (b as any).subscriptionTier === 'business',
+                  onClick: () => navigate(`/businesses/${b.id}`),
+                })) || []}
+              />
+            </Card>
+          </motion.div>
+          
+          <motion.div variants={fadeInUp} className="flex justify-center mt-8">
+            <Link href="/map">
+              <Button variant="outline" className="gap-2 rounded-xl">
+                <MapPin className="h-4 w-4" />
+                Открыть полную карту
+              </Button>
+            </Link>
+          </motion.div>
+        </div>
+      </motion.section>
+
       {/* Top Businesses */}
       <motion.section 
         initial="initial"
@@ -220,7 +270,7 @@ export default function Home() {
         className="py-24"
       >
         <div className="container mx-auto px-4">
-          <motion.div variants={fadeInUp} className="flex justify-between items-end mb-12">
+          <motion.div variants={fadeInUp} className="flex justify-between items-end mb-12 gap-4 flex-wrap">
             <div>
               <h2 className="text-4xl font-display font-bold mb-3">Лучшие компании</h2>
               <p className="text-muted-foreground text-lg">Откройте для себя компании с отличной репутацией</p>
