@@ -2,7 +2,9 @@ import { useState, useRef, useEffect } from "react";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Star, ShieldCheck, BarChart3, TrendingUp, Sparkles, Zap, MessageCircle, ArrowRight, MapPin } from "lucide-react";
+import { Search, Star, ShieldCheck, BarChart3, TrendingUp, Sparkles, Zap, MessageCircle, ArrowRight, MapPin, ChevronRight } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useBusinesses, useBusinessSuggestions } from "@/hooks/use-business";
 import { Link, useLocation } from "wouter";
@@ -222,7 +224,7 @@ export default function Home() {
       >
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-primary/5 to-transparent -z-10" />
         <div className="container mx-auto px-4">
-          <motion.div variants={fadeInUp} className="text-center mb-12">
+          <motion.div variants={fadeInUp} className="text-center mb-8">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-6">
               <MapPin className="h-4 w-4 text-primary" />
               <span className="text-sm font-medium">Интерактивная карта</span>
@@ -232,21 +234,85 @@ export default function Home() {
           </motion.div>
           
           <motion.div variants={fadeInUp}>
-            <Card className="glass-card border-0 overflow-hidden p-2">
-              <YandexMap 
-                className="h-[450px] rounded-xl overflow-hidden"
-                zoom={11}
-                showControls={true}
-                markers={businesses?.map(b => ({
-                  id: b.id,
-                  latitude: (b as any).latitude || 55.7558 + (Math.random() - 0.5) * 0.1,
-                  longitude: (b as any).longitude || 37.6173 + (Math.random() - 0.5) * 0.1,
-                  title: b.name,
-                  description: `${(b as any).averageRating?.toFixed(1) || '0.0'} — ${(b as any).reviewCount || 0} отзывов`,
-                  isPremium: (b as any).subscriptionTier === 'business',
-                  onClick: () => navigate(`/businesses/${b.id}`),
-                })) || []}
-              />
+            <Card className="glass-card border-0 overflow-hidden">
+              <div className="flex flex-col lg:flex-row">
+                {/* Business List Panel */}
+                <div className="lg:w-80 shrink-0 border-b lg:border-b-0 lg:border-r border-border/50">
+                  <div className="flex items-center justify-between p-3 border-b border-border/50 bg-secondary/30">
+                    <span className="text-sm font-semibold">Компании на карте</span>
+                    <Badge variant="secondary" className="text-xs">{businesses?.length || 0}</Badge>
+                  </div>
+                  <ScrollArea className="h-64 lg:h-[400px]">
+                    <div className="divide-y divide-border/30">
+                      {businesses?.slice(0, 8).map((business) => (
+                        <div 
+                          key={business.id} 
+                          className="p-3 hover:bg-secondary/30 transition-colors cursor-pointer"
+                          onClick={() => navigate(`/businesses/${business.id}`)}
+                          data-testid={`map-business-${business.id}`}
+                        >
+                          <div className="flex items-start gap-2 mb-1.5">
+                            <span className="font-semibold text-sm line-clamp-1 flex-1">{business.name}</span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {(business as any).subscriptionTier === 'business' && (
+                                <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 text-[10px] px-1.5 py-0">
+                                  Премиум
+                                </Badge>
+                              )}
+                              {business.verified && (
+                                <ShieldCheck className="h-3.5 w-3.5 text-green-500" />
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 mb-1.5">
+                            <StarRating rating={(business as any).averageRating || 0} size="sm" animated={false} />
+                            <span className="text-xs text-muted-foreground">
+                              {((business as any).averageRating || 0).toFixed(1)} · {(business as any).reviewCount || 0} отзывов
+                            </span>
+                          </div>
+                          {(business.city || business.address) && (
+                            <div className="flex items-center gap-1 text-xs text-muted-foreground mb-2">
+                              <MapPin className="h-3 w-3 shrink-0" />
+                              <span className="line-clamp-1">{business.city}{business.address ? `, ${business.address}` : ''}</span>
+                            </div>
+                          )}
+                          <div className="flex items-center gap-2">
+                            <Button 
+                              size="sm" 
+                              className="h-7 text-xs flex-1 bg-gradient-to-r from-primary to-accent border-0"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(`/businesses/${business.id}`);
+                              }}
+                            >
+                              Подробнее
+                              <ChevronRight className="h-3 w-3 ml-1" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                </div>
+                
+                {/* Map */}
+                <div className="flex-1 min-h-[300px] lg:min-h-0">
+                  <YandexMap 
+                    className="h-[300px] lg:h-[450px]"
+                    zoom={11}
+                    showControls={true}
+                    markers={businesses?.map(b => ({
+                      id: b.id,
+                      latitude: (b as any).latitude || 55.7558 + (Math.random() - 0.5) * 0.1,
+                      longitude: (b as any).longitude || 37.6173 + (Math.random() - 0.5) * 0.1,
+                      title: b.name,
+                      description: `${(b as any).averageRating?.toFixed(1) || '0.0'} — ${(b as any).reviewCount || 0} отзывов`,
+                      isPremium: (b as any).subscriptionTier === 'business',
+                      onClick: () => navigate(`/businesses/${b.id}`),
+                    })) || []}
+                  />
+                </div>
+              </div>
             </Card>
           </motion.div>
           
