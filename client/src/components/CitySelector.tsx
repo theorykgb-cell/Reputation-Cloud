@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useCities, useUserPreferences, useUpdateUserPreferences } from "@/hooks/use-cities";
-import { useAuth } from "@/hooks/use-auth";
+import { useCities } from "@/hooks/use-cities";
+import { useSelectedCity } from "@/contexts/CityContext";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,17 +21,12 @@ interface CitySelectorProps {
 export function CitySelector({ variant = "header" }: CitySelectorProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const { user } = useAuth();
-  const { data: preferences } = useUserPreferences();
+  const { selectedCity, setSelectedCity } = useSelectedCity();
   const { data: cities, isLoading } = useCities(search);
-  const updatePreferences = useUpdateUserPreferences();
-
-  const selectedCity = preferences?.city;
 
   const handleSelectCity = (city: City | null) => {
-    updatePreferences.mutate(city?.id ?? null, {
-      onSuccess: () => setOpen(false),
-    });
+    setSelectedCity(city?.id ?? null);
+    setOpen(false);
   };
 
   const popularCities = [

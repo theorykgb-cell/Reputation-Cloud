@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Navigation } from '@/components/Navigation';
 import { YandexMap, YandexMapRef } from '@/components/YandexMap';
 import { StarRating } from '@/components/StarRating';
-import { useCities, useUserCity } from '@/hooks/use-cities';
+import { useCities } from '@/hooks/use-cities';
+import { useSelectedCity } from '@/contexts/CityContext';
 import type { Business } from '@shared/schema';
 
 interface MapBusiness extends Business {
@@ -281,7 +282,7 @@ export default function Map() {
   const [initialCenterDone, setInitialCenterDone] = useState(false);
   const mapRef = useRef<YandexMapRef>(null);
   
-  const { data: userCity } = useUserCity();
+  const { selectedCity: globalSelectedCity, setSelectedCity: setGlobalCity, cities: allCities } = useSelectedCity();
   const { data: cities } = useCities();
 
   const { data: mapData, isLoading } = useQuery<{ businesses: MapBusiness[]; categories: string[] }>({
@@ -301,24 +302,27 @@ export default function Map() {
   }, [businessIdFromUrl, mapData?.businesses, initialCenterDone]);
 
   const selectedCity = useMemo(() => {
-    if (cityId === 'all') return null;
-    return cities?.find(c => c.id === Number(cityId));
-  }, [cityId, cities]);
+    if (cityId === 'all') return globalSelectedCity;
+    return cities?.find(c => c.id === Number(cityId)) || globalSelectedCity;
+  }, [cityId, cities, globalSelectedCity]);
 
   const mapCenter = useMemo((): [number, number] => {
     if (selectedCity) {
       return [selectedCity.latitude, selectedCity.longitude];
     }
-    if (userCity) {
-      return [userCity.latitude, userCity.longitude];
-    }
     return russiaCenter;
-  }, [selectedCity, userCity]);
+  }, [selectedCity]);
 
   const mapZoom = useMemo(() => {
-    if (selectedCity || userCity) return 12;
+    if (selectedCity) return 12;
     return 5;
-  }, [selectedCity, userCity]);
+  }, [selectedCity]);
+  
+  useEffect(() => {
+    if (globalSelectedCity && cityId === 'all') {
+      setCityId(String(globalSelectedCity.id));
+    }
+  }, [globalSelectedCity]);
 
   const filteredBusinesses = useMemo(() => {
     if (!mapData?.businesses) return [];

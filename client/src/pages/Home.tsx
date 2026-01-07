@@ -11,6 +11,7 @@ import { Link, useLocation } from "wouter";
 import { Card } from "@/components/ui/card";
 import { StarRating } from "@/components/StarRating";
 import { YandexMap } from "@/components/YandexMap";
+import { useSelectedCity } from "@/contexts/CityContext";
 
 const fadeInUp = {
   initial: { opacity: 0, y: 30 },
@@ -36,6 +37,12 @@ export default function Home() {
   const { scrollY } = useScroll();
   const heroOpacity = useTransform(scrollY, [0, 300], [1, 0]);
   const heroScale = useTransform(scrollY, [0, 300], [1, 0.95]);
+  const { selectedCity } = useSelectedCity();
+  
+  const mapCenter: [number, number] = selectedCity 
+    ? [selectedCity.latitude, selectedCity.longitude] 
+    : [55.7558, 37.6173];
+  const mapZoom = selectedCity ? 12 : 10;
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -299,7 +306,8 @@ export default function Home() {
                 <div className="flex-1 min-h-[300px] lg:min-h-0">
                   <YandexMap 
                     className="h-[300px] lg:h-[450px]"
-                    zoom={11}
+                    center={mapCenter}
+                    zoom={mapZoom}
                     showControls={true}
                     markers={businesses?.map(b => ({
                       id: b.id,
