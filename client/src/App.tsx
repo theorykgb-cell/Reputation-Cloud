@@ -24,6 +24,7 @@ import ForBusiness from "@/pages/ForBusiness";
 // Author Pages
 import AuthorCabinet from "@/pages/author/AuthorCabinet";
 import ForAuthors from "@/pages/author/ForAuthors";
+import AuthorRegister from "@/pages/author/AuthorRegister";
 
 // Admin Pages
 import AdminOverview from "@/pages/admin/AdminOverview";
@@ -58,6 +59,7 @@ function Router() {
       <Route path="/for-business" component={ForBusiness} />
       <Route path="/for-authors" component={ForAuthors} />
       <Route path="/author" component={AuthorCabinet} />
+      <Route path="/author/register" component={AuthorRegister} />
       
       {/* Protected Dashboard Routes - wrapped in DashboardLayout for context */}
       <Route path="/dashboard/:rest*" component={DashboardRoutes} />

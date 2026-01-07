@@ -17,15 +17,15 @@ export default function ForAuthors() {
             Станьте автором на Wikick и получайте <strong className="text-foreground">150 рублей</strong> за каждый написанный отзыв
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <Link href="/author">
+            <Link href="/author/register">
               <Button size="lg" data-testid="button-start-earning">
-                Начать зарабатывать
+                Стать автором
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>
-            <Link href="/businesses">
-              <Button variant="outline" size="lg" data-testid="button-view-businesses">
-                Смотреть компании
+            <Link href="/author">
+              <Button variant="outline" size="lg" data-testid="button-view-cabinet">
+                Кабинет автора
               </Button>
             </Link>
           </div>
