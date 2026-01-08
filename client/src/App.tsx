@@ -19,6 +19,7 @@ import ReviewsManager from "@/pages/dashboard/ReviewsManager";
 import Analytics from "@/pages/dashboard/Analytics";
 import Tools from "@/pages/dashboard/Tools";
 import Settings from "@/pages/dashboard/Settings";
+import Verification from "@/pages/dashboard/Verification";
 import ForBusiness from "@/pages/ForBusiness";
 
 // Author Pages
@@ -42,6 +43,7 @@ function DashboardRoutes() {
         <Route path="/dashboard/reviews" component={ReviewsManager} />
         <Route path="/dashboard/analytics" component={Analytics} />
         <Route path="/dashboard/tools" component={Tools} />
+        <Route path="/dashboard/verification" component={Verification} />
         <Route path="/dashboard/settings" component={Settings} />
       </Switch>
     </DashboardLayout>

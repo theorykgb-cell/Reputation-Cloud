@@ -10,7 +10,8 @@ import {
   LogOut, 
   UserCircle,
   QrCode,
-  Sparkles
+  Sparkles,
+  ShieldCheck
 } from "lucide-react";
 import { clsx } from "clsx";
 import { motion } from "framer-motion";
@@ -41,7 +42,8 @@ export function Navigation() {
           <NavLink href="/dashboard/reviews" icon={<MessageSquare size={20} />} label="Отзывы" active={location === "/dashboard/reviews"} delay={0.15} />
           <NavLink href="/dashboard/analytics" icon={<BarChart3 size={20} />} label="Аналитика" active={location === "/dashboard/analytics"} delay={0.2} />
           <NavLink href="/dashboard/tools" icon={<QrCode size={20} />} label="Инструменты" active={location === "/dashboard/tools"} delay={0.25} />
-          <NavLink href="/dashboard/settings" icon={<Settings size={20} />} label="Настройки" active={location === "/dashboard/settings"} delay={0.3} />
+          <NavLink href="/dashboard/verification" icon={<ShieldCheck size={20} />} label="Верификация" active={location === "/dashboard/verification"} delay={0.3} />
+          <NavLink href="/dashboard/settings" icon={<Settings size={20} />} label="Настройки" active={location === "/dashboard/settings"} delay={0.35} />
         </div>
 
         <motion.div 
