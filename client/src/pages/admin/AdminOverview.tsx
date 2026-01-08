@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, Building2, MessageSquare, PenTool, Wallet, TrendingUp, Eye, UserPlus, Clock } from "lucide-react";
+import { Users, Building2, MessageSquare, PenTool, Wallet, TrendingUp, Eye, UserPlus, Clock, CreditCard, BarChart3, History, Sparkles } from "lucide-react";
 import { AdminLayout } from "./AdminLayout";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, LineChart, Line, Legend } from 'recharts';
 import { format, parseISO } from 'date-fns';
@@ -16,6 +16,19 @@ interface AdminStats {
   totalAuthors: number;
   pendingWithdrawals: number;
   totalPaidOut: number;
+  payouts?: {
+    totalAmount: number;
+    uniqueUsers: number;
+    pendingAmount: number;
+    pendingCount: number;
+  };
+  reviewAnalytics?: {
+    newThisWeek: number;
+    newThisMonth: number;
+    older: number;
+    forecastNextWeek: number;
+    forecastNextMonth: number;
+  };
 }
 
 interface DetailedStats {
@@ -182,6 +195,94 @@ export default function AdminOverview() {
             color="text-emerald-500"
           />
         </div>
+
+        {/* Payouts Analytics Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-emerald-500" />
+              Аналитика выплат
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="text-center p-4 bg-emerald-50 dark:bg-emerald-950/30 rounded-lg">
+                <div className="text-2xl font-bold text-emerald-600" data-testid="stat-total-paid-amount">
+                  {(stats?.payouts?.totalAmount || 0).toLocaleString()} руб
+                </div>
+                <div className="text-sm text-muted-foreground">Выплачено всего</div>
+              </div>
+              <div className="text-center p-4 bg-blue-50 dark:bg-blue-950/30 rounded-lg">
+                <div className="text-2xl font-bold text-blue-600" data-testid="stat-paid-users-count">
+                  {stats?.payouts?.uniqueUsers || 0}
+                </div>
+                <div className="text-sm text-muted-foreground">Пользователей получили</div>
+              </div>
+              <div className="text-center p-4 bg-yellow-50 dark:bg-yellow-950/30 rounded-lg">
+                <div className="text-2xl font-bold text-yellow-600" data-testid="stat-pending-amount">
+                  {(stats?.payouts?.pendingAmount || 0).toLocaleString()} руб
+                </div>
+                <div className="text-sm text-muted-foreground">Ожидает выплаты</div>
+              </div>
+              <div className="text-center p-4 bg-orange-50 dark:bg-orange-950/30 rounded-lg">
+                <div className="text-2xl font-bold text-orange-600" data-testid="stat-pending-count">
+                  {stats?.payouts?.pendingCount || 0}
+                </div>
+                <div className="text-sm text-muted-foreground">Заявок на вывод</div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Reviews Analytics Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 text-purple-500" />
+              Аналитика отзывов
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+              <div className="text-center p-4 bg-green-50 dark:bg-green-950/30 rounded-lg">
+                <div className="text-2xl font-bold text-green-600" data-testid="stat-reviews-week">
+                  {stats?.reviewAnalytics?.newThisWeek || 0}
+                </div>
+                <div className="text-sm text-muted-foreground">За неделю</div>
+              </div>
+              <div className="text-center p-4 bg-blue-50 dark:bg-blue-950/30 rounded-lg">
+                <div className="text-2xl font-bold text-blue-600" data-testid="stat-reviews-month">
+                  {stats?.reviewAnalytics?.newThisMonth || 0}
+                </div>
+                <div className="text-sm text-muted-foreground">За месяц</div>
+              </div>
+              <div className="text-center p-4 bg-gray-50 dark:bg-gray-950/30 rounded-lg">
+                <div className="text-2xl font-bold text-gray-600" data-testid="stat-reviews-old">
+                  {stats?.reviewAnalytics?.older || 0}
+                </div>
+                <div className="text-sm text-muted-foreground flex items-center justify-center gap-1">
+                  <History className="h-3 w-3" /> Старые
+                </div>
+              </div>
+              <div className="text-center p-4 bg-purple-50 dark:bg-purple-950/30 rounded-lg border-2 border-dashed border-purple-200 dark:border-purple-800">
+                <div className="text-2xl font-bold text-purple-600" data-testid="stat-forecast-week">
+                  ~{stats?.reviewAnalytics?.forecastNextWeek || 0}
+                </div>
+                <div className="text-sm text-muted-foreground flex items-center justify-center gap-1">
+                  <Sparkles className="h-3 w-3" /> Прогноз неделя
+                </div>
+              </div>
+              <div className="text-center p-4 bg-violet-50 dark:bg-violet-950/30 rounded-lg border-2 border-dashed border-violet-200 dark:border-violet-800">
+                <div className="text-2xl font-bold text-violet-600" data-testid="stat-forecast-month">
+                  ~{stats?.reviewAnalytics?.forecastNextMonth || 0}
+                </div>
+                <div className="text-sm text-muted-foreground flex items-center justify-center gap-1">
+                  <Sparkles className="h-3 w-3" /> Прогноз месяц
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Charts Section */}
         <Card>

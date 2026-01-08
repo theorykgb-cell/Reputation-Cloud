@@ -651,6 +651,22 @@ export class DatabaseStorage implements IStorage {
     const pendingWithdrawalsResult = await db.select().from(withdrawalRequests).where(eq(withdrawalRequests.status, 'pending'));
     const completedWithdrawals = await db.select().from(withdrawalRequests).where(eq(withdrawalRequests.status, 'completed'));
     const totalPaidOut = completedWithdrawals.reduce((acc, w) => acc + w.amount, 0);
+    
+    const uniquePaidUsers = new Set(completedWithdrawals.map(w => w.authorId)).size;
+    const pendingPayoutAmount = pendingWithdrawalsResult.reduce((acc, w) => acc + w.amount, 0);
+
+    const now = new Date();
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    
+    const allReviews = await db.select().from(reviews).orderBy(desc(reviews.createdAt));
+    const newReviewsWeek = allReviews.filter(r => r.createdAt && new Date(r.createdAt) >= sevenDaysAgo).length;
+    const newReviewsMonth = allReviews.filter(r => r.createdAt && new Date(r.createdAt) >= thirtyDaysAgo).length;
+    const oldReviews = allReviews.filter(r => !r.createdAt || new Date(r.createdAt) < thirtyDaysAgo).length;
+    
+    const avgReviewsPerWeek = newReviewsMonth / 4;
+    const forecastNextWeek = Math.round(avgReviewsPerWeek);
+    const forecastNextMonth = Math.round(avgReviewsPerWeek * 4);
 
     return {
       totalUsers: Number(usersCount.count),
@@ -659,6 +675,19 @@ export class DatabaseStorage implements IStorage {
       totalAuthors: Number(authorsCount.count),
       pendingWithdrawals: pendingWithdrawalsResult.length,
       totalPaidOut,
+      payouts: {
+        totalAmount: totalPaidOut,
+        uniqueUsers: uniquePaidUsers,
+        pendingAmount: pendingPayoutAmount,
+        pendingCount: pendingWithdrawalsResult.length,
+      },
+      reviewAnalytics: {
+        newThisWeek: newReviewsWeek,
+        newThisMonth: newReviewsMonth,
+        older: oldReviews,
+        forecastNextWeek,
+        forecastNextMonth,
+      },
     };
   }
 
