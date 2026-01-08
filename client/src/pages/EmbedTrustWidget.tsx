@@ -16,40 +16,49 @@ interface WidgetData {
 const badgeConfig: Record<BadgeType, { icon: React.ReactNode; label: string; color: string }> = {
   verified: {
     icon: <ShieldCheck className="h-3 w-3" />,
-    label: 'Verified',
+    label: 'Проверен',
     color: '#10b981'
   },
   trusted_seller: {
     icon: <HeartHandshake className="h-3 w-3" />,
-    label: 'Trusted',
+    label: 'Надёжный',
     color: '#f59e0b'
   },
   fast_response: {
     icon: <Clock className="h-3 w-3" />,
-    label: 'Fast',
+    label: 'Быстрый',
     color: '#3b82f6'
   },
   top_rated: {
     icon: <Award className="h-3 w-3" />,
-    label: 'Top',
+    label: 'Топ',
     color: '#eab308'
   },
   category_leader: {
     icon: <Crown className="h-3 w-3" />,
-    label: 'Leader',
+    label: 'Лидер',
     color: '#a855f7'
   },
   premium_support: {
     icon: <BadgeCheck className="h-3 w-3" />,
-    label: 'Premium',
+    label: 'Премиум',
     color: '#ec4899'
   },
   verified_purchase: {
     icon: <ShoppingCart className="h-3 w-3" />,
-    label: 'Purchase',
+    label: 'Покупка',
     color: '#06b6d4'
   },
 };
+
+function pluralizeReviews(count: number): string {
+  const lastDigit = count % 10;
+  const lastTwoDigits = count % 100;
+  if (lastTwoDigits >= 11 && lastTwoDigits <= 19) return 'отзывов';
+  if (lastDigit === 1) return 'отзыв';
+  if (lastDigit >= 2 && lastDigit <= 4) return 'отзыва';
+  return 'отзывов';
+}
 
 export default function EmbedTrustWidget() {
   const { id } = useParams<{ id: string }>();
@@ -103,7 +112,7 @@ export default function EmbedTrustWidget() {
         fontSize: '12px',
         padding: '16px',
       }}>
-        Widget unavailable
+        Виджет недоступен
       </div>
     );
   }
@@ -165,13 +174,39 @@ export default function EmbedTrustWidget() {
           >
             {widget.businessName}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }} data-testid="rating-stars">
-            {stars}
-            <span style={{ fontSize: '12px', color: '#6b7280', marginLeft: '4px' }} data-testid="text-rating-value">
-              {rating.toFixed(1)} ({reviewCount})
-            </span>
+          <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '2px' }} data-testid="text-review-count">
+            {reviewCount} {pluralizeReviews(reviewCount)}
           </div>
         </div>
+      </div>
+
+      <div style={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center',
+        gap: '8px',
+        marginBottom: '12px',
+        padding: '10px 12px',
+        backgroundColor: '#f0fdfa',
+        borderRadius: '8px',
+        border: '1px solid #99f6e4',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }} data-testid="rating-stars">
+          {stars}
+        </div>
+        <span 
+          style={{ 
+            fontSize: '18px', 
+            fontWeight: 700, 
+            color: '#0d9488',
+          }}
+          data-testid="text-rating-value"
+        >
+          {rating.toFixed(1)}
+        </span>
+        <span style={{ fontSize: '12px', color: '#374151', fontWeight: 500 }}>
+          по оценке Wikick
+        </span>
       </div>
 
       <div style={{ 
@@ -185,7 +220,7 @@ export default function EmbedTrustWidget() {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <ShieldCheck style={{ width: '16px', height: '16px', color: '#0d9488' }} />
-          <span style={{ fontSize: '12px', fontWeight: 500, color: '#374151' }}>Trust Score</span>
+          <span style={{ fontSize: '12px', fontWeight: 500, color: '#374151' }}>Индекс доверия</span>
         </div>
         <div style={{
           display: 'flex',
@@ -215,7 +250,7 @@ export default function EmbedTrustWidget() {
             }}
             data-testid="text-trust-score"
           >
-            {trustScore}
+            {trustScore}%
           </span>
         </div>
       </div>
@@ -270,7 +305,7 @@ export default function EmbedTrustWidget() {
         data-testid="link-view-reviews"
       >
         <Star style={{ width: '14px', height: '14px' }} />
-        Read Reviews on Wikick
+        Читать отзывы на Wikick
       </a>
 
       <div style={{ 
@@ -279,7 +314,7 @@ export default function EmbedTrustWidget() {
         fontSize: '10px', 
         color: '#9ca3af',
       }}>
-        Powered by Wikick
+        Работает на Wikick
       </div>
     </div>
   );
