@@ -16,6 +16,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { type InsertReview } from "@shared/schema";
 import { YandexMap } from "@/components/YandexMap";
+import { TrustBadgeList, TrustScore, type BadgeType } from "@/components/TrustBadge";
+import { useQuery } from "@tanstack/react-query";
 
 export default function BusinessProfile() {
   const { id } = useParams<{ id: string }>();
@@ -25,6 +27,22 @@ export default function BusinessProfile() {
   const { data: analytics } = useBusinessAnalytics(businessId);
   const { data: similarBusinesses } = useSimilarBusinesses(businessId);
   const { user } = useAuth();
+  
+  const { data: badges } = useQuery<{ badgeType: BadgeType }[]>({
+    queryKey: ['/api/businesses', businessId, 'badges'],
+    queryFn: async () => {
+      const res = await fetch(`/api/businesses/${businessId}/badges`);
+      return res.json();
+    },
+  });
+  
+  const { data: trustScore } = useQuery<{ score: number; components: any }>({
+    queryKey: ['/api/businesses', businessId, 'trust-score'],
+    queryFn: async () => {
+      const res = await fetch(`/api/businesses/${businessId}/trust-score`);
+      return res.json();
+    },
+  });
   
   if (loadingBusiness || loadingReviews) {
     return (
@@ -76,7 +94,17 @@ export default function BusinessProfile() {
                       {business.name}
                       {business.verified && <ShieldCheck className="text-blue-500" size={24} />}
                     </h1>
-                    <p className="text-lg text-muted-foreground mb-4 max-w-2xl">{business.description}</p>
+                    <p className="text-lg text-muted-foreground mb-2 max-w-2xl">{business.description}</p>
+                    
+                    {badges && badges.length > 0 && (
+                      <TrustBadgeList 
+                        badges={badges.map(b => b.badgeType)} 
+                        size="sm"
+                        showLabels={true}
+                        maxVisible={4}
+                        className="mb-3"
+                      />
+                    )}
                     
                     <div className="flex flex-wrap gap-6 text-sm">
                       {business.address && (
@@ -120,6 +148,13 @@ export default function BusinessProfile() {
           {/* Sidebar */}
           <div className="w-full md:w-80 space-y-6">
             <div className="bg-card p-6 rounded-xl shadow-sm border border-border/50 sticky top-24 space-y-6">
+              {trustScore && trustScore.score > 0 && (
+                <div className="pb-4 border-b border-border/50">
+                  <h3 className="font-bold mb-3">Индекс доверия</h3>
+                  <TrustScore score={trustScore.score} size="md" />
+                </div>
+              )}
+              
               <div>
                 <h3 className="font-bold mb-4">О компании</h3>
                 <div className="space-y-3 text-sm text-muted-foreground">
