@@ -128,6 +128,7 @@ export default function EmbedTrustWidget() {
   const trustScore = widget.stats?.trustScore ?? 0;
   const badges = widget.badges ?? [];
   const businessName = widget.business?.name ?? 'Компания';
+  const logoUrl = widget.business?.logoUrl;
 
   const stars = [];
   for (let i = 1; i <= 5; i++) {
@@ -153,20 +154,34 @@ export default function EmbedTrustWidget() {
       data-testid="embed-trust-widget-container"
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-        <div style={{
-          width: '40px',
-          height: '40px',
-          borderRadius: '10px',
-          backgroundColor: '#0d9488',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'white',
-          fontWeight: 'bold',
-          fontSize: '14px',
-        }}>
-          W
-        </div>
+        {logoUrl ? (
+          <img 
+            src={logoUrl}
+            alt={businessName}
+            style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '10px',
+              objectFit: 'cover',
+            }}
+            data-testid="img-business-logo"
+          />
+        ) : (
+          <div style={{
+            width: '40px',
+            height: '40px',
+            borderRadius: '10px',
+            backgroundColor: '#0d9488',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'white',
+            fontWeight: 'bold',
+            fontSize: '14px',
+          }} data-testid="img-wikick-logo">
+            W
+          </div>
+        )}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div 
             style={{ 
