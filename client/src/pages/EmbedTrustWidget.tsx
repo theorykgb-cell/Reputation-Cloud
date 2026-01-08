@@ -108,15 +108,20 @@ export default function EmbedTrustWidget() {
     );
   }
 
+  const rating = widget.rating ?? 0;
+  const reviewCount = widget.reviewCount ?? 0;
+  const trustScore = widget.trustScore ?? 0;
+  const badges = widget.badges ?? [];
+
   const stars = [];
   for (let i = 1; i <= 5; i++) {
-    const fill = i <= Math.round(widget.rating) ? '#fbbf24' : '#e5e7eb';
+    const fill = i <= Math.round(rating) ? '#fbbf24' : '#e5e7eb';
     stars.push(
       <Star key={i} style={{ width: '14px', height: '14px', fill, color: fill }} />
     );
   }
 
-  const displayBadges = widget.badges.slice(0, 3);
+  const displayBadges = badges.slice(0, 3);
 
   return (
     <div 
@@ -163,7 +168,7 @@ export default function EmbedTrustWidget() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }} data-testid="rating-stars">
             {stars}
             <span style={{ fontSize: '12px', color: '#6b7280', marginLeft: '4px' }} data-testid="text-rating-value">
-              {widget.rating.toFixed(1)} ({widget.reviewCount})
+              {rating.toFixed(1)} ({reviewCount})
             </span>
           </div>
         </div>
@@ -195,9 +200,9 @@ export default function EmbedTrustWidget() {
             overflow: 'hidden',
           }}>
             <div style={{
-              width: `${widget.trustScore}%`,
+              width: `${trustScore}%`,
               height: '100%',
-              backgroundColor: widget.trustScore >= 70 ? '#10b981' : widget.trustScore >= 40 ? '#f59e0b' : '#ef4444',
+              backgroundColor: trustScore >= 70 ? '#10b981' : trustScore >= 40 ? '#f59e0b' : '#ef4444',
               borderRadius: '3px',
               transition: 'width 0.3s ease',
             }} />
@@ -206,11 +211,11 @@ export default function EmbedTrustWidget() {
             style={{ 
               fontSize: '12px', 
               fontWeight: 600, 
-              color: widget.trustScore >= 70 ? '#10b981' : widget.trustScore >= 40 ? '#f59e0b' : '#ef4444',
+              color: trustScore >= 70 ? '#10b981' : trustScore >= 40 ? '#f59e0b' : '#ef4444',
             }}
             data-testid="text-trust-score"
           >
-            {widget.trustScore}
+            {trustScore}
           </span>
         </div>
       </div>
@@ -219,6 +224,7 @@ export default function EmbedTrustWidget() {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }} data-testid="badges-container">
           {displayBadges.map((badge) => {
             const config = badgeConfig[badge];
+            if (!config) return null;
             return (
               <div
                 key={badge}
