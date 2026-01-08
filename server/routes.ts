@@ -588,6 +588,144 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       });
   }
 
+  // Business Badges API
+  app.get('/api/businesses/:id/badges', async (req, res) => {
+    const businessId = Number(req.params.id);
+    const badges = await storage.getBusinessBadges(businessId);
+    res.json(badges);
+  });
+
+  app.get('/api/businesses/:id/trust-score', async (req, res) => {
+    const businessId = Number(req.params.id);
+    const trustScore = await storage.getBusinessTrustScore(businessId);
+    res.json(trustScore);
+  });
+
+  app.post('/api/businesses/:id/badges/refresh', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const businessId = Number(req.params.id);
+    const userId = (req.user as any).claims.sub;
+    
+    const business = await storage.getBusiness(businessId);
+    if (!business) return res.status(404).json({ message: "Business not found" });
+    if (business.ownerId !== userId) return res.status(403).json({ message: "Not authorized" });
+    
+    const awardedBadges = await storage.checkAndAwardAutomaticBadges(businessId);
+    res.json(awardedBadges);
+  });
+
+  // Verification Requests API
+  app.get('/api/businesses/:id/verification', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const businessId = Number(req.params.id);
+    const userId = (req.user as any).claims.sub;
+    
+    const business = await storage.getBusiness(businessId);
+    if (!business) return res.status(404).json({ message: "Business not found" });
+    if (business.ownerId !== userId) return res.status(403).json({ message: "Not authorized" });
+    
+    const requests = await storage.getVerificationRequests(businessId);
+    res.json(requests);
+  });
+
+  app.post('/api/businesses/:id/verification', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const businessId = Number(req.params.id);
+    const userId = (req.user as any).claims.sub;
+    
+    const business = await storage.getBusiness(businessId);
+    if (!business) return res.status(404).json({ message: "Business not found" });
+    if (business.ownerId !== userId) return res.status(403).json({ message: "Not authorized" });
+    
+    const { type, documentUrl, notes } = req.body;
+    const request = await storage.createVerificationRequest({
+      businessId,
+      type,
+      documentUrl,
+      notes,
+    });
+    res.status(201).json(request);
+  });
+
+  // Admin: Verification management
+  app.get('/api/admin/verification-requests', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (user.role !== 'admin') return res.status(403).json({ message: "Admin access required" });
+    
+    const { status } = req.query;
+    const requests = await storage.getVerificationRequests(undefined, status as string);
+    res.json(requests);
+  });
+
+  app.patch('/api/admin/verification-requests/:id', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (user.role !== 'admin') return res.status(403).json({ message: "Admin access required" });
+    
+    const requestId = Number(req.params.id);
+    const { status, adminNotes } = req.body;
+    
+    const updated = await storage.updateVerificationRequest(requestId, {
+      status,
+      adminNotes,
+      reviewedBy: user.claims?.sub || user.id,
+    });
+    
+    // If approved, update business verified status and award badge
+    if (status === 'approved') {
+      const requests = await storage.getVerificationRequests(updated.businessId);
+      const hasDocuments = requests.some(r => r.type === 'documents' && r.status === 'approved');
+      
+      if (hasDocuments) {
+        await storage.updateBusiness(updated.businessId, { verified: true });
+        await storage.awardBadge({ businessId: updated.businessId, badgeType: 'verified', metadata: null });
+      }
+    }
+    
+    res.json(updated);
+  });
+
+  // Embeddable widget data endpoint
+  app.get('/api/widget/:businessId', async (req, res) => {
+    // CORS headers for embedding
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
+    
+    const businessId = Number(req.params.businessId);
+    const business = await storage.getBusiness(businessId);
+    if (!business) return res.status(404).json({ message: "Business not found" });
+    
+    const badges = await storage.getBusinessBadges(businessId);
+    const trustScore = await storage.getBusinessTrustScore(businessId);
+    const reviewsList = await storage.getReviews(businessId, 'published');
+    
+    // Calculate stats
+    const avgRating = reviewsList.length > 0
+      ? reviewsList.reduce((sum, r) => sum + r.rating, 0) / reviewsList.length
+      : 0;
+    
+    res.json({
+      business: {
+        id: business.id,
+        name: business.name,
+        logoUrl: business.logoUrl,
+        verified: business.verified,
+      },
+      stats: {
+        averageRating: avgRating,
+        reviewCount: reviewsList.length,
+        trustScore: trustScore.score,
+      },
+      badges: badges.map(b => b.badgeType),
+      recentReviews: reviewsList.slice(0, 5).map(r => ({
+        rating: r.rating,
+        text: r.text.substring(0, 150) + (r.text.length > 150 ? '...' : ''),
+        createdAt: r.createdAt,
+      })),
+    });
+  });
+
   // Cities API
   app.get('/api/cities', async (req, res) => {
     const { search, federalDistrict } = req.query as { search?: string; federalDistrict?: string };

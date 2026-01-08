@@ -190,6 +190,77 @@ export type InsertCity = z.infer<typeof insertCitySchema>;
 export type UserPreferences = typeof userPreferences.$inferSelect;
 export type InsertUserPreferences = z.infer<typeof insertUserPreferencesSchema>;
 
+// Trust badges for businesses
+export const businessBadges = pgTable("business_badges", {
+  id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  badgeType: text("badge_type", { 
+    enum: ["verified", "trusted_seller", "fast_response", "top_rated", "category_leader", "premium_support", "verified_purchase"]
+  }).notNull(),
+  awardedAt: timestamp("awarded_at").defaultNow(),
+  expiresAt: timestamp("expires_at"), // Some badges may expire
+  metadata: text("metadata"), // JSON with additional info (e.g., category name for category_leader)
+});
+
+// Verification requests from businesses
+export const verificationRequests = pgTable("verification_requests", {
+  id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  type: text("type", { enum: ["documents", "address", "phone", "website"] }).notNull(),
+  status: text("status", { enum: ["pending", "approved", "rejected"] }).default("pending").notNull(),
+  documentUrl: text("document_url"), // Uploaded proof document
+  notes: text("notes"), // Business notes
+  adminNotes: text("admin_notes"), // Admin feedback
+  submittedAt: timestamp("submitted_at").defaultNow(),
+  reviewedAt: timestamp("reviewed_at"),
+  reviewedBy: varchar("reviewed_by"),
+});
+
+// Trust score history for tracking improvements
+export const trustScoreHistory = pgTable("trust_score_history", {
+  id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  score: integer("score").notNull(), // 0-100
+  components: text("components"), // JSON breakdown of score components
+  recordedAt: timestamp("recorded_at").defaultNow(),
+});
+
+// Business badges relations
+export const businessBadgesRelations = relations(businessBadges, ({ one }) => ({
+  business: one(businesses, { fields: [businessBadges.businessId], references: [businesses.id] }),
+}));
+
+export const verificationRequestsRelations = relations(verificationRequests, ({ one }) => ({
+  business: one(businesses, { fields: [verificationRequests.businessId], references: [businesses.id] }),
+}));
+
+export const trustScoreHistoryRelations = relations(trustScoreHistory, ({ one }) => ({
+  business: one(businesses, { fields: [trustScoreHistory.businessId], references: [businesses.id] }),
+}));
+
+// Badge types with their requirements
+export const BADGE_REQUIREMENTS = {
+  verified: { name: "Верифицирован", description: "Документы компании проверены", icon: "ShieldCheck" },
+  trusted_seller: { name: "Надёжный продавец", description: "50+ положительных отзывов", icon: "Award", minReviews: 50, minRating: 4.0 },
+  fast_response: { name: "Быстрый ответ", description: "Среднее время ответа менее 24ч", icon: "Zap", maxResponseTime: 24 },
+  top_rated: { name: "Высокий рейтинг", description: "Рейтинг 4.5+ звёзд", icon: "Star", minRating: 4.5 },
+  category_leader: { name: "Лидер категории", description: "Топ-3 в своей категории", icon: "Crown" },
+  premium_support: { name: "Премиум поддержка", description: "Платный тариф с расширенной поддержкой", icon: "Headphones" },
+  verified_purchase: { name: "Проверенные покупки", description: "Отзывы с подтверждением покупки", icon: "Receipt" },
+} as const;
+
+export const insertBusinessBadgeSchema = createInsertSchema(businessBadges).omit({ id: true, awardedAt: true });
+export const insertVerificationRequestSchema = createInsertSchema(verificationRequests).omit({ id: true, submittedAt: true, reviewedAt: true });
+export const insertTrustScoreHistorySchema = createInsertSchema(trustScoreHistory).omit({ id: true, recordedAt: true });
+
+export type BusinessBadge = typeof businessBadges.$inferSelect;
+export type InsertBusinessBadge = z.infer<typeof insertBusinessBadgeSchema>;
+export type VerificationRequest = typeof verificationRequests.$inferSelect;
+export type InsertVerificationRequest = z.infer<typeof insertVerificationRequestSchema>;
+export type TrustScoreHistory = typeof trustScoreHistory.$inferSelect;
+export type InsertTrustScoreHistory = z.infer<typeof insertTrustScoreHistorySchema>;
+export type BadgeType = keyof typeof BADGE_REQUIREMENTS;
+
 // Site visits tracking for analytics
 export const siteVisits = pgTable("site_visits", {
   id: serial("id").primaryKey(),

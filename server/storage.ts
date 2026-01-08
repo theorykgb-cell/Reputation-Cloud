@@ -1,12 +1,15 @@
 import { db } from "./db";
 import {
   users, businesses, reviews, responses, authors, authorEarnings, withdrawalRequests,
-  cities, userPreferences, siteVisits,
+  cities, userPreferences, siteVisits, businessBadges, verificationRequests, trustScoreHistory,
   type User, type UpsertUser, type Business, type InsertBusiness,
   type Review, type InsertReview, type Response, type InsertResponse,
   type Author, type InsertAuthor, type AuthorEarning, type InsertAuthorEarning,
   type WithdrawalRequest, type InsertWithdrawalRequest,
-  type City, type UserPreferences, type SiteVisit, type InsertSiteVisit
+  type City, type UserPreferences, type SiteVisit, type InsertSiteVisit,
+  type BusinessBadge, type InsertBusinessBadge,
+  type VerificationRequest, type InsertVerificationRequest,
+  type TrustScoreHistory, type InsertTrustScoreHistory
 } from "@shared/schema";
 import { eq, desc, and, or, ilike, sql, gte, isNotNull, asc } from "drizzle-orm";
 
@@ -100,6 +103,22 @@ export interface IStorage {
   
   // Enhanced Admin Stats
   getDetailedAdminStats(period: 'week' | 'month' | 'year'): Promise<any>;
+
+  // Business Badges
+  getBusinessBadges(businessId: number): Promise<BusinessBadge[]>;
+  awardBadge(badge: InsertBusinessBadge): Promise<BusinessBadge>;
+  revokeBadge(id: number): Promise<void>;
+  checkAndAwardAutomaticBadges(businessId: number): Promise<BusinessBadge[]>;
+
+  // Verification Requests
+  getVerificationRequests(businessId?: number, status?: string): Promise<VerificationRequest[]>;
+  createVerificationRequest(request: InsertVerificationRequest): Promise<VerificationRequest>;
+  updateVerificationRequest(id: number, data: Partial<VerificationRequest>): Promise<VerificationRequest>;
+
+  // Trust Score
+  getBusinessTrustScore(businessId: number): Promise<{ score: number; components: any }>;
+  recordTrustScore(entry: InsertTrustScoreHistory): Promise<TrustScoreHistory>;
+  getTrustScoreHistory(businessId: number): Promise<TrustScoreHistory[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -837,6 +856,175 @@ export class DatabaseStorage implements IStorage {
         visits: fillPeriods(visitsGrouped),
       },
     };
+  }
+
+  // Business Badges
+  async getBusinessBadges(businessId: number): Promise<BusinessBadge[]> {
+    return await db.select().from(businessBadges)
+      .where(eq(businessBadges.businessId, businessId))
+      .orderBy(desc(businessBadges.awardedAt));
+  }
+
+  async awardBadge(badge: InsertBusinessBadge): Promise<BusinessBadge> {
+    // Check if badge already exists
+    const existing = await db.select().from(businessBadges)
+      .where(and(
+        eq(businessBadges.businessId, badge.businessId),
+        eq(businessBadges.badgeType, badge.badgeType)
+      ));
+    
+    if (existing.length > 0) {
+      return existing[0];
+    }
+    
+    const [newBadge] = await db.insert(businessBadges).values(badge).returning();
+    return newBadge;
+  }
+
+  async revokeBadge(id: number): Promise<void> {
+    await db.delete(businessBadges).where(eq(businessBadges.id, id));
+  }
+
+  async checkAndAwardAutomaticBadges(businessId: number): Promise<BusinessBadge[]> {
+    const business = await this.getBusiness(businessId);
+    if (!business) return [];
+
+    const allReviews = await db.select().from(reviews)
+      .where(and(
+        eq(reviews.businessId, businessId),
+        eq(reviews.status, 'published')
+      ));
+
+    const totalReviews = allReviews.length;
+    const avgRating = totalReviews > 0 
+      ? allReviews.reduce((sum, r) => sum + r.rating, 0) / totalReviews 
+      : 0;
+
+    const awardedBadges: BusinessBadge[] = [];
+
+    // Trusted Seller badge: 50+ reviews with 4.0+ rating
+    if (totalReviews >= 50 && avgRating >= 4.0) {
+      const badge = await this.awardBadge({ 
+        businessId, 
+        badgeType: 'trusted_seller',
+        metadata: JSON.stringify({ reviewCount: totalReviews, avgRating })
+      });
+      awardedBadges.push(badge);
+    }
+
+    // Top Rated badge: 4.5+ rating
+    if (avgRating >= 4.5 && totalReviews >= 5) {
+      const badge = await this.awardBadge({ 
+        businessId, 
+        badgeType: 'top_rated',
+        metadata: JSON.stringify({ avgRating })
+      });
+      awardedBadges.push(badge);
+    }
+
+    // Premium Support badge: business or pro plan
+    if (business.subscriptionPlan === 'business' || business.subscriptionPlan === 'pro') {
+      const badge = await this.awardBadge({ 
+        businessId, 
+        badgeType: 'premium_support',
+        metadata: JSON.stringify({ plan: business.subscriptionPlan })
+      });
+      awardedBadges.push(badge);
+    }
+
+    // Verified badge: if business is verified
+    if (business.verified) {
+      const badge = await this.awardBadge({ 
+        businessId, 
+        badgeType: 'verified',
+        metadata: null
+      });
+      awardedBadges.push(badge);
+    }
+
+    return awardedBadges;
+  }
+
+  // Verification Requests
+  async getVerificationRequests(businessId?: number, status?: string): Promise<VerificationRequest[]> {
+    let query = db.select().from(verificationRequests);
+    
+    const conditions = [];
+    if (businessId) conditions.push(eq(verificationRequests.businessId, businessId));
+    if (status) conditions.push(eq(verificationRequests.status, status as any));
+    
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions)) as any;
+    }
+    
+    return await query.orderBy(desc(verificationRequests.submittedAt));
+  }
+
+  async createVerificationRequest(request: InsertVerificationRequest): Promise<VerificationRequest> {
+    const [newRequest] = await db.insert(verificationRequests).values(request).returning();
+    return newRequest;
+  }
+
+  async updateVerificationRequest(id: number, data: Partial<VerificationRequest>): Promise<VerificationRequest> {
+    const [updated] = await db.update(verificationRequests)
+      .set({ ...data, reviewedAt: new Date() })
+      .where(eq(verificationRequests.id, id))
+      .returning();
+    return updated;
+  }
+
+  // Trust Score
+  async getBusinessTrustScore(businessId: number): Promise<{ score: number; components: any }> {
+    const business = await this.getBusiness(businessId);
+    if (!business) return { score: 0, components: {} };
+
+    const badges = await this.getBusinessBadges(businessId);
+    const allReviews = await db.select().from(reviews)
+      .where(and(
+        eq(reviews.businessId, businessId),
+        eq(reviews.status, 'published')
+      ));
+
+    const totalReviews = allReviews.length;
+    const avgRating = totalReviews > 0 
+      ? allReviews.reduce((sum, r) => sum + r.rating, 0) / totalReviews 
+      : 0;
+
+    // Calculate trust score components (0-100)
+    const components = {
+      verified: business.verified ? 20 : 0,
+      rating: Math.min(20, (avgRating / 5) * 20),
+      reviewCount: Math.min(20, (totalReviews / 100) * 20),
+      badges: Math.min(15, badges.length * 3),
+      profileComplete: (
+        (business.description ? 5 : 0) +
+        (business.logoUrl ? 5 : 0) +
+        (business.coverImageUrl ? 5 : 0) +
+        (business.phone ? 5 : 0) +
+        (business.website ? 5 : 0)
+      ),
+    };
+
+    const score = Math.min(100, Math.round(
+      components.verified + 
+      components.rating + 
+      components.reviewCount + 
+      components.badges + 
+      components.profileComplete
+    ));
+
+    return { score, components };
+  }
+
+  async recordTrustScore(entry: InsertTrustScoreHistory): Promise<TrustScoreHistory> {
+    const [record] = await db.insert(trustScoreHistory).values(entry).returning();
+    return record;
+  }
+
+  async getTrustScoreHistory(businessId: number): Promise<TrustScoreHistory[]> {
+    return await db.select().from(trustScoreHistory)
+      .where(eq(trustScoreHistory.businessId, businessId))
+      .orderBy(desc(trustScoreHistory.recordedAt));
   }
 }
 
