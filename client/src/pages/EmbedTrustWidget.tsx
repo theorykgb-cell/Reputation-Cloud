@@ -5,11 +5,17 @@ import { Star, ShieldCheck, BadgeCheck, Clock, Award, Crown, HeartHandshake, Sho
 type BadgeType = 'verified' | 'trusted_seller' | 'fast_response' | 'top_rated' | 'category_leader' | 'premium_support' | 'verified_purchase';
 
 interface WidgetData {
-  businessName: string;
-  rating: number;
-  reviewCount: number;
-  trustScore: number;
-  isVerified: boolean;
+  business: {
+    id: number;
+    name: string;
+    logoUrl: string | null;
+    verified: boolean;
+  };
+  stats: {
+    averageRating: number;
+    reviewCount: number;
+    trustScore: number;
+  };
   badges: BadgeType[];
 }
 
@@ -117,10 +123,11 @@ export default function EmbedTrustWidget() {
     );
   }
 
-  const rating = widget.rating ?? 0;
-  const reviewCount = widget.reviewCount ?? 0;
-  const trustScore = widget.trustScore ?? 0;
+  const rating = widget.stats?.averageRating ?? 0;
+  const reviewCount = widget.stats?.reviewCount ?? 0;
+  const trustScore = widget.stats?.trustScore ?? 0;
   const badges = widget.badges ?? [];
+  const businessName = widget.business?.name ?? 'Компания';
 
   const stars = [];
   for (let i = 1; i <= 5; i++) {
@@ -172,7 +179,7 @@ export default function EmbedTrustWidget() {
             }}
             data-testid="text-business-name"
           >
-            {widget.businessName}
+            {businessName}
           </div>
           <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '2px' }} data-testid="text-review-count">
             {reviewCount} {pluralizeReviews(reviewCount)}
