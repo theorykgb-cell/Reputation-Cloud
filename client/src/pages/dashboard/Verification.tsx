@@ -107,7 +107,7 @@ export default function Verification() {
   };
 
   const handleSubmit = () => {
-    if (!documentUrl && verificationType === 'documents') {
+    if (!documentUrl && (verificationType === 'documents' || verificationType === 'address')) {
       toast({ title: "Ошибка", description: "Загрузите документ для верификации", variant: "destructive" });
       return;
     }

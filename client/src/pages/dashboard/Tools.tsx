@@ -3,10 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Download, QrCode, Layout, Building2 } from "lucide-react";
+import { Copy, Download, QrCode, Layout, Building2, ShieldCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useCurrentBusiness } from "@/hooks/use-current-business";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { type BadgeType } from "@/components/TrustBadge";
 
 export default function Tools() {
   const { toast } = useToast();
@@ -37,6 +39,8 @@ export default function Tools() {
 
   const reviewUrl = `${window.location.origin}/businesses/${business.id}`;
   const widgetCode = `<script src="${window.location.origin}/widget.js" data-id="${business.id}"></script>`;
+  const trustWidgetUrl = `${window.location.origin}/embed/trust/${business.id}`;
+  const trustEmbedCode = `<iframe src="${trustWidgetUrl}" width="320" height="280" frameborder="0" style="border-radius: 12px; max-width: 100%;"></iframe>`;
 
   return (
     <>
@@ -51,7 +55,10 @@ export default function Tools() {
             <QrCode size={16} /> QR-код
           </TabsTrigger>
           <TabsTrigger value="widget" className="gap-2">
-            <Layout size={16} /> Виджет для сайта
+            <Layout size={16} /> Виджет отзывов
+          </TabsTrigger>
+          <TabsTrigger value="trust" className="gap-2">
+            <ShieldCheck size={16} /> Виджет доверия
           </TabsTrigger>
         </TabsList>
 
@@ -116,6 +123,46 @@ export default function Tools() {
                       </div>
                       <Button size="sm" variant="outline">Оставить отзыв</Button>
                    </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="trust">
+          <Card>
+            <CardHeader>
+              <CardTitle>Виджет доверия</CardTitle>
+              <CardDescription>
+                Добавьте виджет доверия на ваш сайт, чтобы показать клиентам ваш рейтинг и значки верификации.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="p-4 bg-muted rounded-lg font-mono text-sm break-all">
+                {trustEmbedCode}
+              </div>
+              <div className="flex gap-3 flex-wrap">
+                <Button onClick={() => copyToClipboard(trustEmbedCode, "Код виджета")} className="gap-2" data-testid="button-copy-trust-embed">
+                  <Copy size={16} /> Копировать код
+                </Button>
+                <a href={trustWidgetUrl} target="_blank" rel="noopener noreferrer">
+                  <Button variant="outline" className="gap-2" data-testid="button-open-trust-widget">
+                    <ShieldCheck size={16} /> Открыть виджет
+                  </Button>
+                </a>
+              </div>
+              
+              <div className="pt-6">
+                <h4 className="font-semibold mb-4">Предпросмотр</h4>
+                <div className="border rounded-lg p-8 bg-secondary/10 flex items-center justify-center">
+                  <iframe 
+                    src={trustWidgetUrl}
+                    width="320"
+                    height="280"
+                    style={{ border: 'none', borderRadius: '12px' }}
+                    title="Trust Widget Preview"
+                    data-testid="iframe-trust-widget-preview"
+                  />
                 </div>
               </div>
             </CardContent>

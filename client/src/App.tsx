@@ -11,6 +11,7 @@ import Home from "@/pages/Home";
 import Businesses from "@/pages/Businesses";
 import BusinessProfile from "@/pages/BusinessProfile";
 import Map from "@/pages/Map";
+import EmbedTrustWidget from "@/pages/EmbedTrustWidget";
 
 // Dashboard Pages
 import { DashboardLayout } from "@/pages/dashboard/DashboardLayout";
@@ -58,6 +59,7 @@ function Router() {
       <Route path="/map" component={Map} />
       <Route path="/businesses" component={Businesses} />
       <Route path="/businesses/:id" component={BusinessProfile} />
+      <Route path="/embed/trust/:id" component={EmbedTrustWidget} />
       <Route path="/for-business" component={ForBusiness} />
       <Route path="/for-authors" component={ForAuthors} />
       <Route path="/author" component={AuthorCabinet} />
