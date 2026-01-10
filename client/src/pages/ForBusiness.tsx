@@ -111,8 +111,13 @@ function LossCalculator() {
   
   const monthlyLoss = Math.round(baseLoss);
   const yearlyLoss = monthlyLoss * 12;
-  const potentialGain = Math.round(monthlyRevenue * 0.15);
-  const potentialRating = Math.min(5, currentRating + 0.8);
+  
+  const ratingGap = 5 - currentRating;
+  const achievableImprovement = Math.min(ratingGap, 1.2);
+  const potentialRating = Math.min(5, currentRating + achievableImprovement);
+  const reviewBonus = reviewCount < 50 ? 0.05 : (reviewCount < 150 ? 0.08 : 0.12);
+  const potentialGain = Math.round(monthlyRevenue * (achievableImprovement * 0.09 + reviewBonus));
+  
   const lostCustomers = Math.round((monthlyRevenue / 5000) * ratingImpact * 10);
   const conversionLoss = Math.round(ratingImpact * 100);
 
