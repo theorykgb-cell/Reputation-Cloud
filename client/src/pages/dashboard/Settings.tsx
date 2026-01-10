@@ -12,8 +12,8 @@ import { useCreateBusiness } from "@/hooks/use-business";
 import { useToast } from "@/hooks/use-toast";
 import { useUpload } from "@/hooks/use-upload";
 import { useState, useRef, useEffect } from "react";
-import { Building2, Globe, MapPin, Save, Shield, Plus, Upload, Image, X, Phone, Clock, Navigation, Crown } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Building2, Globe, MapPin, Save, Shield, Plus, Upload, Image, X, Phone, Clock, Navigation, Crown, Star, ExternalLink, Trash2 } from "lucide-react";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { api } from "@shared/routes";
 import { YandexMap } from "@/components/YandexMap";
 import { SubscriptionPlans, CurrentPlanBadge } from "@/components/SubscriptionPlans";
@@ -38,6 +38,79 @@ export default function Settings() {
   const logoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const [showPlanDialog, setShowPlanDialog] = useState(false);
+  const [showExternalRatingForm, setShowExternalRatingForm] = useState(false);
+  const [selectedPlatform, setSelectedPlatform] = useState<number | null>(null);
+  const [externalRating, setExternalRating] = useState('');
+  const [externalReviewCount, setExternalReviewCount] = useState('');
+  const [externalUrl, setExternalUrl] = useState('');
+
+  const { data: platforms } = useQuery<{ id: number; name: string; slug: string }[]>({
+    queryKey: ['/api/external-platforms'],
+    queryFn: async () => {
+      const res = await fetch('/api/external-platforms');
+      return res.json();
+    },
+  });
+
+  const { data: externalRatings, refetch: refetchExternalRatings } = useQuery<{ id: number; rating: number | null; reviewCount: number | null; externalUrl: string | null; platformId: number; platform: { id: number; name: string; slug: string } }[]>({
+    queryKey: ['/api/businesses', business?.id, 'external-ratings'],
+    queryFn: async () => {
+      if (!business?.id) return [];
+      const res = await fetch(`/api/businesses/${business.id}/external-ratings`);
+      return res.json();
+    },
+    enabled: !!business?.id,
+  });
+
+  const saveExternalRatingMutation = useMutation({
+    mutationFn: async (data: { platformId: number; rating: number | null; reviewCount: number | null; externalUrl: string | null }) => {
+      const res = await fetch(`/api/businesses/${business?.id}/external-ratings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error('Failed to save rating');
+      return res.json();
+    },
+    onSuccess: () => {
+      refetchExternalRatings();
+      setShowExternalRatingForm(false);
+      setSelectedPlatform(null);
+      setExternalRating('');
+      setExternalReviewCount('');
+      setExternalUrl('');
+      toast({ title: "Сохранено", description: "Рейтинг с внешней площадки добавлен" });
+    },
+    onError: () => {
+      toast({ title: "Ошибка", description: "Не удалось сохранить рейтинг", variant: "destructive" });
+    },
+  });
+
+  const deleteExternalRatingMutation = useMutation({
+    mutationFn: async (ratingId: number) => {
+      const res = await fetch(`/api/businesses/${business?.id}/external-ratings/${ratingId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error('Failed to delete rating');
+      return res.json();
+    },
+    onSuccess: () => {
+      refetchExternalRatings();
+      toast({ title: "Удалено", description: "Рейтинг удалён" });
+    },
+  });
+
+  const handleSaveExternalRating = () => {
+    if (!selectedPlatform) return;
+    saveExternalRatingMutation.mutate({
+      platformId: selectedPlatform,
+      rating: externalRating ? parseFloat(externalRating) : null,
+      reviewCount: externalReviewCount ? parseInt(externalReviewCount) : null,
+      externalUrl: externalUrl || null,
+    });
+  };
 
   const updateBusinessMutation = useMutation({
     mutationFn: async (data: Record<string, any>) => {
@@ -581,6 +654,152 @@ export default function Settings() {
                 </div>
                 <Switch defaultChecked />
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Star className="h-5 w-5" />
+                Рейтинг на других площадках
+              </CardTitle>
+              <CardDescription>Добавьте ваш рейтинг с Яндекс Карт, Отзовика и других платформ</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {externalRatings && externalRatings.length > 0 && (
+                <div className="space-y-3">
+                  {externalRatings.map((ext) => (
+                    <div key={ext.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg" data-testid={`external-rating-${ext.platform.slug}`}>
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center font-bold text-primary">
+                          {ext.platform.slug === 'yandex' ? 'Я' : 
+                           ext.platform.slug === 'otzovik' ? 'О' : 
+                           ext.platform.slug === '2gis' ? '2' : 
+                           ext.platform.slug === 'google' ? 'G' : 
+                           ext.platform.slug.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="font-medium">{ext.platform.name}</p>
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            {ext.rating !== null && (
+                              <span className="flex items-center gap-1">
+                                <Star className="w-3 h-3 fill-yellow-500 text-yellow-500" />
+                                {ext.rating.toFixed(1)}
+                              </span>
+                            )}
+                            {ext.reviewCount !== null && (
+                              <span>({ext.reviewCount} отзывов)</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {ext.externalUrl && (
+                          <a href={ext.externalUrl} target="_blank" rel="noopener" className="text-primary hover:text-primary/80">
+                            <ExternalLink className="w-4 h-4" />
+                          </a>
+                        )}
+                        <Button 
+                          size="icon" 
+                          variant="ghost" 
+                          onClick={() => deleteExternalRatingMutation.mutate(ext.id)}
+                          disabled={deleteExternalRatingMutation.isPending}
+                          data-testid={`button-delete-external-${ext.platform.slug}`}
+                        >
+                          <Trash2 className="w-4 h-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {showExternalRatingForm ? (
+                <div className="space-y-4 p-4 border rounded-lg">
+                  <div className="space-y-2">
+                    <Label>Площадка</Label>
+                    <Select value={selectedPlatform?.toString() || ''} onValueChange={(v) => setSelectedPlatform(parseInt(v))}>
+                      <SelectTrigger data-testid="select-external-platform">
+                        <SelectValue placeholder="Выберите площадку" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {platforms?.filter(p => !externalRatings?.some(r => r.platformId === p.id)).map((platform) => (
+                          <SelectItem key={platform.id} value={platform.id.toString()}>{platform.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label>Рейтинг (0-5)</Label>
+                      <Input 
+                        type="number" 
+                        min="0" 
+                        max="5" 
+                        step="0.1"
+                        value={externalRating}
+                        onChange={(e) => setExternalRating(e.target.value)}
+                        placeholder="4.8"
+                        data-testid="input-external-rating"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Количество отзывов</Label>
+                      <Input 
+                        type="number" 
+                        min="0"
+                        value={externalReviewCount}
+                        onChange={(e) => setExternalReviewCount(e.target.value)}
+                        placeholder="156"
+                        data-testid="input-external-review-count"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Ссылка на профиль (опционально)</Label>
+                    <Input 
+                      type="url"
+                      value={externalUrl}
+                      onChange={(e) => setExternalUrl(e.target.value)}
+                      placeholder="https://yandex.ru/maps/org/..."
+                      data-testid="input-external-url"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button 
+                      onClick={handleSaveExternalRating} 
+                      disabled={!selectedPlatform || saveExternalRatingMutation.isPending}
+                      data-testid="button-save-external-rating"
+                    >
+                      <Save className="w-4 h-4 mr-2" />
+                      {saveExternalRatingMutation.isPending ? 'Сохранение...' : 'Сохранить'}
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      onClick={() => {
+                        setShowExternalRatingForm(false);
+                        setSelectedPlatform(null);
+                        setExternalRating('');
+                        setExternalReviewCount('');
+                        setExternalUrl('');
+                      }}
+                      data-testid="button-cancel-external-rating"
+                    >
+                      Отмена
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowExternalRatingForm(true)}
+                  disabled={platforms?.length === externalRatings?.length}
+                  data-testid="button-add-external-rating"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Добавить площадку
+                </Button>
+              )}
             </CardContent>
           </Card>
         </div>

@@ -11,13 +11,36 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { useState } from "react";
-import { MapPin, Globe, ShieldCheck, Loader2, Phone, Clock, Building2 } from "lucide-react";
+import { MapPin, Globe, ShieldCheck, Loader2, Phone, Clock, Building2, Star, ExternalLink } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { type InsertReview } from "@shared/schema";
 import { YandexMap } from "@/components/YandexMap";
 import { TrustBadgeList, TrustScore, type BadgeType } from "@/components/TrustBadge";
 import { useQuery } from "@tanstack/react-query";
+
+function PlatformIcon({ slug }: { slug: string }) {
+  const platformColors: Record<string, string> = {
+    yandex: 'text-red-500',
+    otzovik: 'text-green-600',
+    '2gis': 'text-green-500',
+    google: 'text-blue-500',
+    flamp: 'text-orange-500',
+    zoon: 'text-purple-600',
+  };
+  
+  return (
+    <div className={`w-5 h-5 rounded flex items-center justify-center text-xs font-bold ${platformColors[slug] || 'text-muted-foreground'}`}>
+      {slug === 'yandex' ? 'Я' : 
+       slug === 'otzovik' ? 'О' : 
+       slug === '2gis' ? '2' : 
+       slug === 'google' ? 'G' : 
+       slug === 'flamp' ? 'F' : 
+       slug === 'zoon' ? 'Z' : 
+       slug.charAt(0).toUpperCase()}
+    </div>
+  );
+}
 
 export default function BusinessProfile() {
   const { id } = useParams<{ id: string }>();
@@ -40,6 +63,14 @@ export default function BusinessProfile() {
     queryKey: ['/api/businesses', businessId, 'trust-score'],
     queryFn: async () => {
       const res = await fetch(`/api/businesses/${businessId}/trust-score`);
+      return res.json();
+    },
+  });
+
+  const { data: externalRatings } = useQuery<{ id: number; rating: number | null; reviewCount: number | null; externalUrl: string | null; platform: { name: string; slug: string } }[]>({
+    queryKey: ['/api/businesses', businessId, 'external-ratings'],
+    queryFn: async () => {
+      const res = await fetch(`/api/businesses/${businessId}/external-ratings`);
       return res.json();
     },
   });
@@ -175,6 +206,38 @@ export default function BusinessProfile() {
                   <p>Участник с 2023 года</p>
                 </div>
               </div>
+
+              {externalRatings && externalRatings.length > 0 && (
+                <div className="border-t border-border/50 pt-4">
+                  <h3 className="font-bold mb-4">Рейтинг на других площадках</h3>
+                  <div className="space-y-3">
+                    {externalRatings.map((ext) => (
+                      <div key={ext.id} className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <PlatformIcon slug={ext.platform.slug} />
+                          <span className="text-sm truncate">{ext.platform.name}</span>
+                        </div>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          {ext.rating !== null && (
+                            <div className="flex items-center gap-1">
+                              <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+                              <span className="font-medium text-sm">{ext.rating.toFixed(1)}</span>
+                            </div>
+                          )}
+                          {ext.reviewCount !== null && (
+                            <span className="text-xs text-muted-foreground">({ext.reviewCount})</span>
+                          )}
+                          {ext.externalUrl && (
+                            <a href={ext.externalUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:text-primary/80" data-testid={`link-external-${ext.platform.slug}`}>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {business.latitude && business.longitude && (
                 <div>

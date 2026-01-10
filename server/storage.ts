@@ -2,7 +2,7 @@ import { db } from "./db";
 import {
   users, businesses, reviews, responses, authors, authorEarnings, withdrawalRequests,
   cities, userPreferences, siteVisits, businessBadges, verificationRequests, trustScoreHistory,
-  reviewAppeals, fraudReports,
+  reviewAppeals, fraudReports, externalPlatforms, businessExternalRatings,
   type User, type UpsertUser, type Business, type InsertBusiness,
   type Review, type InsertReview, type Response, type InsertResponse,
   type Author, type InsertAuthor, type AuthorEarning, type InsertAuthorEarning,
@@ -12,7 +12,9 @@ import {
   type VerificationRequest, type InsertVerificationRequest,
   type TrustScoreHistory, type InsertTrustScoreHistory,
   type ReviewAppeal, type InsertReviewAppeal,
-  type FraudReport, type InsertFraudReport
+  type FraudReport, type InsertFraudReport,
+  type ExternalPlatform, type InsertExternalPlatform,
+  type BusinessExternalRating, type InsertBusinessExternalRating
 } from "@shared/schema";
 import { eq, desc, and, or, ilike, sql, gte, isNotNull, asc } from "drizzle-orm";
 
@@ -132,6 +134,18 @@ export interface IStorage {
   createFraudReport(report: InsertFraudReport): Promise<FraudReport>;
   getFraudReports(status?: string): Promise<FraudReport[]>;
   updateFraudReport(id: number, data: Partial<FraudReport>): Promise<FraudReport>;
+
+  // External Platforms
+  getExternalPlatforms(): Promise<ExternalPlatform[]>;
+  getExternalPlatform(id: number): Promise<ExternalPlatform | undefined>;
+  createExternalPlatform(platform: InsertExternalPlatform): Promise<ExternalPlatform>;
+  updateExternalPlatform(id: number, data: Partial<ExternalPlatform>): Promise<ExternalPlatform>;
+  seedDefaultPlatforms(): Promise<ExternalPlatform[]>;
+
+  // Business External Ratings
+  getBusinessExternalRatings(businessId: number): Promise<(BusinessExternalRating & { platform: ExternalPlatform })[]>;
+  upsertBusinessExternalRating(rating: InsertBusinessExternalRating): Promise<BusinessExternalRating>;
+  deleteBusinessExternalRating(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1113,6 +1127,91 @@ export class DatabaseStorage implements IStorage {
       .where(eq(fraudReports.id, id))
       .returning();
     return updated;
+  }
+
+  // External Platforms
+  async getExternalPlatforms(): Promise<ExternalPlatform[]> {
+    return await db.select().from(externalPlatforms)
+      .where(eq(externalPlatforms.isActive, true))
+      .orderBy(asc(externalPlatforms.displayOrder));
+  }
+
+  async getExternalPlatform(id: number): Promise<ExternalPlatform | undefined> {
+    const [platform] = await db.select().from(externalPlatforms).where(eq(externalPlatforms.id, id));
+    return platform;
+  }
+
+  async createExternalPlatform(platform: InsertExternalPlatform): Promise<ExternalPlatform> {
+    const [created] = await db.insert(externalPlatforms).values(platform).returning();
+    return created;
+  }
+
+  async updateExternalPlatform(id: number, data: Partial<ExternalPlatform>): Promise<ExternalPlatform> {
+    const [updated] = await db.update(externalPlatforms)
+      .set(data)
+      .where(eq(externalPlatforms.id, id))
+      .returning();
+    return updated;
+  }
+
+  async seedDefaultPlatforms(): Promise<ExternalPlatform[]> {
+    const defaultPlatforms = [
+      { name: "Яндекс Карты", slug: "yandex", displayOrder: 1, isActive: true },
+      { name: "Отзовик", slug: "otzovik", displayOrder: 2, isActive: true },
+      { name: "2ГИС", slug: "2gis", displayOrder: 3, isActive: true },
+      { name: "Google Maps", slug: "google", displayOrder: 4, isActive: true },
+      { name: "Flamp", slug: "flamp", displayOrder: 5, isActive: true },
+      { name: "Zoon", slug: "zoon", displayOrder: 6, isActive: true },
+    ];
+
+    const results: ExternalPlatform[] = [];
+    for (const platform of defaultPlatforms) {
+      const existing = await db.select().from(externalPlatforms).where(eq(externalPlatforms.slug, platform.slug));
+      if (existing.length === 0) {
+        const [created] = await db.insert(externalPlatforms).values(platform).returning();
+        results.push(created);
+      } else {
+        results.push(existing[0]);
+      }
+    }
+    return results;
+  }
+
+  // Business External Ratings
+  async getBusinessExternalRatings(businessId: number): Promise<(BusinessExternalRating & { platform: ExternalPlatform })[]> {
+    const ratings = await db.select().from(businessExternalRatings)
+      .where(eq(businessExternalRatings.businessId, businessId));
+    
+    const withPlatforms = await Promise.all(ratings.map(async (rating) => {
+      const [platform] = await db.select().from(externalPlatforms)
+        .where(eq(externalPlatforms.id, rating.platformId));
+      return { ...rating, platform };
+    }));
+    
+    return withPlatforms.sort((a, b) => a.platform.displayOrder - b.platform.displayOrder);
+  }
+
+  async upsertBusinessExternalRating(rating: InsertBusinessExternalRating): Promise<BusinessExternalRating> {
+    const existing = await db.select().from(businessExternalRatings)
+      .where(and(
+        eq(businessExternalRatings.businessId, rating.businessId),
+        eq(businessExternalRatings.platformId, rating.platformId)
+      ));
+    
+    if (existing.length > 0) {
+      const [updated] = await db.update(businessExternalRatings)
+        .set({ ...rating, lastUpdatedAt: new Date() })
+        .where(eq(businessExternalRatings.id, existing[0].id))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(businessExternalRatings).values(rating).returning();
+    return created;
+  }
+
+  async deleteBusinessExternalRating(id: number): Promise<void> {
+    await db.delete(businessExternalRatings).where(eq(businessExternalRatings.id, id));
   }
 }
 

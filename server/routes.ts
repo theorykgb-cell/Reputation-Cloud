@@ -856,5 +856,90 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(updated);
   });
 
+  // ===== External Platforms & Ratings =====
+  
+  // Get all available external platforms
+  app.get('/api/external-platforms', async (req, res) => {
+    const platforms = await storage.getExternalPlatforms();
+    res.json(platforms);
+  });
+
+  // Seed default platforms (admin only)
+  app.post('/api/admin/external-platforms/seed', isAdmin, async (req, res) => {
+    const platforms = await storage.seedDefaultPlatforms();
+    res.json(platforms);
+  });
+
+  // Get external ratings for a business (public)
+  app.get('/api/businesses/:id/external-ratings', async (req, res) => {
+    const businessId = Number(req.params.id);
+    const ratings = await storage.getBusinessExternalRatings(businessId);
+    res.json(ratings);
+  });
+
+  // Add/update external rating for a business (owner or admin)
+  app.post('/api/businesses/:id/external-ratings', async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+      
+      const businessId = Number(req.params.id);
+      const userId = (req.user as any).claims.sub;
+      
+      // Verify ownership or admin
+      const business = await storage.getBusiness(businessId);
+      if (!business) {
+        return res.status(404).json({ message: 'Компания не найдена' });
+      }
+      
+      const user = await storage.getUser(userId);
+      if (business.ownerId !== userId && user?.role !== 'admin') {
+        return res.status(403).json({ message: 'Нет доступа' });
+      }
+      
+      const { platformId, rating, reviewCount, externalUrl } = req.body;
+      
+      const savedRating = await storage.upsertBusinessExternalRating({
+        businessId,
+        platformId,
+        rating: rating || null,
+        reviewCount: reviewCount || null,
+        externalUrl: externalUrl || null,
+        updatedBy: userId,
+      });
+      
+      res.json(savedRating);
+    } catch (err: any) {
+      console.error('External rating save error:', err);
+      res.status(500).json({ message: 'Ошибка при сохранении рейтинга' });
+    }
+  });
+
+  // Delete external rating (owner or admin)
+  app.delete('/api/businesses/:id/external-ratings/:ratingId', async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+      
+      const businessId = Number(req.params.id);
+      const ratingId = Number(req.params.ratingId);
+      const userId = (req.user as any).claims.sub;
+      
+      const business = await storage.getBusiness(businessId);
+      if (!business) {
+        return res.status(404).json({ message: 'Компания не найдена' });
+      }
+      
+      const user = await storage.getUser(userId);
+      if (business.ownerId !== userId && user?.role !== 'admin') {
+        return res.status(403).json({ message: 'Нет доступа' });
+      }
+      
+      await storage.deleteBusinessExternalRating(ratingId);
+      res.json({ success: true });
+    } catch (err: any) {
+      console.error('External rating delete error:', err);
+      res.status(500).json({ message: 'Ошибка при удалении рейтинга' });
+    }
+  });
+
   return httpServer;
 }

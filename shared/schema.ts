@@ -335,3 +335,51 @@ export const insertFraudReportSchema = createInsertSchema(fraudReports)
 export type FraudReport = typeof fraudReports.$inferSelect;
 export type InsertFraudReport = z.infer<typeof insertFraudReportSchema>;
 export type ViolationType = keyof typeof VIOLATION_TYPES;
+
+// External Review Platforms (Яндекс Отзывы, Отзовик, etc.)
+export const externalPlatforms = pgTable("external_platforms", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(), // "Яндекс Отзывы", "Отзовик", "2ГИС"
+  slug: text("slug").notNull().unique(), // "yandex", "otzovik", "2gis"
+  logoUrl: text("logo_url"),
+  baseUrl: text("base_url"), // "https://yandex.ru/maps/org/"
+  isActive: boolean("is_active").default(true).notNull(),
+  displayOrder: integer("display_order").default(0).notNull(),
+});
+
+export const insertExternalPlatformSchema = createInsertSchema(externalPlatforms).omit({ id: true });
+export type ExternalPlatform = typeof externalPlatforms.$inferSelect;
+export type InsertExternalPlatform = z.infer<typeof insertExternalPlatformSchema>;
+
+// Business External Ratings - ratings from other platforms
+export const businessExternalRatings = pgTable("business_external_ratings", {
+  id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  platformId: integer("platform_id").references(() => externalPlatforms.id).notNull(),
+  externalUrl: text("external_url"), // Link to business on that platform
+  rating: doublePrecision("rating"), // Rating (e.g., 4.7)
+  reviewCount: integer("review_count"), // Number of reviews on that platform
+  lastUpdatedAt: timestamp("last_updated_at").defaultNow(),
+  updatedBy: varchar("updated_by"), // Who updated (userId or "system" for auto-sync)
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertBusinessExternalRatingSchema = createInsertSchema(businessExternalRatings)
+  .omit({ id: true, createdAt: true, lastUpdatedAt: true })
+  .extend({
+    rating: z.number().min(0).max(5).optional(),
+    reviewCount: z.number().int().min(0).optional(),
+    externalUrl: z.string().url("Введите корректную ссылку").optional().or(z.literal("")),
+  });
+export type BusinessExternalRating = typeof businessExternalRatings.$inferSelect;
+export type InsertBusinessExternalRating = z.infer<typeof insertBusinessExternalRatingSchema>;
+
+// Pre-defined platforms
+export const EXTERNAL_PLATFORMS = {
+  yandex: { name: "Яндекс Карты", slug: "yandex", logoUrl: "/platforms/yandex.svg" },
+  otzovik: { name: "Отзовик", slug: "otzovik", logoUrl: "/platforms/otzovik.svg" },
+  "2gis": { name: "2ГИС", slug: "2gis", logoUrl: "/platforms/2gis.svg" },
+  google: { name: "Google Maps", slug: "google", logoUrl: "/platforms/google.svg" },
+  flamp: { name: "Flamp", slug: "flamp", logoUrl: "/platforms/flamp.svg" },
+  zoon: { name: "Zoon", slug: "zoon", logoUrl: "/platforms/zoon.svg" },
+} as const;
