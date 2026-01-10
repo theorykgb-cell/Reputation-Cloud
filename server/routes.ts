@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
+import { insertReviewAppealSchema, insertFraudReportSchema, VIOLATION_TYPES } from "@shared/schema";
 import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerImageRoutes } from "./replit_integrations/image";
@@ -772,6 +773,87 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
     
     res.json(prefs);
+  });
+
+  // Review Appeals API
+  app.post('/api/appeals', async (req, res) => {
+    try {
+      const userId = req.isAuthenticated() ? (req.user as any).claims.sub : null;
+      const validatedData = insertReviewAppealSchema.parse(req.body);
+      
+      const appeal = await storage.createReviewAppeal({
+        ...validatedData,
+        userId,
+      });
+      
+      res.status(201).json(appeal);
+    } catch (err: any) {
+      if (err.name === 'ZodError') {
+        return res.status(400).json({ message: 'Ошибка валидации', errors: err.errors });
+      }
+      console.error('Appeal creation error:', err);
+      res.status(500).json({ message: 'Ошибка при создании апелляции' });
+    }
+  });
+
+  app.get('/api/admin/appeals', isAdmin, async (req, res) => {
+    const status = req.query.status as string | undefined;
+    const appeals = await storage.getReviewAppeals(status);
+    res.json(appeals);
+  });
+
+  app.patch('/api/admin/appeals/:id', isAdmin, async (req, res) => {
+    const id = Number(req.params.id);
+    const { status, adminNotes } = req.body;
+    
+    const updateData: any = {};
+    if (status) updateData.status = status;
+    if (adminNotes !== undefined) updateData.adminNotes = adminNotes;
+    if (status === 'resolved') updateData.resolvedAt = new Date();
+    
+    const updated = await storage.updateReviewAppeal(id, updateData);
+    res.json(updated);
+  });
+
+  // Fraud Reports API
+  app.post('/api/fraud-reports', async (req, res) => {
+    try {
+      const reporterId = req.isAuthenticated() ? (req.user as any).claims.sub : null;
+      const validatedData = insertFraudReportSchema.parse(req.body);
+      
+      const report = await storage.createFraudReport({
+        ...validatedData,
+        reporterId,
+        evidenceUrl: validatedData.evidenceUrl || null,
+      });
+      
+      res.status(201).json(report);
+    } catch (err: any) {
+      if (err.name === 'ZodError') {
+        return res.status(400).json({ message: 'Ошибка валидации', errors: err.errors });
+      }
+      console.error('Fraud report creation error:', err);
+      res.status(500).json({ message: 'Ошибка при создании жалобы' });
+    }
+  });
+
+  app.get('/api/admin/fraud-reports', isAdmin, async (req, res) => {
+    const status = req.query.status as string | undefined;
+    const reports = await storage.getFraudReports(status);
+    res.json(reports);
+  });
+
+  app.patch('/api/admin/fraud-reports/:id', isAdmin, async (req, res) => {
+    const id = Number(req.params.id);
+    const { status, adminNotes } = req.body;
+    
+    const updateData: any = {};
+    if (status) updateData.status = status;
+    if (adminNotes !== undefined) updateData.adminNotes = adminNotes;
+    if (status === 'resolved') updateData.resolvedAt = new Date();
+    
+    const updated = await storage.updateFraudReport(id, updateData);
+    res.json(updated);
   });
 
   return httpServer;
