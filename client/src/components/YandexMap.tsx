@@ -87,50 +87,37 @@ export const YandexMap = forwardRef<YandexMapRef, YandexMapProps>(({
       const isSelected = selectedMarkerId === marker.id;
       
       const gemColor = marker.isPremium 
-        ? { primary: '#f97316', secondary: '#fb923c', tertiary: '#fdba74', glow: '#f97316' }
-        : { primary: '#0d9488', secondary: '#14b8a6', tertiary: '#5eead4', glow: '#0d9488' };
+        ? { primary: '#f97316', secondary: '#fb923c', tertiary: '#fdba74' }
+        : { primary: '#0d9488', secondary: '#14b8a6', tertiary: '#5eead4' };
       
-      const selectedColor = { primary: '#8b5cf6', secondary: '#a78bfa', tertiary: '#c4b5fd', glow: '#8b5cf6' };
+      const selectedColor = { primary: '#8b5cf6', secondary: '#a78bfa', tertiary: '#c4b5fd' };
       const colors = isSelected ? selectedColor : gemColor;
       
       const size = isSelected ? 44 : 36;
+      const halfSize = size / 2;
+      
       const gemSvg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">
+        <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" style="overflow:visible;">
           <defs>
-            <filter id="glow-${marker.id}" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="1.5" result="blur"/>
-              <feMerge>
-                <feMergeNode in="blur"/>
-                <feMergeNode in="SourceGraphic"/>
-              </feMerge>
-            </filter>
-            <linearGradient id="gemGrad-${marker.id}" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" style="stop-color:${colors.tertiary}"/>
-              <stop offset="50%" style="stop-color:${colors.secondary}"/>
-              <stop offset="100%" style="stop-color:${colors.primary}"/>
+            <linearGradient id="gemGrad${marker.id}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${colors.tertiary}"/>
+              <stop offset="50%" stop-color="${colors.secondary}"/>
+              <stop offset="100%" stop-color="${colors.primary}"/>
             </linearGradient>
           </defs>
-          <g filter="url(#glow-${marker.id})" transform="translate(12, 12)">
-            <!-- Main gem body -->
-            <polygon points="0,-10 8,-3 5,8 -5,8 -8,-3" fill="url(#gemGrad-${marker.id})" stroke="${colors.primary}" stroke-width="0.5"/>
-            <!-- Top facet highlight -->
+          <g transform="translate(12, 12)">
+            <polygon points="0,-10 8,-3 5,8 -5,8 -8,-3" fill="url(#gemGrad${marker.id})" stroke="${colors.primary}" stroke-width="1"/>
             <polygon points="0,-10 8,-3 0,0 -8,-3" fill="${colors.tertiary}" opacity="0.6"/>
-            <!-- Left facet -->
             <polygon points="-8,-3 0,0 -5,8" fill="${colors.secondary}" opacity="0.8"/>
-            <!-- Right facet -->
             <polygon points="8,-3 0,0 5,8" fill="${colors.primary}" opacity="0.9"/>
-            <!-- Bottom facet -->
             <polygon points="0,0 5,8 -5,8" fill="${colors.primary}" opacity="0.7"/>
-            <!-- Shine -->
-            <ellipse cx="-3" cy="-5" rx="2" ry="1.5" fill="white" opacity="0.5"/>
+            <ellipse cx="-3" cy="-5" rx="2" ry="1.5" fill="white" opacity="0.6"/>
           </g>
         </svg>
       `;
       
       const iconLayout = ymaps.templateLayoutFactory.createClass(
-        `<div style="position: relative; cursor: pointer; transform: translate(-50%, -100%);">
-          ${gemSvg}
-        </div>`
+        '<div style="cursor:pointer;">' + gemSvg + '</div>'
       );
       
       const placemark = new ymaps.Placemark(
@@ -143,10 +130,10 @@ export const YandexMap = forwardRef<YandexMapRef, YandexMapProps>(({
         {
           iconLayout: iconLayout,
           iconShape: {
-            type: 'Circle',
-            coordinates: [0, 0],
-            radius: size / 2,
+            type: 'Rectangle',
+            coordinates: [[-halfSize, -halfSize], [halfSize, halfSize]],
           },
+          iconOffset: [-halfSize, -halfSize],
           draggable: draggableMarker,
         }
       );
