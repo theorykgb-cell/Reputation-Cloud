@@ -3,7 +3,7 @@ import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, Star, ShieldCheck, BarChart3, TrendingUp, Sparkles, Zap, MessageCircle, ArrowRight, MapPin, ChevronRight } from "lucide-react";
-import wikickLogo from "@assets/b34bc645-e1de-4e00-9586-b8e98a1198db_1768023199887.png";
+import wikickLogo from "@assets/8c0a1289-d122-4be2-bde5-4ce841e1c9b2_1768023410455.png";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { motion, useScroll, useTransform } from "framer-motion";
@@ -519,7 +519,7 @@ export default function Home() {
         <div className="container mx-auto px-4">
           <div className="flex flex-col md:flex-row justify-between items-center gap-6">
             <div className="flex items-center gap-2">
-              <img src={wikickLogo} alt="Wikick" className="h-8 w-auto" />
+              <img src={wikickLogo} alt="Wikick" className="h-12 w-auto" />
             </div>
             <div className="flex flex-wrap justify-center gap-4 text-sm">
               <Link href="/for-business" className="text-muted-foreground hover:text-foreground transition-colors">Для бизнеса</Link>

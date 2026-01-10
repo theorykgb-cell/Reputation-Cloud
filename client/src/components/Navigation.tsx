@@ -15,7 +15,7 @@ import {
 import { clsx } from "clsx";
 import { motion } from "framer-motion";
 import { CitySelector } from "@/components/CitySelector";
-import wikickLogo from "@assets/b34bc645-e1de-4e00-9586-b8e98a1198db_1768023199887.png";
+import wikickLogo from "@assets/8c0a1289-d122-4be2-bde5-4ce841e1c9b2_1768023410455.png";
 
 export function Navigation() {
   const [location] = useLocation();
@@ -31,7 +31,7 @@ export function Navigation() {
           animate={{ opacity: 1, x: 0 }}
           className="flex items-center gap-3 mb-10"
         >
-          <img src={wikickLogo} alt="Wikick" className="h-10 w-auto" />
+          <img src={wikickLogo} alt="Wikick" className="h-16 w-auto" />
         </motion.div>
 
         <div className="space-y-1 flex-1">
@@ -79,7 +79,7 @@ export function Navigation() {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
           >
-            <img src={wikickLogo} alt="Wikick" className="h-9 w-auto" />
+            <img src={wikickLogo} alt="Wikick" className="h-12 w-auto" />
           </motion.div>
         </Link>
 
