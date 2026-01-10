@@ -183,7 +183,7 @@ export default function Auth() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-2">
-            <img src={wikickLogo} alt="Wikick" className="h-16 w-auto" />
+            <img src={wikickLogo} alt="Wikick" className="h-24 w-auto" />
           </div>
           <CardDescription>Платформа управления репутацией</CardDescription>
         </CardHeader>
