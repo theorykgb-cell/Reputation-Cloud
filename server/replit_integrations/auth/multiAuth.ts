@@ -180,7 +180,7 @@ export async function setupMultiAuth(app: Express) {
       if (!user) {
         return res.status(401).json({ message: info?.message || "Неверный email или пароль" });
       }
-      req.login(user, (loginErr) => {
+      req.login({ claims: { sub: user.id }, id: user.id }, (loginErr) => {
         if (loginErr) {
           return res.status(500).json({ message: "Ошибка создания сессии" });
         }
