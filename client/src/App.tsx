@@ -38,6 +38,8 @@ import AdminBusinesses from "@/pages/admin/AdminBusinesses";
 import AdminAuthors from "@/pages/admin/AdminAuthors";
 import AdminReviews from "@/pages/admin/AdminReviews";
 import AdminWithdrawals from "@/pages/admin/AdminWithdrawals";
+import AdminAppeals from "@/pages/admin/AdminAppeals";
+import AdminFraudReports from "@/pages/admin/AdminFraudReports";
 
 function DashboardRoutes() {
   return (
@@ -82,6 +84,8 @@ function Router() {
       <Route path="/admin/authors" component={AdminAuthors} />
       <Route path="/admin/reviews" component={AdminReviews} />
       <Route path="/admin/withdrawals" component={AdminWithdrawals} />
+      <Route path="/admin/appeals" component={AdminAppeals} />
+      <Route path="/admin/fraud-reports" component={AdminFraudReports} />
       
       {/* 404 Fallback */}
       <Route component={NotFound} />

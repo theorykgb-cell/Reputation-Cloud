@@ -87,12 +87,9 @@ export default function AntiFraudPolicy() {
 
   const appealMutation = useMutation({
     mutationFn: async (data: z.infer<typeof appealFormSchema>) => {
-      return apiRequest('/api/appeals', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...data,
-          reviewId: data.reviewId ? parseInt(data.reviewId) : null,
-        }),
+      return apiRequest('POST', '/api/appeals', {
+        ...data,
+        reviewId: data.reviewId ? parseInt(data.reviewId) : null,
       });
     },
     onSuccess: () => {
@@ -107,10 +104,7 @@ export default function AntiFraudPolicy() {
 
   const reportMutation = useMutation({
     mutationFn: async (data: z.infer<typeof fraudReportFormSchema>) => {
-      return apiRequest('/api/fraud-reports', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
+      return apiRequest('POST', '/api/fraud-reports', data);
     },
     onSuccess: () => {
       toast({ title: "Жалоба отправлена", description: "Спасибо за помощь в поддержании честности платформы" });

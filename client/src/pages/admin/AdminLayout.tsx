@@ -10,7 +10,9 @@ import {
   PenTool,
   LogOut, 
   UserCircle,
-  Shield
+  Shield,
+  FileText,
+  AlertTriangle
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -39,6 +41,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           <NavLink href="/admin/authors" icon={<PenTool size={20} />} label="Авторы" active={location === "/admin/authors"} />
           <NavLink href="/admin/reviews" icon={<MessageSquare size={20} />} label="Отзывы" active={location === "/admin/reviews"} />
           <NavLink href="/admin/withdrawals" icon={<Wallet size={20} />} label="Выплаты" active={location === "/admin/withdrawals"} />
+          <NavLink href="/admin/appeals" icon={<FileText size={20} />} label="Апелляции" active={location === "/admin/appeals"} />
+          <NavLink href="/admin/fraud-reports" icon={<AlertTriangle size={20} />} label="Жалобы" active={location === "/admin/fraud-reports"} />
         </div>
 
         <div className="pt-6 border-t border-border">
