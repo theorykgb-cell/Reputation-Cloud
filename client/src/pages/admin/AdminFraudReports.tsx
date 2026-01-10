@@ -60,16 +60,17 @@ export default function AdminFraudReports() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   const { data: reports = [], isLoading } = useQuery<FraudReport[]>({
-    queryKey: ['/api/admin/fraud-reports', statusFilter !== 'all' ? statusFilter : undefined],
+    queryKey: ['/api/admin/fraud-reports'],
   });
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, status, adminNotes }: { id: number; status: string; adminNotes: string }) => {
       return apiRequest('PATCH', `/api/admin/fraud-reports/${id}`, { status, adminNotes });
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast({ title: "Жалоба обновлена" });
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/fraud-reports'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/admin/fraud-reports'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/admin/fraud-reports'] });
       setSelectedReport(null);
     },
     onError: () => {

@@ -40,16 +40,17 @@ export default function AdminAppeals() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   const { data: appeals = [], isLoading } = useQuery<ReviewAppeal[]>({
-    queryKey: ['/api/admin/appeals', statusFilter !== 'all' ? statusFilter : undefined],
+    queryKey: ['/api/admin/appeals'],
   });
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, status, adminNotes }: { id: number; status: string; adminNotes: string }) => {
       return apiRequest('PATCH', `/api/admin/appeals/${id}`, { status, adminNotes });
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast({ title: "Апелляция обновлена" });
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/appeals'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/admin/appeals'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/admin/appeals'] });
       setSelectedAppeal(null);
     },
     onError: () => {
