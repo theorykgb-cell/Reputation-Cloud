@@ -40,18 +40,18 @@ export function StarRating({
     <div className={`inline-flex items-center ${className}`} style={{ gap: `${gap}px` }} data-testid="star-rating">
       <svg width="0" height="0" style={{ position: 'absolute' }}>
         <defs>
-          <linearGradient id={`gold-gradient-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#fff7cc" />
-            <stop offset="20%" stopColor="#ffd700" />
-            <stop offset="40%" stopColor="#ffb800" />
-            <stop offset="60%" stopColor="#ffd700" />
-            <stop offset="80%" stopColor="#ffcc00" />
-            <stop offset="100%" stopColor="#ffa500" />
+          <linearGradient id={`ruby-gradient-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#ff6b8a" />
+            <stop offset="20%" stopColor="#e11d48" />
+            <stop offset="40%" stopColor="#be123c" />
+            <stop offset="60%" stopColor="#e11d48" />
+            <stop offset="80%" stopColor="#f43f5e" />
+            <stop offset="100%" stopColor="#9f1239" />
           </linearGradient>
-          <linearGradient id={`gold-shine-${baseId}`} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#fffde8" stopOpacity="0.9" />
-            <stop offset="30%" stopColor="#ffd700" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#ff8c00" stopOpacity="0" />
+          <linearGradient id={`ruby-shine-${baseId}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#fecdd3" stopOpacity="0.9" />
+            <stop offset="30%" stopColor="#fb7185" stopOpacity="0.4" />
+            <stop offset="100%" stopColor="#9f1239" stopOpacity="0" />
           </linearGradient>
           <linearGradient id={`chrome-gradient-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#f8f8f8" />
@@ -60,9 +60,9 @@ export function StarRating({
             <stop offset="75%" stopColor="#c0c0c0" />
             <stop offset="100%" stopColor="#a8a8a8" />
           </linearGradient>
-          <filter id={`gold-glow-${baseId}`} x="-50%" y="-50%" width="200%" height="200%">
+          <filter id={`ruby-glow-${baseId}`} x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="1.5" result="blur" />
-            <feFlood floodColor="#ffd700" floodOpacity="0.6" result="color" />
+            <feFlood floodColor="#e11d48" floodOpacity="0.6" result="color" />
             <feComposite in="color" in2="blur" operator="in" result="glow" />
             <feMerge>
               <feMergeNode in="glow" />
@@ -80,7 +80,7 @@ export function StarRating({
       </svg>
 
       {stars.map(({ index, fillPercent }) => (
-        <GoldenStar
+        <RubyStar
           key={index}
           size={starSize}
           fillPercent={fillPercent}
@@ -95,10 +95,10 @@ export function StarRating({
         <span 
           className={`ml-2 font-bold ${textSize}`}
           style={{
-            background: 'linear-gradient(135deg, #fff7cc 0%, #ffd700 30%, #ffb800 70%, #ffa500 100%)',
+            background: 'linear-gradient(135deg, #fecdd3 0%, #e11d48 30%, #be123c 70%, #9f1239 100%)',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
-            textShadow: '0 1px 2px rgba(255, 165, 0, 0.3)',
+            textShadow: '0 1px 2px rgba(225, 29, 72, 0.3)',
           }}
           data-testid="rating-value"
         >
@@ -109,7 +109,7 @@ export function StarRating({
   );
 }
 
-interface GoldenStarProps {
+interface RubyStarProps {
   size: number;
   fillPercent: number;
   baseId: string;
@@ -118,7 +118,7 @@ interface GoldenStarProps {
   starIndex: number;
 }
 
-function GoldenStar({ size, fillPercent, baseId, animated, delay, starIndex }: GoldenStarProps) {
+function RubyStar({ size, fillPercent, baseId, animated, delay, starIndex }: RubyStarProps) {
   const isFilled = fillPercent > 0;
   const isFullyFilled = fillPercent >= 1;
   const maskId = `star-mask-${baseId}-${starIndex}`;
@@ -133,7 +133,7 @@ function GoldenStar({ size, fillPercent, baseId, animated, delay, starIndex }: G
       viewBox="0 0 24 24"
       fill="none"
       style={{
-        filter: isFullyFilled ? `url(#gold-glow-${baseId})` : `url(#chrome-glow-${baseId})`,
+        filter: isFullyFilled ? `url(#ruby-glow-${baseId})` : `url(#chrome-glow-${baseId})`,
       }}
     >
       {isFilled ? (
@@ -154,13 +154,13 @@ function GoldenStar({ size, fillPercent, baseId, animated, delay, starIndex }: G
           <g clipPath={`url(#${maskId})`}>
             <path
               d={starPath}
-              fill={`url(#gold-gradient-${baseId})`}
-              stroke="#cc9900"
+              fill={`url(#ruby-gradient-${baseId})`}
+              stroke="#9f1239"
               strokeWidth="0.4"
             />
             <path
               d={innerPath}
-              fill={`url(#gold-shine-${baseId})`}
+              fill={`url(#ruby-shine-${baseId})`}
             />
             {isFullyFilled && (
               <>
@@ -243,18 +243,18 @@ export function InteractiveStarRating({
     >
       <svg width="0" height="0" style={{ position: 'absolute' }}>
         <defs>
-          <linearGradient id={`gold-gradient-int-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#fff7cc" />
-            <stop offset="20%" stopColor="#ffd700" />
-            <stop offset="40%" stopColor="#ffb800" />
-            <stop offset="60%" stopColor="#ffd700" />
-            <stop offset="80%" stopColor="#ffcc00" />
-            <stop offset="100%" stopColor="#ffa500" />
+          <linearGradient id={`ruby-gradient-int-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#ff6b8a" />
+            <stop offset="20%" stopColor="#e11d48" />
+            <stop offset="40%" stopColor="#be123c" />
+            <stop offset="60%" stopColor="#e11d48" />
+            <stop offset="80%" stopColor="#f43f5e" />
+            <stop offset="100%" stopColor="#9f1239" />
           </linearGradient>
-          <linearGradient id={`gold-shine-int-${baseId}`} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#fffde8" stopOpacity="0.9" />
-            <stop offset="30%" stopColor="#ffd700" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#ff8c00" stopOpacity="0" />
+          <linearGradient id={`ruby-shine-int-${baseId}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#fecdd3" stopOpacity="0.9" />
+            <stop offset="30%" stopColor="#fb7185" stopOpacity="0.4" />
+            <stop offset="100%" stopColor="#9f1239" stopOpacity="0" />
           </linearGradient>
           <linearGradient id={`chrome-gradient-int-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#f8f8f8" />
@@ -263,9 +263,9 @@ export function InteractiveStarRating({
             <stop offset="75%" stopColor="#c0c0c0" />
             <stop offset="100%" stopColor="#a8a8a8" />
           </linearGradient>
-          <filter id={`gold-glow-int-${baseId}`} x="-50%" y="-50%" width="200%" height="200%">
+          <filter id={`ruby-glow-int-${baseId}`} x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="2" result="blur" />
-            <feFlood floodColor="#ffd700" floodOpacity="0.7" result="color" />
+            <feFlood floodColor="#e11d48" floodOpacity="0.7" result="color" />
             <feComposite in="color" in2="blur" operator="in" result="glow" />
             <feMerge>
               <feMergeNode in="glow" />
@@ -286,7 +286,7 @@ export function InteractiveStarRating({
             key={i}
             type="button"
             onClick={() => onChange(starValue)}
-            className="relative cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 rounded-sm"
+            className="relative cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 rounded-sm"
             whileHover={{ scale: 1.2, rotateZ: 5 }}
             whileTap={{ scale: 0.9 }}
             data-testid={`star-button-${starValue}`}
@@ -300,20 +300,20 @@ export function InteractiveStarRating({
               viewBox="0 0 24 24"
               fill="none"
               style={{
-                filter: isFilled ? `url(#gold-glow-int-${baseId})` : undefined,
+                filter: isFilled ? `url(#ruby-glow-int-${baseId})` : undefined,
               }}
             >
               {isFilled ? (
                 <>
                   <path
                     d={starPath}
-                    fill={`url(#gold-gradient-int-${baseId})`}
-                    stroke="#cc9900"
+                    fill={`url(#ruby-gradient-int-${baseId})`}
+                    stroke="#9f1239"
                     strokeWidth="0.4"
                   />
                   <path
                     d={innerPath}
-                    fill={`url(#gold-shine-int-${baseId})`}
+                    fill={`url(#ruby-shine-int-${baseId})`}
                   />
                   <circle cx="10" cy="7" r="0.8" fill="white" opacity="0.8" />
                   <circle cx="14" cy="10" r="0.5" fill="white" opacity="0.6" />

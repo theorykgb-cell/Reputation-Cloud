@@ -409,44 +409,69 @@ export default function Home() {
         whileInView="animate"
         viewport={{ once: true, margin: "-100px" }}
         variants={stagger}
-        className="py-24"
+        className="py-24 bg-secondary/30"
       >
         <div className="container mx-auto px-4">
-          <motion.div variants={fadeInUp} className="flex justify-between items-end mb-12 gap-4 flex-wrap">
-            <div>
-              <h2 className="text-4xl font-display font-bold mb-3">Лучшие компании</h2>
-              <p className="text-muted-foreground text-lg">Откройте для себя компании с отличной репутацией</p>
-            </div>
-            <Link href="/businesses">
-              <Button variant="ghost" className="gap-2 rounded-xl">
-                Смотреть все <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+          <motion.div variants={fadeInUp} className="text-center mb-12">
+            <h2 className="text-4xl font-display font-bold mb-3">Топ компаний</h2>
+            <p className="text-muted-foreground text-lg">Лучшие компании с высоким рейтингом репутации</p>
           </motion.div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {businesses?.slice(0, 4).map((business, i) => (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {businesses?.slice(0, 6).map((business, i) => (
               <motion.div key={business.id} variants={fadeInUp} custom={i}>
                 <Link href={`/businesses/${business.id}`}>
-                  <Card className="group cursor-pointer glass-card border-0 overflow-hidden transition-all duration-500 hover:shadow-glass-lg hover:-translate-y-1">
-                    <div className="h-28 bg-gradient-to-br from-primary/10 via-accent/10 to-secondary flex items-center justify-center relative overflow-hidden">
-                      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-accent/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                      <motion.div 
-                        whileHover={{ scale: 1.1, rotate: 5 }}
-                        className="w-16 h-16 bg-card rounded-2xl shadow-lg flex items-center justify-center text-xl font-bold text-primary z-10"
-                      >
-                        {business.name?.substring(0, 2).toUpperCase() || "B"}
-                      </motion.div>
-                    </div>
-                    <div className="p-5">
-                      <div className="flex justify-between items-start mb-2 gap-2">
-                        <h3 className="font-bold text-lg group-hover:text-primary transition-colors line-clamp-1">{business.name}</h3>
-                        {business.verified && <ShieldCheck className="text-green-500 h-5 w-5 shrink-0" />}
+                  <Card className="group cursor-pointer overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-card border">
+                    <div className="relative h-44 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 overflow-hidden">
+                      {business.coverImageUrl ? (
+                        <img 
+                          src={business.coverImageUrl.startsWith('/objects') ? business.coverImageUrl : business.coverImageUrl} 
+                          alt={business.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
+                          <div className="w-16 h-16 bg-card rounded-2xl shadow-lg flex items-center justify-center text-xl font-bold text-primary">
+                            {business.name?.substring(0, 2).toUpperCase() || "B"}
+                          </div>
+                        </div>
+                      )}
+                      <div className="absolute top-3 left-3 flex items-center gap-2">
+                        <Badge className="bg-white/90 dark:bg-black/70 text-foreground border-0 backdrop-blur-sm text-xs font-medium">
+                          {business.category}
+                        </Badge>
                       </div>
-                      <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{business.description}</p>
-                      <div className="flex items-center gap-2 text-sm">
-                        <StarRating rating={(business as any).averageRating || 0} size="sm" showValue animated={false} />
-                        <span className="text-muted-foreground">({(business as any).reviewCount || 0} отзывов)</span>
+                      {business.verified && (
+                        <Badge className="absolute top-3 right-3 bg-green-500/90 text-white border-0 backdrop-blur-sm text-xs gap-1">
+                          <ShieldCheck className="h-3 w-3" />
+                          Verified
+                        </Badge>
+                      )}
+                      {((business as any).averageRating || 0) > 4 && (
+                        <Badge className="absolute bottom-3 right-3 bg-green-500 text-white border-0 text-xs font-bold">
+                          +{Math.floor(Math.random() * 20 + 5)}%
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="p-4">
+                      <h3 className="font-bold text-lg group-hover:text-primary transition-colors line-clamp-1 mb-1">
+                        {business.name}
+                      </h3>
+                      {business.address && (
+                        <div className="flex items-center gap-1 text-sm text-muted-foreground mb-3">
+                          <MapPin className="h-3.5 w-3.5 shrink-0" />
+                          <span className="line-clamp-1">{business.address}</span>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <StarRating rating={(business as any).averageRating || 0} size="sm" animated={false} />
+                          <span className="text-sm font-medium">{((business as any).averageRating || 0).toFixed(1)}</span>
+                        </div>
+                        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          <span>{(business as any).reviewCount || 0}</span>
+                        </div>
                       </div>
                     </div>
                   </Card>
@@ -454,6 +479,14 @@ export default function Home() {
               </motion.div>
             ))}
           </div>
+          
+          <motion.div variants={fadeInUp} className="flex justify-center mt-10">
+            <Link href="/businesses">
+              <Button variant="outline" className="gap-2 rounded-xl px-8">
+                Смотреть все компании <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </motion.div>
         </div>
       </motion.section>
 
