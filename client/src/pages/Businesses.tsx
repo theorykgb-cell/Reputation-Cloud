@@ -10,6 +10,7 @@ import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 const RATING_OPTIONS = [
   { value: "0", label: "Все оценки" },
@@ -191,47 +192,38 @@ export default function Businesses() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="space-y-2">
                 <Label>Категория</Label>
-                <Select value={category} onValueChange={(v) => setCategory(v === "__all__" ? "" : v)}>
-                  <SelectTrigger data-testid="select-category">
-                    <SelectValue placeholder="Все категории" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__all__">Все категории</SelectItem>
-                    {filterOptions?.categories.map((cat) => (
-                      <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SearchableSelect
+                  value={category}
+                  onValueChange={setCategory}
+                  options={filterOptions?.categories || []}
+                  placeholder="Все категории"
+                  searchPlaceholder="Поиск категории..."
+                  data-testid="select-category"
+                />
               </div>
 
               <div className="space-y-2">
                 <Label>Отрасль</Label>
-                <Select value={industry} onValueChange={(v) => setIndustry(v === "__all__" ? "" : v)}>
-                  <SelectTrigger data-testid="select-industry">
-                    <SelectValue placeholder="Все отрасли" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__all__">Все отрасли</SelectItem>
-                    {filterOptions?.industries.map((ind) => (
-                      <SelectItem key={ind} value={ind}>{ind}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SearchableSelect
+                  value={industry}
+                  onValueChange={setIndustry}
+                  options={filterOptions?.industries || []}
+                  placeholder="Все отрасли"
+                  searchPlaceholder="Поиск отрасли..."
+                  data-testid="select-industry"
+                />
               </div>
 
               <div className="space-y-2">
                 <Label>Город</Label>
-                <Select value={city} onValueChange={(v) => setCity(v === "__all__" ? "" : v)}>
-                  <SelectTrigger data-testid="select-city">
-                    <SelectValue placeholder="Все города" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__all__">Все города</SelectItem>
-                    {filterOptions?.cities.map((c) => (
-                      <SelectItem key={c} value={c}>{c}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SearchableSelect
+                  value={city}
+                  onValueChange={setCity}
+                  options={filterOptions?.cities || []}
+                  placeholder="Все города"
+                  searchPlaceholder="Поиск города..."
+                  data-testid="select-city"
+                />
               </div>
 
               <div className="space-y-2">
