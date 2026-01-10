@@ -24,6 +24,7 @@ import Verification from "@/pages/dashboard/Verification";
 import ForBusiness from "@/pages/ForBusiness";
 import CaseStudies from "@/pages/CaseStudies";
 import CaseStudyDetail from "@/pages/CaseStudyDetail";
+import AntiFraudPolicy from "@/pages/AntiFraudPolicy";
 
 // Author Pages
 import AuthorCabinet from "@/pages/author/AuthorCabinet";
@@ -65,6 +66,7 @@ function Router() {
       <Route path="/for-business" component={ForBusiness} />
       <Route path="/cases" component={CaseStudies} />
       <Route path="/cases/:id" component={CaseStudyDetail} />
+      <Route path="/anti-fraud" component={AntiFraudPolicy} />
       <Route path="/for-authors" component={ForAuthors} />
       <Route path="/author" component={AuthorCabinet} />
       <Route path="/author/register" component={AuthorRegister} />

@@ -523,6 +523,12 @@ export default function Home() {
               </div>
               <span className="font-display font-bold text-lg">Wikick</span>
             </div>
+            <div className="flex flex-wrap justify-center gap-4 text-sm">
+              <Link href="/for-business" className="text-muted-foreground hover:text-foreground transition-colors">Для бизнеса</Link>
+              <Link href="/cases" className="text-muted-foreground hover:text-foreground transition-colors">Кейсы</Link>
+              <Link href="/anti-fraud" className="text-muted-foreground hover:text-foreground transition-colors">Антифрод</Link>
+              <Link href="/for-authors" className="text-muted-foreground hover:text-foreground transition-colors">Авторам</Link>
+            </div>
             <p className="text-sm text-muted-foreground">2026 Wikick. Все права защищены.</p>
           </div>
         </div>
