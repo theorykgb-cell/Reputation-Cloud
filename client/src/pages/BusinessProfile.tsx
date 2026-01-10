@@ -209,7 +209,39 @@ export default function BusinessProfile() {
 
               {externalRatings && externalRatings.length > 0 && (
                 <div className="border-t border-border/50 pt-4">
-                  <h3 className="font-bold mb-4">Рейтинг на других площадках</h3>
+                  <h3 className="font-bold mb-4">Рейтинг в сети</h3>
+                  
+                  {(() => {
+                    const ratingsWithValues = externalRatings.filter(r => r.rating !== null);
+                    if (ratingsWithValues.length > 0) {
+                      const avgRating = ratingsWithValues.reduce((sum, r) => sum + (r.rating || 0), 0) / ratingsWithValues.length;
+                      const totalReviews = externalRatings.reduce((sum, r) => sum + (r.reviewCount || 0), 0);
+                      return (
+                        <div className="bg-gradient-to-br from-primary/10 to-accent/10 rounded-xl p-4 mb-4" data-testid="network-average-rating">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-sm text-muted-foreground">Средний рейтинг</span>
+                            <span className="text-xs text-muted-foreground">{ratingsWithValues.length} площадок</span>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <div className="text-3xl font-bold text-primary">{avgRating.toFixed(1)}</div>
+                            <div className="flex-1">
+                              <div className="flex items-center gap-1">
+                                {[1,2,3,4,5].map((star) => (
+                                  <Star 
+                                    key={star} 
+                                    className={`w-4 h-4 ${star <= Math.round(avgRating) ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground/30'}`} 
+                                  />
+                                ))}
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-1">{totalReviews.toLocaleString('ru-RU')} отзывов всего</p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
+                  
                   <div className="space-y-3">
                     {externalRatings.map((ext) => (
                       <div key={ext.id} className="flex items-center justify-between gap-2">
