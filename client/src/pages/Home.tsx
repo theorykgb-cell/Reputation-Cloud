@@ -31,13 +31,23 @@ export default function Home() {
   const { data: businesses } = useBusinesses();
   const [searchTerm, setSearchTerm] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [showStickySearch, setShowStickySearch] = useState(false);
   const { data: suggestions } = useBusinessSuggestions(searchTerm);
   const searchRef = useRef<HTMLDivElement>(null);
+  const stickySearchRef = useRef<HTMLDivElement>(null);
   const [, navigate] = useLocation();
   const { scrollY } = useScroll();
   const heroOpacity = useTransform(scrollY, [0, 300], [1, 0]);
   const heroScale = useTransform(scrollY, [0, 300], [1, 0.95]);
   const { selectedCity } = useSelectedCity();
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowStickySearch(window.scrollY > 200);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
   
   const mapCenter: [number, number] = selectedCity 
     ? [selectedCity.latitude, selectedCity.longitude] 
@@ -46,7 +56,11 @@ export default function Home() {
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        searchRef.current && !searchRef.current.contains(target) &&
+        stickySearchRef.current && !stickySearchRef.current.contains(target)
+      ) {
         setShowSuggestions(false);
       }
     }
@@ -63,6 +77,59 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background flex flex-col overflow-x-hidden">
       <Navigation />
+
+      {/* Sticky Search Bar */}
+      <motion.div
+        initial={{ y: -100, opacity: 0 }}
+        animate={{ y: showStickySearch ? 0 : -100, opacity: showStickySearch ? 1 : 0 }}
+        transition={{ duration: 0.3 }}
+        className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-md border-b shadow-sm py-3"
+        ref={stickySearchRef}
+      >
+        <div className="container mx-auto px-4">
+          <div className="flex items-center gap-3 max-w-xl mx-auto">
+            <div className="flex-1 relative">
+              <Input 
+                placeholder="Найти компанию..." 
+                className="h-11 pr-4 bg-secondary/50"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setShowSuggestions(true);
+                }}
+                onFocus={() => setShowSuggestions(true)}
+                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                data-testid="input-sticky-search"
+              />
+              {showSuggestions && suggestions && suggestions.length > 0 && (
+                <div className="absolute top-full left-0 right-0 mt-2 bg-card border rounded-lg shadow-lg z-50 overflow-hidden">
+                  {suggestions.map((s) => (
+                    <Link 
+                      key={s.id} 
+                      href={`/businesses/${s.id}`}
+                      onClick={() => setShowSuggestions(false)}
+                    >
+                      <div className="flex items-center gap-3 p-3 hover:bg-secondary/50 cursor-pointer transition-colors" data-testid={`sticky-suggestion-${s.id}`}>
+                        <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-accent/20 rounded-lg flex items-center justify-center text-xs font-bold text-primary shrink-0">
+                          {s.name.substring(0, 2).toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium truncate text-sm">{s.name}</div>
+                          <div className="text-xs text-muted-foreground">{s.category}</div>
+                        </div>
+                        <StarRating rating={s.averageRating} size="sm" showValue animated={false} />
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+            <Button className="h-11 px-6 bg-gradient-to-r from-primary to-accent hover:opacity-90 border-0" onClick={handleSearch} data-testid="button-sticky-search">
+              <Search className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </motion.div>
 
       {/* Hero Section */}
       <motion.section 
