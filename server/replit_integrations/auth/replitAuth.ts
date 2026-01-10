@@ -6,7 +6,9 @@ import session from "express-session";
 import type { Express, RequestHandler } from "express";
 import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
+import { RedisStore } from "connect-redis";
 import { authStorage } from "./storage";
+import { getRedisClient, isRedisAvailable } from "../../redis";
 
 const getOidcConfig = memoize(
   async () => {
@@ -20,13 +22,29 @@ const getOidcConfig = memoize(
 
 export function getSession() {
   const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 1 week
-  const pgStore = connectPg(session);
-  const sessionStore = new pgStore({
-    conString: process.env.DATABASE_URL,
-    createTableIfMissing: false,
-    ttl: sessionTtl,
-    tableName: "sessions",
-  });
+  const sessionTtlSeconds = Math.floor(sessionTtl / 1000);
+  
+  let sessionStore: session.Store;
+  
+  const redisClient = getRedisClient();
+  if (redisClient && isRedisAvailable()) {
+    console.log("[session] Using Redis session store");
+    sessionStore = new RedisStore({
+      client: redisClient,
+      prefix: "wikick:sess:",
+      ttl: sessionTtlSeconds,
+    });
+  } else {
+    console.log("[session] Using PostgreSQL session store (Redis unavailable)");
+    const pgStore = connectPg(session);
+    sessionStore = new pgStore({
+      conString: process.env.DATABASE_URL,
+      createTableIfMissing: false,
+      ttl: sessionTtl,
+      tableName: "sessions",
+    });
+  }
+  
   return session({
     secret: process.env.SESSION_SECRET!,
     store: sessionStore,

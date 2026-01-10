@@ -8,8 +8,12 @@ import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerImageRoutes } from "./replit_integrations/image";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
+import { initRedis, cacheGet, cacheSet, cacheDelete } from "./redis";
 
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
+  // Initialize Redis first (before auth setup)
+  await initRedis();
+  
   // Setup Integrations
   await setupAuth(app);
   registerAuthRoutes(app);
@@ -41,6 +45,13 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.get(api.businesses.list.path, async (req, res) => {
     const { category, industry, city, minRating, search } = req.query as any;
+    const cacheKey = `businesses:list:${category || ''}:${industry || ''}:${city || ''}:${minRating || ''}:${search || ''}`;
+    
+    const cached = await cacheGet<any[]>(cacheKey);
+    if (cached) {
+      return res.json(cached);
+    }
+    
     const businesses = await storage.getBusinesses({
       category,
       industry,
@@ -48,16 +59,31 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       minRating: minRating ? Number(minRating) : undefined,
       search
     });
+    await cacheSet(cacheKey, businesses, 60); // Cache for 1 minute
     res.json(businesses);
   });
 
   app.get('/api/businesses/filters', async (req, res) => {
+    const cacheKey = 'businesses:filters';
+    const cached = await cacheGet<any>(cacheKey);
+    if (cached) {
+      return res.json(cached);
+    }
+    
     const options = await storage.getBusinessFilterOptions();
+    await cacheSet(cacheKey, options, 300); // Cache for 5 minutes
     res.json(options);
   });
 
   app.get('/api/businesses/map', async (req, res) => {
+    const cacheKey = 'businesses:map';
+    const cached = await cacheGet<any[]>(cacheKey);
+    if (cached) {
+      return res.json(cached);
+    }
+    
     const mapData = await storage.getBusinessesForMap();
+    await cacheSet(cacheKey, mapData, 60); // Cache for 1 minute
     res.json(mapData);
   });
 
@@ -96,7 +122,16 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   app.get(api.businesses.analytics.path, async (req, res) => {
-    const stats = await storage.getBusinessAnalytics(Number(req.params.id));
+    const businessId = Number(req.params.id);
+    const cacheKey = `businesses:${businessId}:analytics`;
+    
+    const cached = await cacheGet<any>(cacheKey);
+    if (cached) {
+      return res.json(cached);
+    }
+    
+    const stats = await storage.getBusinessAnalytics(businessId);
+    await cacheSet(cacheKey, stats, 120); // Cache for 2 minutes
     res.json(stats);
   });
 
