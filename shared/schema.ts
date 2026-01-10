@@ -383,3 +383,16 @@ export const EXTERNAL_PLATFORMS = {
   flamp: { name: "Flamp", slug: "flamp", logoUrl: "/platforms/flamp.svg" },
   zoon: { name: "Zoon", slug: "zoon", logoUrl: "/platforms/zoon.svg" },
 } as const;
+
+// Site Settings - global site configuration (admin only)
+export const siteSettings = pgTable("site_settings", {
+  id: serial("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedBy: varchar("updated_by"),
+});
+
+export const insertSiteSettingSchema = createInsertSchema(siteSettings).omit({ id: true, updatedAt: true });
+export type SiteSetting = typeof siteSettings.$inferSelect;
+export type InsertSiteSetting = z.infer<typeof insertSiteSettingSchema>;
