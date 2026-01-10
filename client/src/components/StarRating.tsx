@@ -1,6 +1,110 @@
 import { motion } from "framer-motion";
-import { useId, useMemo } from "react";
 
+interface GemRatingProps {
+  rating: number;
+  maxRating?: number;
+  size?: "sm" | "md" | "lg";
+  showValue?: boolean;
+}
+
+const Gem = ({ 
+  filled, 
+  index, 
+  size 
+}: { 
+  filled: boolean; 
+  index: number; 
+  size: "sm" | "md" | "lg";
+}) => {
+  const sizeClasses = {
+    sm: "w-4 h-4",
+    md: "w-6 h-6",
+    lg: "w-8 h-8",
+  };
+
+  const colors = [
+    { filled: "#2563eb", empty: "#93c5fd" },
+    { filled: "#1d4ed8", empty: "#93c5fd" },
+    { filled: "#0d9488", empty: "#99f6e4" },
+    { filled: "#059669", empty: "#6ee7b7" },
+    { filled: "#10b981", empty: "#6ee7b7" },
+  ];
+
+  const color = colors[index % colors.length];
+
+  return (
+    <motion.svg
+      initial={{ scale: 0, rotate: -180 }}
+      animate={{ scale: 1, rotate: 0 }}
+      transition={{ 
+        delay: index * 0.08, 
+        type: "spring", 
+        stiffness: 260, 
+        damping: 20 
+      }}
+      whileHover={{ scale: 1.2, rotate: 15 }}
+      className={`${sizeClasses[size]} ${filled ? "gem-glow" : ""}`}
+      viewBox="0 0 24 24"
+      fill="none"
+      style={{ color: filled ? color.filled : color.empty }}
+    >
+      <motion.path
+        d="M12 2L4 8L12 22L20 8L12 2Z"
+        fill={filled ? color.filled : "transparent"}
+        stroke={filled ? color.filled : color.empty}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ delay: index * 0.08 + 0.2, duration: 0.4 }}
+      />
+      <motion.path
+        d="M4 8H20"
+        stroke={filled ? "rgba(255,255,255,0.4)" : color.empty}
+        strokeWidth="1"
+        strokeLinecap="round"
+      />
+      <motion.path
+        d="M12 2L8 8L12 22"
+        stroke={filled ? "rgba(255,255,255,0.3)" : "transparent"}
+        strokeWidth="0.5"
+        strokeLinecap="round"
+      />
+      <motion.path
+        d="M12 2L16 8L12 22"
+        stroke={filled ? "rgba(0,0,0,0.2)" : "transparent"}
+        strokeWidth="0.5"
+        strokeLinecap="round"
+      />
+    </motion.svg>
+  );
+};
+
+export function GemRating({ 
+  rating, 
+  maxRating = 5, 
+  size = "md",
+  showValue = true 
+}: GemRatingProps) {
+  const gems = Array.from({ length: maxRating }, (_, i) => i < Math.round(rating));
+
+  return (
+    <div className="flex items-center gap-1.5" data-testid="gem-rating">
+      <div className="flex items-center gap-0.5">
+        {gems.map((filled, index) => (
+          <Gem key={index} filled={filled} index={index} size={size} />
+        ))}
+      </div>
+      {showValue && (
+        <span className="ml-1.5 text-sm font-medium text-muted-foreground">
+          {rating.toFixed(1)}
+        </span>
+      )}
+    </div>
+  );
+}
+
+// Wrapper for backwards compatibility with existing code
 interface StarRatingProps {
   rating: number;
   maxStars?: number;
@@ -10,174 +114,22 @@ interface StarRatingProps {
   className?: string;
 }
 
-const sizeMap = {
-  sm: { star: 16, gap: 2, text: "text-xs" },
-  md: { star: 20, gap: 2, text: "text-sm" },
-  lg: { star: 28, gap: 3, text: "text-lg" },
-  xl: { star: 36, gap: 4, text: "text-xl" },
-};
-
 export function StarRating({
   rating,
   maxStars = 5,
   size = "md",
   showValue = false,
-  animated = true,
   className = "",
 }: StarRatingProps) {
-  const { star: starSize, gap, text: textSize } = sizeMap[size];
-  const clampedRating = Math.max(0, Math.min(rating, maxStars));
-  const baseId = useId();
-
-  const stars = useMemo(() => {
-    return Array.from({ length: maxStars }, (_, i) => {
-      const fillPercent = Math.max(0, Math.min(1, clampedRating - i));
-      return { index: i, fillPercent };
-    });
-  }, [maxStars, clampedRating]);
-
+  const mappedSize = size === "xl" ? "lg" : size;
   return (
-    <div className={`inline-flex items-center ${className}`} style={{ gap: `${gap}px` }} data-testid="star-rating">
-      <svg width="0" height="0" style={{ position: 'absolute' }}>
-        <defs>
-          <linearGradient id={`gem-gradient-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#5eead4" />
-            <stop offset="25%" stopColor="#14b8a6" />
-            <stop offset="50%" stopColor="#0d9488" />
-            <stop offset="75%" stopColor="#0f766e" />
-            <stop offset="100%" stopColor="#115e59" />
-          </linearGradient>
-          <linearGradient id={`gem-shine-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#99f6e4" stopOpacity="0.9" />
-            <stop offset="50%" stopColor="#2dd4bf" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#0d9488" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id={`gem-empty-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#e5e7eb" />
-            <stop offset="50%" stopColor="#d1d5db" />
-            <stop offset="100%" stopColor="#9ca3af" />
-          </linearGradient>
-          <filter id={`gem-glow-${baseId}`} x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="1" result="blur" />
-            <feFlood floodColor="#14b8a6" floodOpacity="0.4" result="color" />
-            <feComposite in="color" in2="blur" operator="in" result="glow" />
-            <feMerge>
-              <feMergeNode in="glow" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-      </svg>
-
-      {stars.map(({ index, fillPercent }) => (
-        <GemStar
-          key={index}
-          size={starSize}
-          fillPercent={fillPercent}
-          baseId={baseId}
-          animated={animated}
-          delay={index * 0.06}
-          starIndex={index}
-        />
-      ))}
-
-      {showValue && (
-        <span 
-          className={`ml-1.5 font-semibold ${textSize} text-teal-600 dark:text-teal-400`}
-          data-testid="rating-value"
-        >
-          {rating.toFixed(1)}
-        </span>
-      )}
+    <div className={className}>
+      <GemRating rating={rating} maxRating={maxStars} size={mappedSize} showValue={showValue} />
     </div>
   );
 }
 
-interface GemStarProps {
-  size: number;
-  fillPercent: number;
-  baseId: string;
-  animated: boolean;
-  delay: number;
-  starIndex: number;
-}
-
-function GemStar({ size, fillPercent, baseId, animated, delay, starIndex }: GemStarProps) {
-  const isFilled = fillPercent > 0;
-  const isFullyFilled = fillPercent >= 1;
-  const maskId = `gem-mask-${baseId}-${starIndex}`;
-
-  const gemPath = "M12 2L17 8L12 22L7 8L12 2Z";
-  const gemLeftFacet = "M12 2L7 8L12 14L12 2Z";
-  const gemRightFacet = "M12 2L17 8L12 14L12 2Z";
-  const gemBottomLeft = "M7 8L12 14L12 22L7 8Z";
-  const gemBottomRight = "M17 8L12 14L12 22L17 8Z";
-
-  const StarContent = (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      style={{
-        filter: isFullyFilled ? `url(#gem-glow-${baseId})` : undefined,
-      }}
-    >
-      {isFilled ? (
-        <>
-          <defs>
-            <clipPath id={maskId}>
-              <rect x="0" y="0" width={`${fillPercent * 100}%`} height="100%" />
-            </clipPath>
-          </defs>
-          
-          <path d={gemPath} fill={`url(#gem-empty-${baseId})`} />
-          
-          <g clipPath={`url(#${maskId})`}>
-            <path d={gemLeftFacet} fill="#0d9488" />
-            <path d={gemRightFacet} fill="#14b8a6" />
-            <path d={gemBottomLeft} fill="#0f766e" />
-            <path d={gemBottomRight} fill="#0d9488" />
-            <path d={gemPath} fill={`url(#gem-shine-${baseId})`} opacity="0.6" />
-            {isFullyFilled && (
-              <>
-                <polygon points="12,2 13,5 12,4 11,5" fill="white" opacity="0.7" />
-                <polygon points="9,7 10,8 9,9" fill="white" opacity="0.4" />
-              </>
-            )}
-          </g>
-        </>
-      ) : (
-        <>
-          <path d={gemLeftFacet} fill="#d1d5db" />
-          <path d={gemRightFacet} fill="#e5e7eb" />
-          <path d={gemBottomLeft} fill="#9ca3af" />
-          <path d={gemBottomRight} fill="#d1d5db" />
-        </>
-      )}
-    </svg>
-  );
-
-  if (animated && isFilled) {
-    return (
-      <motion.div
-        initial={{ scale: 0.6, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{
-          type: "spring",
-          stiffness: 400,
-          damping: 15,
-          delay,
-        }}
-      >
-        {StarContent}
-      </motion.div>
-    );
-  }
-
-  return StarContent;
-}
-
+// Interactive version for forms
 interface InteractiveStarRatingProps {
   rating: number;
   onChange: (rating: number) => void;
@@ -193,45 +145,32 @@ export function InteractiveStarRating({
   size = "lg",
   className = "",
 }: InteractiveStarRatingProps) {
-  const { star: starSize, gap } = sizeMap[size];
-  const baseId = useId();
+  const sizeClasses = {
+    sm: "w-6 h-6",
+    md: "w-8 h-8",
+    lg: "w-10 h-10",
+    xl: "w-12 h-12",
+  };
+
+  const colors = [
+    { filled: "#2563eb", empty: "#93c5fd" },
+    { filled: "#1d4ed8", empty: "#93c5fd" },
+    { filled: "#0d9488", empty: "#99f6e4" },
+    { filled: "#059669", empty: "#6ee7b7" },
+    { filled: "#10b981", empty: "#6ee7b7" },
+  ];
 
   return (
     <div 
-      className={`inline-flex items-center ${className}`} 
-      style={{ gap: `${gap * 2}px` }} 
+      className={`flex items-center gap-2 ${className}`}
       data-testid="interactive-star-rating"
       role="radiogroup"
       aria-label="Rating"
     >
-      <svg width="0" height="0" style={{ position: 'absolute' }}>
-        <defs>
-          <linearGradient id={`gem-shine-int-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#99f6e4" stopOpacity="0.9" />
-            <stop offset="50%" stopColor="#2dd4bf" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#0d9488" stopOpacity="0" />
-          </linearGradient>
-          <filter id={`gem-glow-int-${baseId}`} x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="1.5" result="blur" />
-            <feFlood floodColor="#14b8a6" floodOpacity="0.5" result="color" />
-            <feComposite in="color" in2="blur" operator="in" result="glow" />
-            <feMerge>
-              <feMergeNode in="glow" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-      </svg>
-
       {Array.from({ length: maxStars }, (_, i) => {
         const starValue = i + 1;
         const isFilled = starValue <= rating;
-        
-        const gemLeftFacet = "M12 2L7 8L12 14L12 2Z";
-        const gemRightFacet = "M12 2L17 8L12 14L12 2Z";
-        const gemBottomLeft = "M7 8L12 14L12 22L7 8Z";
-        const gemBottomRight = "M17 8L12 14L12 22L17 8Z";
-        const gemPath = "M12 2L17 8L12 22L7 8L12 2Z";
+        const color = colors[i % colors.length];
 
         return (
           <motion.button
@@ -239,7 +178,7 @@ export function InteractiveStarRating({
             type="button"
             onClick={() => onChange(starValue)}
             className="relative cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-2 rounded-sm"
-            whileHover={{ scale: 1.15, y: -2 }}
+            whileHover={{ scale: 1.2, rotate: 15 }}
             whileTap={{ scale: 0.9 }}
             data-testid={`star-button-${starValue}`}
             role="radio"
@@ -247,31 +186,36 @@ export function InteractiveStarRating({
             aria-label={`${starValue} star${starValue > 1 ? 's' : ''}`}
           >
             <svg
-              width={starSize}
-              height={starSize}
+              className={`${sizeClasses[size]} ${isFilled ? "gem-glow" : ""}`}
               viewBox="0 0 24 24"
               fill="none"
-              style={{
-                filter: isFilled ? `url(#gem-glow-int-${baseId})` : undefined,
-              }}
+              style={{ color: isFilled ? color.filled : color.empty }}
             >
-              {isFilled ? (
-                <>
-                  <path d={gemLeftFacet} fill="#0d9488" />
-                  <path d={gemRightFacet} fill="#14b8a6" />
-                  <path d={gemBottomLeft} fill="#0f766e" />
-                  <path d={gemBottomRight} fill="#0d9488" />
-                  <path d={gemPath} fill={`url(#gem-shine-int-${baseId})`} opacity="0.6" />
-                  <polygon points="12,2 13,5 12,4 11,5" fill="white" opacity="0.7" />
-                </>
-              ) : (
-                <>
-                  <path d={gemLeftFacet} fill="#d1d5db" />
-                  <path d={gemRightFacet} fill="#e5e7eb" />
-                  <path d={gemBottomLeft} fill="#9ca3af" />
-                  <path d={gemBottomRight} fill="#d1d5db" />
-                </>
-              )}
+              <path
+                d="M12 2L4 8L12 22L20 8L12 2Z"
+                fill={isFilled ? color.filled : "transparent"}
+                stroke={isFilled ? color.filled : color.empty}
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M4 8H20"
+                stroke={isFilled ? "rgba(255,255,255,0.4)" : color.empty}
+                strokeWidth="1"
+                strokeLinecap="round"
+              />
+              <path
+                d="M12 2L8 8L12 22"
+                stroke={isFilled ? "rgba(255,255,255,0.3)" : "transparent"}
+                strokeWidth="0.5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M12 2L16 8L12 22"
+                stroke={isFilled ? "rgba(0,0,0,0.2)" : "transparent"}
+                strokeWidth="0.5"
+                strokeLinecap="round"
+              />
             </svg>
           </motion.button>
         );

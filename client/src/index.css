@@ -195,3 +195,8 @@
 html {
   scroll-behavior: smooth;
 }
+
+/* Gem rating glow effect */
+.gem-glow {
+  filter: drop-shadow(0 0 6px currentColor);
+}
