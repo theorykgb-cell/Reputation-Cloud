@@ -12,7 +12,8 @@ import {
   UserCircle,
   Shield,
   FileText,
-  AlertTriangle
+  AlertTriangle,
+  Palette
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -43,6 +44,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           <NavLink href="/admin/withdrawals" icon={<Wallet size={20} />} label="Выплаты" active={location === "/admin/withdrawals"} />
           <NavLink href="/admin/appeals" icon={<FileText size={20} />} label="Апелляции" active={location === "/admin/appeals"} />
           <NavLink href="/admin/fraud-reports" icon={<AlertTriangle size={20} />} label="Жалобы" active={location === "/admin/fraud-reports"} />
+          <NavLink href="/admin/appearance" icon={<Palette size={20} />} label="Оформление" active={location === "/admin/appearance"} />
         </div>
 
         <div className="pt-6 border-t border-border">

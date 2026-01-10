@@ -996,5 +996,38 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
+  // Site Settings - Theme (public read)
+  app.get('/api/settings/theme', async (req, res) => {
+    const theme = await storage.getSiteSetting('active_theme') || 'sapphire';
+    res.json({ theme });
+  });
+
+  // Site Settings - Theme (admin write)
+  app.patch('/api/admin/settings/theme', async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+      
+      const userId = (req.user as any).claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: 'Только администраторы могут изменять тему сайта' });
+      }
+      
+      const { theme } = req.body;
+      const validThemes = ['emerald', 'sapphire', 'amber', 'midnight', 'arctic'];
+      
+      if (!validThemes.includes(theme)) {
+        return res.status(400).json({ message: 'Некорректная тема' });
+      }
+      
+      await storage.setSiteSetting('active_theme', theme, userId);
+      res.json({ success: true, theme });
+    } catch (err: any) {
+      console.error('Theme update error:', err);
+      res.status(500).json({ message: 'Ошибка при обновлении темы' });
+    }
+  });
+
   return httpServer;
 }

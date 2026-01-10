@@ -2,7 +2,7 @@ import { db } from "./db";
 import {
   users, businesses, reviews, responses, authors, authorEarnings, withdrawalRequests,
   cities, userPreferences, siteVisits, businessBadges, verificationRequests, trustScoreHistory,
-  reviewAppeals, fraudReports, externalPlatforms, businessExternalRatings,
+  reviewAppeals, fraudReports, externalPlatforms, businessExternalRatings, siteSettings,
   type User, type UpsertUser, type Business, type InsertBusiness,
   type Review, type InsertReview, type Response, type InsertResponse,
   type Author, type InsertAuthor, type AuthorEarning, type InsertAuthorEarning,
@@ -14,7 +14,8 @@ import {
   type ReviewAppeal, type InsertReviewAppeal,
   type FraudReport, type InsertFraudReport,
   type ExternalPlatform, type InsertExternalPlatform,
-  type BusinessExternalRating, type InsertBusinessExternalRating
+  type BusinessExternalRating, type InsertBusinessExternalRating,
+  type SiteSetting
 } from "@shared/schema";
 import { eq, desc, and, or, ilike, sql, gte, isNotNull, asc } from "drizzle-orm";
 
@@ -1212,6 +1213,25 @@ export class DatabaseStorage implements IStorage {
 
   async deleteBusinessExternalRating(id: number): Promise<void> {
     await db.delete(businessExternalRatings).where(eq(businessExternalRatings.id, id));
+  }
+
+  // Site Settings
+  async getSiteSetting(key: string): Promise<string | undefined> {
+    const [setting] = await db.select().from(siteSettings).where(eq(siteSettings.key, key));
+    return setting?.value;
+  }
+
+  async setSiteSetting(key: string, value: string, updatedBy?: string): Promise<SiteSetting> {
+    const existing = await db.select().from(siteSettings).where(eq(siteSettings.key, key));
+    if (existing.length > 0) {
+      const [updated] = await db.update(siteSettings)
+        .set({ value, updatedAt: new Date(), updatedBy })
+        .where(eq(siteSettings.key, key))
+        .returning();
+      return updated;
+    }
+    const [created] = await db.insert(siteSettings).values({ key, value, updatedBy }).returning();
+    return created;
   }
 }
 

@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CityProvider } from "@/contexts/CityContext";
+import { DesignThemeProvider } from "@/contexts/ThemeContext";
 import { Loader2 } from "lucide-react";
 
 // Core pages loaded immediately for fast initial load
@@ -45,6 +46,7 @@ const AdminReviews = lazy(() => import("@/pages/admin/AdminReviews"));
 const AdminWithdrawals = lazy(() => import("@/pages/admin/AdminWithdrawals"));
 const AdminAppeals = lazy(() => import("@/pages/admin/AdminAppeals"));
 const AdminFraudReports = lazy(() => import("@/pages/admin/AdminFraudReports"));
+const AdminAppearance = lazy(() => import("@/pages/admin/AdminAppearance"));
 
 // Loading fallback component
 function PageLoader() {
@@ -103,6 +105,7 @@ function Router() {
       <Route path="/admin/withdrawals">{() => <Suspense fallback={<PageLoader />}><AdminWithdrawals /></Suspense>}</Route>
       <Route path="/admin/appeals">{() => <Suspense fallback={<PageLoader />}><AdminAppeals /></Suspense>}</Route>
       <Route path="/admin/fraud-reports">{() => <Suspense fallback={<PageLoader />}><AdminFraudReports /></Suspense>}</Route>
+      <Route path="/admin/appearance">{() => <Suspense fallback={<PageLoader />}><AdminAppearance /></Suspense>}</Route>
       
       {/* 404 Fallback */}
       <Route component={NotFound} />
@@ -113,12 +116,14 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <CityProvider>
-          <Toaster />
-          <Router />
-        </CityProvider>
-      </TooltipProvider>
+      <DesignThemeProvider>
+        <TooltipProvider>
+          <CityProvider>
+            <Toaster />
+            <Router />
+          </CityProvider>
+        </TooltipProvider>
+      </DesignThemeProvider>
     </QueryClientProvider>
   );
 }
