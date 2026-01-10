@@ -93,6 +93,7 @@ export function Navigation() {
           <NavItem href="/businesses" label="Компании" />
           <NavItem href="/map" label="Карта" />
           <NavItem href="/for-business" label="Для бизнеса" />
+          <NavItem href="/cases" label="Кейсы" />
           <NavItem href="/for-authors" label="Стать автором" />
           {user ? (
             <div className="flex items-center gap-3">
