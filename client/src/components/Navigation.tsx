@@ -47,7 +47,7 @@ export function Navigation() {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
           >
-            <img src={wikickLogo} alt="Wikick" className="h-10 md:h-12 w-auto" />
+            <img src={wikickLogo} alt="Wikick" className="h-14 md:h-16 w-auto" />
           </motion.div>
         </Link>
 
