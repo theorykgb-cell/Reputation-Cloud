@@ -46,6 +46,7 @@ const writeLimiter = rateLimit({
   message: { message: "Слишком много запросов на запись, попробуйте позже" },
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) => ['GET', 'HEAD', 'OPTIONS'].includes(req.method), // Only limit mutating requests
 });
 
 app.use(globalLimiter);
