@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, X, Star, BarChart3, MessageSquare, QrCode, ArrowRight, Sparkles, Shield, Code, Headphones, Users, Crown, Building2, Zap, TrendingUp } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
+import { Check, X, Star, BarChart3, MessageSquare, QrCode, ArrowRight, Sparkles, Shield, Code, Headphones, Users, Crown, Building2, Zap, TrendingUp, Calculator, TrendingDown, AlertTriangle, Wallet } from "lucide-react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 
@@ -96,6 +100,167 @@ const advantages = [
   },
 ];
 
+function LossCalculator() {
+  const [monthlyRevenue, setMonthlyRevenue] = useState<number>(500000);
+  const [currentRating, setCurrentRating] = useState<number>(3.5);
+  const [reviewCount, setReviewCount] = useState<number>(50);
+
+  const ratingImpact = (5 - currentRating) * 0.09;
+  const reviewCountFactor = Math.max(0.5, 1 - (reviewCount / 200));
+  const baseLoss = monthlyRevenue * ratingImpact * reviewCountFactor;
+  
+  const monthlyLoss = Math.round(baseLoss);
+  const yearlyLoss = monthlyLoss * 12;
+  const potentialGain = Math.round(monthlyRevenue * 0.15);
+  const potentialRating = Math.min(5, currentRating + 0.8);
+  const lostCustomers = Math.round((monthlyRevenue / 5000) * ratingImpact * 10);
+  const conversionLoss = Math.round(ratingImpact * 100);
+
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('ru-RU').format(value) + ' ₽';
+  };
+
+  return (
+    <div className="grid lg:grid-cols-2 gap-8">
+      <Card className="glass-card">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Wallet className="h-5 w-5 text-primary" />
+            Данные вашего бизнеса
+          </CardTitle>
+          <CardDescription>
+            Введите параметры для расчёта потерь
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-3">
+            <Label htmlFor="revenue">Месячная выручка (₽)</Label>
+            <Input
+              id="revenue"
+              type="number"
+              value={monthlyRevenue}
+              onChange={(e) => setMonthlyRevenue(Number(e.target.value) || 0)}
+              className="h-12 text-lg"
+              data-testid="input-monthly-revenue"
+            />
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <Label>Текущий рейтинг</Label>
+              <div className="flex items-center gap-1">
+                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                <span className="font-bold text-lg">{currentRating.toFixed(1)}</span>
+              </div>
+            </div>
+            <Slider
+              value={[currentRating]}
+              onValueChange={(v) => setCurrentRating(v[0])}
+              min={1}
+              max={5}
+              step={0.1}
+              className="py-4"
+              data-testid="slider-rating"
+            />
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>1.0</span>
+              <span>3.0</span>
+              <span>5.0</span>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <Label>Количество отзывов</Label>
+              <span className="font-bold">{reviewCount}</span>
+            </div>
+            <Slider
+              value={[reviewCount]}
+              onValueChange={(v) => setReviewCount(v[0])}
+              min={0}
+              max={500}
+              step={5}
+              className="py-4"
+              data-testid="slider-reviews"
+            />
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>0</span>
+              <span>250</span>
+              <span>500+</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="space-y-4">
+        <Card className="border-2 border-red-500/30 bg-red-50/50 dark:bg-red-950/20">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-red-600">
+              <TrendingDown className="h-5 w-5" />
+              Ваши потери
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="text-center p-4 bg-red-100/50 dark:bg-red-900/20 rounded-xl">
+                <div className="text-2xl md:text-3xl font-bold text-red-600" data-testid="stat-monthly-loss">
+                  {formatCurrency(monthlyLoss)}
+                </div>
+                <div className="text-sm text-muted-foreground">в месяц</div>
+              </div>
+              <div className="text-center p-4 bg-red-100/50 dark:bg-red-900/20 rounded-xl">
+                <div className="text-2xl md:text-3xl font-bold text-red-600" data-testid="stat-yearly-loss">
+                  {formatCurrency(yearlyLoss)}
+                </div>
+                <div className="text-sm text-muted-foreground">в год</div>
+              </div>
+            </div>
+            
+            <div className="space-y-2 pt-2">
+              <div className="flex items-center gap-2 text-sm">
+                <AlertTriangle className="h-4 w-4 text-orange-500" />
+                <span>Снижение конверсии: <strong>~{conversionLoss}%</strong></span>
+              </div>
+              <div className="flex items-center gap-2 text-sm">
+                <Users className="h-4 w-4 text-orange-500" />
+                <span>Потеряно клиентов: <strong>~{lostCustomers}/мес</strong></span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-2 border-green-500/30 bg-green-50/50 dark:bg-green-950/20">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-green-600">
+              <TrendingUp className="h-5 w-5" />
+              Потенциал роста с Wikick
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="text-center p-4 bg-green-100/50 dark:bg-green-900/20 rounded-xl">
+              <div className="text-2xl md:text-3xl font-bold text-green-600" data-testid="stat-potential-gain">
+                +{formatCurrency(potentialGain)}
+              </div>
+              <div className="text-sm text-muted-foreground">дополнительно в месяц</div>
+            </div>
+            
+            <div className="space-y-2 pt-2">
+              <div className="flex items-center gap-2 text-sm">
+                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                <span>Целевой рейтинг: <strong>{potentialRating.toFixed(1)}</strong></span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-green-600">
+                <Check className="h-4 w-4" />
+                <span>Достижимо за 3-6 месяцев</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
 export default function ForBusiness() {
   return (
     <div className="min-h-screen bg-background">
@@ -178,8 +343,50 @@ export default function ForBusiness() {
         </div>
       </section>
 
+      {/* Calculator Section */}
+      <section id="calculator" className="py-20">
+        <div className="container mx-auto px-4">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center mb-10"
+          >
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-red-500 to-orange-500 text-white mb-4">
+              <Calculator className="h-7 w-7" />
+            </div>
+            <h2 className="text-3xl font-display font-bold mb-4">
+              Сколько вы <span className="text-red-500">теряете</span> из-за плохих отзывов?
+            </h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto">
+              Исследования показывают, что каждая звезда рейтинга влияет на выручку до 9%. 
+              Рассчитайте свои потери прямо сейчас.
+            </p>
+          </motion.div>
+          
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.2 }}
+            className="max-w-4xl mx-auto"
+          >
+            <LossCalculator />
+          </motion.div>
+          
+          <motion.p 
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            className="text-center text-xs text-muted-foreground mt-6"
+          >
+            * Расчёт основан на исследованиях Harvard Business Review. Результаты могут отличаться.
+          </motion.p>
+        </div>
+      </section>
+
       {/* Pricing */}
-      <section id="pricing" className="py-20">
+      <section id="pricing" className="py-20 bg-secondary/30">
         <div className="container mx-auto px-4">
           <h2 className="text-3xl font-display font-bold text-center mb-4">Тарифные планы</h2>
           <p className="text-muted-foreground text-center mb-12 max-w-2xl mx-auto">

@@ -22,7 +22,6 @@ import Tools from "@/pages/dashboard/Tools";
 import Settings from "@/pages/dashboard/Settings";
 import Verification from "@/pages/dashboard/Verification";
 import ForBusiness from "@/pages/ForBusiness";
-import Calculator from "@/pages/Calculator";
 
 // Author Pages
 import AuthorCabinet from "@/pages/author/AuthorCabinet";
@@ -62,7 +61,6 @@ function Router() {
       <Route path="/businesses/:id" component={BusinessProfile} />
       <Route path="/embed/trust/:id" component={EmbedTrustWidget} />
       <Route path="/for-business" component={ForBusiness} />
-      <Route path="/calculator" component={Calculator} />
       <Route path="/for-authors" component={ForAuthors} />
       <Route path="/author" component={AuthorCabinet} />
       <Route path="/author/register" component={AuthorRegister} />
