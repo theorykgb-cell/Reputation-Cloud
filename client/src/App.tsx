@@ -13,6 +13,7 @@ import NotFound from "@/pages/not-found";
 import { DashboardLayout } from "@/pages/dashboard/DashboardLayout";
 
 // Lazy loaded public pages
+const Auth = lazy(() => import("@/pages/Auth"));
 const Businesses = lazy(() => import("@/pages/Businesses"));
 const BusinessProfile = lazy(() => import("@/pages/BusinessProfile"));
 const Map = lazy(() => import("@/pages/Map"));
@@ -76,6 +77,7 @@ function Router() {
     <Switch>
       {/* Public Routes - Home loads immediately */}
       <Route path="/" component={Home} />
+      <Route path="/auth">{() => <Suspense fallback={<PageLoader />}><Auth /></Suspense>}</Route>
       <Route path="/map">{() => <Suspense fallback={<PageLoader />}><Map /></Suspense>}</Route>
       <Route path="/businesses">{() => <Suspense fallback={<PageLoader />}><Businesses /></Suspense>}</Route>
       <Route path="/businesses/:id">{() => <Suspense fallback={<PageLoader />}><BusinessProfile /></Suspense>}</Route>

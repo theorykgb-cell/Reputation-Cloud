@@ -9,6 +9,7 @@ import connectPg from "connect-pg-simple";
 import { RedisStore } from "connect-redis";
 import { authStorage } from "./storage";
 import { getRedisClient, isRedisAvailable } from "../../redis";
+import { setupMultiAuth } from "./multiAuth";
 
 const getOidcConfig = memoize(
   async () => {
@@ -138,14 +139,11 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/logout", (req, res) => {
     req.logout(() => {
-      res.redirect(
-        client.buildEndSessionUrl(config, {
-          client_id: process.env.REPL_ID!,
-          post_logout_redirect_uri: `${req.protocol}://${req.hostname}`,
-        }).href
-      );
+      res.redirect("/");
     });
   });
+
+  await setupMultiAuth(app);
 }
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
