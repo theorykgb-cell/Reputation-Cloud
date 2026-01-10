@@ -824,7 +824,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const report = await storage.createFraudReport({
         ...validatedData,
         reporterId,
-        evidenceUrl: validatedData.evidenceUrl || null,
+        evidenceUrl: validatedData.evidenceUrl || undefined,
       });
       
       res.status(201).json(report);
