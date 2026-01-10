@@ -11,10 +11,10 @@ interface StarRatingProps {
 }
 
 const sizeMap = {
-  sm: { star: 18, gap: 1, text: "text-xs" },
-  md: { star: 24, gap: 2, text: "text-sm" },
-  lg: { star: 32, gap: 3, text: "text-lg" },
-  xl: { star: 44, gap: 4, text: "text-xl" },
+  sm: { star: 16, gap: 2, text: "text-xs" },
+  md: { star: 20, gap: 2, text: "text-sm" },
+  lg: { star: 28, gap: 3, text: "text-lg" },
+  xl: { star: 36, gap: 4, text: "text-xl" },
 };
 
 export function StarRating({
@@ -40,39 +40,29 @@ export function StarRating({
     <div className={`inline-flex items-center ${className}`} style={{ gap: `${gap}px` }} data-testid="star-rating">
       <svg width="0" height="0" style={{ position: 'absolute' }}>
         <defs>
-          <linearGradient id={`ruby-gradient-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#ff6b8a" />
-            <stop offset="20%" stopColor="#e11d48" />
-            <stop offset="40%" stopColor="#be123c" />
-            <stop offset="60%" stopColor="#e11d48" />
-            <stop offset="80%" stopColor="#f43f5e" />
-            <stop offset="100%" stopColor="#9f1239" />
+          <linearGradient id={`gem-gradient-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#5eead4" />
+            <stop offset="25%" stopColor="#14b8a6" />
+            <stop offset="50%" stopColor="#0d9488" />
+            <stop offset="75%" stopColor="#0f766e" />
+            <stop offset="100%" stopColor="#115e59" />
           </linearGradient>
-          <linearGradient id={`ruby-shine-${baseId}`} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#fecdd3" stopOpacity="0.9" />
-            <stop offset="30%" stopColor="#fb7185" stopOpacity="0.4" />
-            <stop offset="100%" stopColor="#9f1239" stopOpacity="0" />
+          <linearGradient id={`gem-shine-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#99f6e4" stopOpacity="0.9" />
+            <stop offset="50%" stopColor="#2dd4bf" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#0d9488" stopOpacity="0" />
           </linearGradient>
-          <linearGradient id={`chrome-gradient-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#f8f8f8" />
-            <stop offset="25%" stopColor="#d4d4d4" />
-            <stop offset="50%" stopColor="#f0f0f0" />
-            <stop offset="75%" stopColor="#c0c0c0" />
-            <stop offset="100%" stopColor="#a8a8a8" />
+          <linearGradient id={`gem-empty-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#e5e7eb" />
+            <stop offset="50%" stopColor="#d1d5db" />
+            <stop offset="100%" stopColor="#9ca3af" />
           </linearGradient>
-          <filter id={`ruby-glow-${baseId}`} x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="1.5" result="blur" />
-            <feFlood floodColor="#e11d48" floodOpacity="0.6" result="color" />
+          <filter id={`gem-glow-${baseId}`} x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="1" result="blur" />
+            <feFlood floodColor="#14b8a6" floodOpacity="0.4" result="color" />
             <feComposite in="color" in2="blur" operator="in" result="glow" />
             <feMerge>
               <feMergeNode in="glow" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-          <filter id={`chrome-glow-${baseId}`} x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="0.5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
@@ -80,26 +70,20 @@ export function StarRating({
       </svg>
 
       {stars.map(({ index, fillPercent }) => (
-        <RubyStar
+        <GemStar
           key={index}
           size={starSize}
           fillPercent={fillPercent}
           baseId={baseId}
           animated={animated}
-          delay={index * 0.08}
+          delay={index * 0.06}
           starIndex={index}
         />
       ))}
 
       {showValue && (
         <span 
-          className={`ml-2 font-bold ${textSize}`}
-          style={{
-            background: 'linear-gradient(135deg, #fecdd3 0%, #e11d48 30%, #be123c 70%, #9f1239 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            textShadow: '0 1px 2px rgba(225, 29, 72, 0.3)',
-          }}
+          className={`ml-1.5 font-semibold ${textSize} text-teal-600 dark:text-teal-400`}
           data-testid="rating-value"
         >
           {rating.toFixed(1)}
@@ -109,7 +93,7 @@ export function StarRating({
   );
 }
 
-interface RubyStarProps {
+interface GemStarProps {
   size: number;
   fillPercent: number;
   baseId: string;
@@ -118,13 +102,16 @@ interface RubyStarProps {
   starIndex: number;
 }
 
-function RubyStar({ size, fillPercent, baseId, animated, delay, starIndex }: RubyStarProps) {
+function GemStar({ size, fillPercent, baseId, animated, delay, starIndex }: GemStarProps) {
   const isFilled = fillPercent > 0;
   const isFullyFilled = fillPercent >= 1;
-  const maskId = `star-mask-${baseId}-${starIndex}`;
+  const maskId = `gem-mask-${baseId}-${starIndex}`;
 
-  const starPath = "M12 2L14.4 8.2L21 9L16 13.6L17.4 21L12 17.4L6.6 21L8 13.6L3 9L9.6 8.2L12 2Z";
-  const innerPath = "M12 4.5L13.8 9L18.5 9.6L15 12.8L16 18L12 15.5L8 18L9 12.8L5.5 9.6L10.2 9L12 4.5Z";
+  const gemPath = "M12 2L17 8L12 22L7 8L12 2Z";
+  const gemLeftFacet = "M12 2L7 8L12 14L12 2Z";
+  const gemRightFacet = "M12 2L17 8L12 14L12 2Z";
+  const gemBottomLeft = "M7 8L12 14L12 22L7 8Z";
+  const gemBottomRight = "M17 8L12 14L12 22L17 8Z";
 
   const StarContent = (
     <svg
@@ -133,7 +120,7 @@ function RubyStar({ size, fillPercent, baseId, animated, delay, starIndex }: Rub
       viewBox="0 0 24 24"
       fill="none"
       style={{
-        filter: isFullyFilled ? `url(#ruby-glow-${baseId})` : `url(#chrome-glow-${baseId})`,
+        filter: isFullyFilled ? `url(#gem-glow-${baseId})` : undefined,
       }}
     >
       {isFilled ? (
@@ -144,51 +131,28 @@ function RubyStar({ size, fillPercent, baseId, animated, delay, starIndex }: Rub
             </clipPath>
           </defs>
           
-          <path
-            d={starPath}
-            fill={`url(#chrome-gradient-${baseId})`}
-            stroke="#b0b0b0"
-            strokeWidth="0.3"
-          />
+          <path d={gemPath} fill={`url(#gem-empty-${baseId})`} />
           
           <g clipPath={`url(#${maskId})`}>
-            <path
-              d={starPath}
-              fill={`url(#ruby-gradient-${baseId})`}
-              stroke="#9f1239"
-              strokeWidth="0.4"
-            />
-            <path
-              d={innerPath}
-              fill={`url(#ruby-shine-${baseId})`}
-            />
+            <path d={gemLeftFacet} fill="#0d9488" />
+            <path d={gemRightFacet} fill="#14b8a6" />
+            <path d={gemBottomLeft} fill="#0f766e" />
+            <path d={gemBottomRight} fill="#0d9488" />
+            <path d={gemPath} fill={`url(#gem-shine-${baseId})`} opacity="0.6" />
             {isFullyFilled && (
               <>
-                <circle cx="10" cy="7" r="0.8" fill="white" opacity="0.9">
-                  <animate attributeName="opacity" values="0.9;0.4;0.9" dur="2s" repeatCount="indefinite" />
-                </circle>
-                <circle cx="14" cy="10" r="0.5" fill="white" opacity="0.7">
-                  <animate attributeName="opacity" values="0.7;0.3;0.7" dur="1.5s" repeatCount="indefinite" />
-                </circle>
-                <circle cx="8" cy="13" r="0.4" fill="white" opacity="0.6">
-                  <animate attributeName="opacity" values="0.6;0.2;0.6" dur="1.8s" repeatCount="indefinite" />
-                </circle>
+                <polygon points="12,2 13,5 12,4 11,5" fill="white" opacity="0.7" />
+                <polygon points="9,7 10,8 9,9" fill="white" opacity="0.4" />
               </>
             )}
           </g>
         </>
       ) : (
         <>
-          <path
-            d={starPath}
-            fill={`url(#chrome-gradient-${baseId})`}
-            stroke="#b0b0b0"
-            strokeWidth="0.4"
-          />
-          <path
-            d={innerPath}
-            fill="rgba(255,255,255,0.4)"
-          />
+          <path d={gemLeftFacet} fill="#d1d5db" />
+          <path d={gemRightFacet} fill="#e5e7eb" />
+          <path d={gemBottomLeft} fill="#9ca3af" />
+          <path d={gemBottomRight} fill="#d1d5db" />
         </>
       )}
     </svg>
@@ -197,15 +161,14 @@ function RubyStar({ size, fillPercent, baseId, animated, delay, starIndex }: Rub
   if (animated && isFilled) {
     return (
       <motion.div
-        initial={{ scale: 0.6, opacity: 0, rotateY: -30 }}
-        animate={{ scale: 1, opacity: 1, rotateY: 0 }}
+        initial={{ scale: 0.6, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
         transition={{
           type: "spring",
-          stiffness: 300,
-          damping: 12,
+          stiffness: 400,
+          damping: 15,
           delay,
         }}
-        style={{ perspective: "100px" }}
       >
         {StarContent}
       </motion.div>
@@ -243,29 +206,14 @@ export function InteractiveStarRating({
     >
       <svg width="0" height="0" style={{ position: 'absolute' }}>
         <defs>
-          <linearGradient id={`ruby-gradient-int-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#ff6b8a" />
-            <stop offset="20%" stopColor="#e11d48" />
-            <stop offset="40%" stopColor="#be123c" />
-            <stop offset="60%" stopColor="#e11d48" />
-            <stop offset="80%" stopColor="#f43f5e" />
-            <stop offset="100%" stopColor="#9f1239" />
+          <linearGradient id={`gem-shine-int-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#99f6e4" stopOpacity="0.9" />
+            <stop offset="50%" stopColor="#2dd4bf" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#0d9488" stopOpacity="0" />
           </linearGradient>
-          <linearGradient id={`ruby-shine-int-${baseId}`} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#fecdd3" stopOpacity="0.9" />
-            <stop offset="30%" stopColor="#fb7185" stopOpacity="0.4" />
-            <stop offset="100%" stopColor="#9f1239" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id={`chrome-gradient-int-${baseId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#f8f8f8" />
-            <stop offset="25%" stopColor="#d4d4d4" />
-            <stop offset="50%" stopColor="#f0f0f0" />
-            <stop offset="75%" stopColor="#c0c0c0" />
-            <stop offset="100%" stopColor="#a8a8a8" />
-          </linearGradient>
-          <filter id={`ruby-glow-int-${baseId}`} x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="2" result="blur" />
-            <feFlood floodColor="#e11d48" floodOpacity="0.7" result="color" />
+          <filter id={`gem-glow-int-${baseId}`} x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="1.5" result="blur" />
+            <feFlood floodColor="#14b8a6" floodOpacity="0.5" result="color" />
             <feComposite in="color" in2="blur" operator="in" result="glow" />
             <feMerge>
               <feMergeNode in="glow" />
@@ -278,16 +226,20 @@ export function InteractiveStarRating({
       {Array.from({ length: maxStars }, (_, i) => {
         const starValue = i + 1;
         const isFilled = starValue <= rating;
-        const starPath = "M12 2L14.4 8.2L21 9L16 13.6L17.4 21L12 17.4L6.6 21L8 13.6L3 9L9.6 8.2L12 2Z";
-        const innerPath = "M12 4.5L13.8 9L18.5 9.6L15 12.8L16 18L12 15.5L8 18L9 12.8L5.5 9.6L10.2 9L12 4.5Z";
+        
+        const gemLeftFacet = "M12 2L7 8L12 14L12 2Z";
+        const gemRightFacet = "M12 2L17 8L12 14L12 2Z";
+        const gemBottomLeft = "M7 8L12 14L12 22L7 8Z";
+        const gemBottomRight = "M17 8L12 14L12 22L17 8Z";
+        const gemPath = "M12 2L17 8L12 22L7 8L12 2Z";
 
         return (
           <motion.button
             key={i}
             type="button"
             onClick={() => onChange(starValue)}
-            className="relative cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 rounded-sm"
-            whileHover={{ scale: 1.2, rotateZ: 5 }}
+            className="relative cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-2 rounded-sm"
+            whileHover={{ scale: 1.15, y: -2 }}
             whileTap={{ scale: 0.9 }}
             data-testid={`star-button-${starValue}`}
             role="radio"
@@ -300,37 +252,24 @@ export function InteractiveStarRating({
               viewBox="0 0 24 24"
               fill="none"
               style={{
-                filter: isFilled ? `url(#ruby-glow-int-${baseId})` : undefined,
+                filter: isFilled ? `url(#gem-glow-int-${baseId})` : undefined,
               }}
             >
               {isFilled ? (
                 <>
-                  <path
-                    d={starPath}
-                    fill={`url(#ruby-gradient-int-${baseId})`}
-                    stroke="#9f1239"
-                    strokeWidth="0.4"
-                  />
-                  <path
-                    d={innerPath}
-                    fill={`url(#ruby-shine-int-${baseId})`}
-                  />
-                  <circle cx="10" cy="7" r="0.8" fill="white" opacity="0.8" />
-                  <circle cx="14" cy="10" r="0.5" fill="white" opacity="0.6" />
+                  <path d={gemLeftFacet} fill="#0d9488" />
+                  <path d={gemRightFacet} fill="#14b8a6" />
+                  <path d={gemBottomLeft} fill="#0f766e" />
+                  <path d={gemBottomRight} fill="#0d9488" />
+                  <path d={gemPath} fill={`url(#gem-shine-int-${baseId})`} opacity="0.6" />
+                  <polygon points="12,2 13,5 12,4 11,5" fill="white" opacity="0.7" />
                 </>
               ) : (
                 <>
-                  <path
-                    d={starPath}
-                    fill={`url(#chrome-gradient-int-${baseId})`}
-                    stroke="#b0b0b0"
-                    strokeWidth="0.4"
-                    className="transition-all duration-200"
-                  />
-                  <path
-                    d={innerPath}
-                    fill="rgba(255,255,255,0.4)"
-                  />
+                  <path d={gemLeftFacet} fill="#d1d5db" />
+                  <path d={gemRightFacet} fill="#e5e7eb" />
+                  <path d={gemBottomLeft} fill="#9ca3af" />
+                  <path d={gemBottomRight} fill="#d1d5db" />
                 </>
               )}
             </svg>
