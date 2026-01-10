@@ -3,6 +3,7 @@ import {
   users, businesses, reviews, responses, authors, authorEarnings, withdrawalRequests,
   cities, userPreferences, siteVisits, businessBadges, verificationRequests, trustScoreHistory,
   reviewAppeals, fraudReports, externalPlatforms, businessExternalRatings, siteSettings,
+  businessInsights, authorBonuses, reputationTrends,
   type User, type UpsertUser, type Business, type InsertBusiness,
   type Review, type InsertReview, type Response, type InsertResponse,
   type Author, type InsertAuthor, type AuthorEarning, type InsertAuthorEarning,
@@ -15,7 +16,8 @@ import {
   type FraudReport, type InsertFraudReport,
   type ExternalPlatform, type InsertExternalPlatform,
   type BusinessExternalRating, type InsertBusinessExternalRating,
-  type SiteSetting
+  type SiteSetting, type BusinessInsight, type InsertBusinessInsight,
+  type AuthorBonus, type InsertAuthorBonus, type ReputationTrend, type InsertReputationTrend
 } from "@shared/schema";
 import { eq, desc, and, or, ilike, sql, gte, isNotNull, asc } from "drizzle-orm";
 
@@ -1232,6 +1234,105 @@ export class DatabaseStorage implements IStorage {
     }
     const [created] = await db.insert(siteSettings).values({ key, value, updatedBy }).returning();
     return created;
+  }
+
+  // Business Insights
+  async getBusinessInsights(businessId: number): Promise<BusinessInsight[]> {
+    return db.select().from(businessInsights)
+      .where(eq(businessInsights.businessId, businessId))
+      .orderBy(desc(businessInsights.createdAt));
+  }
+
+  async getUnreadInsightsCount(businessId: number): Promise<number> {
+    const result = await db.select({ count: sql<number>`count(*)` })
+      .from(businessInsights)
+      .where(and(eq(businessInsights.businessId, businessId), eq(businessInsights.isRead, false)));
+    return result[0]?.count || 0;
+  }
+
+  async createBusinessInsight(insight: InsertBusinessInsight): Promise<BusinessInsight> {
+    const [created] = await db.insert(businessInsights).values(insight).returning();
+    return created;
+  }
+
+  async markInsightRead(id: number): Promise<void> {
+    await db.update(businessInsights).set({ isRead: true }).where(eq(businessInsights.id, id));
+  }
+
+  async markInsightActioned(id: number): Promise<void> {
+    await db.update(businessInsights).set({ isActioned: true }).where(eq(businessInsights.id, id));
+  }
+
+  // Reviews by business (for AI analysis)
+  async getReviewsByBusiness(businessId: number): Promise<Review[]> {
+    return db.select().from(reviews)
+      .where(eq(reviews.businessId, businessId))
+      .orderBy(desc(reviews.createdAt));
+  }
+
+  // Author Bonuses
+  async getAuthorBonuses(authorId: number): Promise<(AuthorBonus & { business: Business })[]> {
+    const bonuses = await db.select().from(authorBonuses)
+      .where(eq(authorBonuses.authorId, authorId))
+      .orderBy(desc(authorBonuses.createdAt));
+    
+    const result = [];
+    for (const bonus of bonuses) {
+      const [business] = await db.select().from(businesses).where(eq(businesses.id, bonus.businessId));
+      if (business) {
+        result.push({ ...bonus, business });
+      }
+    }
+    return result;
+  }
+
+  async createAuthorBonus(bonus: InsertAuthorBonus): Promise<AuthorBonus> {
+    const [created] = await db.insert(authorBonuses).values(bonus).returning();
+    return created;
+  }
+
+  async redeemAuthorBonus(id: number): Promise<void> {
+    await db.update(authorBonuses)
+      .set({ isRedeemed: true, redeemedAt: new Date() })
+      .where(eq(authorBonuses.id, id));
+  }
+
+  // Reputation Trends
+  async getReputationTrends(businessId: number, days: number = 30): Promise<ReputationTrend[]> {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+    
+    return db.select().from(reputationTrends)
+      .where(and(
+        eq(reputationTrends.businessId, businessId),
+        gte(reputationTrends.date, cutoff)
+      ))
+      .orderBy(asc(reputationTrends.date));
+  }
+
+  async createReputationTrend(trend: InsertReputationTrend): Promise<ReputationTrend> {
+    const [created] = await db.insert(reputationTrends).values(trend).returning();
+    return created;
+  }
+
+  // Update author level based on reviews count
+  async updateAuthorLevel(authorId: number): Promise<Author | undefined> {
+    const [author] = await db.select().from(authors).where(eq(authors.id, authorId));
+    if (!author) return undefined;
+    
+    let newLevel: "novice" | "expert" | "insider" | "elite" = "novice";
+    if (author.reviewsCount >= 100) newLevel = "elite";
+    else if (author.reviewsCount >= 50) newLevel = "insider";
+    else if (author.reviewsCount >= 10) newLevel = "expert";
+    
+    if (author.level !== newLevel) {
+      const [updated] = await db.update(authors)
+        .set({ level: newLevel })
+        .where(eq(authors.id, authorId))
+        .returning();
+      return updated;
+    }
+    return author;
   }
 }
 

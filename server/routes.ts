@@ -1029,5 +1029,173 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
+  // Business AI Insights
+  app.get('/api/businesses/:id/insights', async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+      
+      const businessId = Number(req.params.id);
+      const userId = (req.user as any).claims.sub;
+      
+      const business = await storage.getBusiness(businessId);
+      if (!business) {
+        return res.status(404).json({ message: 'Компания не найдена' });
+      }
+      
+      const user = await storage.getUser(userId);
+      if (business.ownerId !== userId && user?.role !== 'admin') {
+        return res.status(403).json({ message: 'Нет доступа' });
+      }
+      
+      const insights = await storage.getBusinessInsights(businessId);
+      const unreadCount = await storage.getUnreadInsightsCount(businessId);
+      
+      res.json({ insights, unreadCount });
+    } catch (err: any) {
+      console.error('Insights fetch error:', err);
+      res.status(500).json({ message: 'Ошибка при получении инсайтов' });
+    }
+  });
+
+  // Generate new AI insights for a business
+  app.post('/api/businesses/:id/insights/generate', async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+      
+      const businessId = Number(req.params.id);
+      const userId = (req.user as any).claims.sub;
+      
+      const business = await storage.getBusiness(businessId);
+      if (!business) {
+        return res.status(404).json({ message: 'Компания не найдена' });
+      }
+      
+      const user = await storage.getUser(userId);
+      if (business.ownerId !== userId && user?.role !== 'admin') {
+        return res.status(403).json({ message: 'Нет доступа' });
+      }
+      
+      // Import and use AI insights service
+      const { refreshBusinessInsights } = await import('./services/ai-insights');
+      const insights = await refreshBusinessInsights(businessId);
+      
+      res.json({ success: true, insightsGenerated: insights.length });
+    } catch (err: any) {
+      console.error('Insights generation error:', err);
+      res.status(500).json({ message: 'Ошибка при генерации инсайтов' });
+    }
+  });
+
+  // Mark insight as read
+  app.patch('/api/insights/:id/read', async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+      
+      await storage.markInsightRead(Number(req.params.id));
+      res.json({ success: true });
+    } catch (err: any) {
+      console.error('Insight read error:', err);
+      res.status(500).json({ message: 'Ошибка' });
+    }
+  });
+
+  // Mark insight as actioned
+  app.patch('/api/insights/:id/action', async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+      
+      await storage.markInsightActioned(Number(req.params.id));
+      res.json({ success: true });
+    } catch (err: any) {
+      console.error('Insight action error:', err);
+      res.status(500).json({ message: 'Ошибка' });
+    }
+  });
+
+  // Author bonuses for a specific author
+  app.get('/api/author/bonuses', async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+      
+      const userId = (req.user as any).claims.sub;
+      const author = await storage.getAuthorByUserId(userId);
+      
+      if (!author) {
+        return res.json({ bonuses: [] });
+      }
+      
+      const bonuses = await storage.getAuthorBonuses(author.id);
+      res.json({ bonuses });
+    } catch (err: any) {
+      console.error('Author bonuses error:', err);
+      res.status(500).json({ message: 'Ошибка' });
+    }
+  });
+
+  // Create bonus for an author (business owner)
+  app.post('/api/businesses/:id/bonuses', async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+      
+      const businessId = Number(req.params.id);
+      const userId = (req.user as any).claims.sub;
+      
+      const business = await storage.getBusiness(businessId);
+      if (!business) {
+        return res.status(404).json({ message: 'Компания не найдена' });
+      }
+      
+      const user = await storage.getUser(userId);
+      if (business.ownerId !== userId && user?.role !== 'admin') {
+        return res.status(403).json({ message: 'Нет доступа' });
+      }
+      
+      const { authorId, type, title, description, value, code, expiresAt } = req.body;
+      
+      const bonus = await storage.createAuthorBonus({
+        businessId,
+        authorId,
+        type,
+        title,
+        description,
+        value,
+        code,
+        expiresAt: expiresAt ? new Date(expiresAt) : undefined,
+      });
+      
+      res.json(bonus);
+    } catch (err: any) {
+      console.error('Create bonus error:', err);
+      res.status(500).json({ message: 'Ошибка при создании бонуса' });
+    }
+  });
+
+  // Reputation trends for a business
+  app.get('/api/businesses/:id/trends', async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+      
+      const businessId = Number(req.params.id);
+      const userId = (req.user as any).claims.sub;
+      const days = Number(req.query.days) || 30;
+      
+      const business = await storage.getBusiness(businessId);
+      if (!business) {
+        return res.status(404).json({ message: 'Компания не найдена' });
+      }
+      
+      const user = await storage.getUser(userId);
+      if (business.ownerId !== userId && user?.role !== 'admin') {
+        return res.status(403).json({ message: 'Нет доступа' });
+      }
+      
+      const trends = await storage.getReputationTrends(businessId, days);
+      res.json({ trends });
+    } catch (err: any) {
+      console.error('Trends fetch error:', err);
+      res.status(500).json({ message: 'Ошибка при получении трендов' });
+    }
+  });
+
   return httpServer;
 }

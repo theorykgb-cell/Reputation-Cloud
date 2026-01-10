@@ -40,6 +40,12 @@ export const reviews = pgTable("reviews", {
   sentimentScore: integer("sentiment_score"), // 0-100
   sentimentLabel: text("sentiment_label"), // positive, neutral, negative
   proofUrl: text("proof_url"),
+  // Media attachments
+  photoUrls: text("photo_urls"), // JSON array of photo URLs
+  videoUrl: text("video_url"), // Video review URL
+  mediaType: text("media_type", { enum: ["text", "photo", "video"] }).default("text").notNull(),
+  // Quality score from business feedback
+  qualityScore: integer("quality_score"), // 1-5 rating from business
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -90,6 +96,23 @@ export type InsertReview = z.infer<typeof insertReviewSchema>;
 export type Response = typeof responses.$inferSelect;
 export type InsertResponse = z.infer<typeof insertResponseSchema>;
 
+// Author levels/tiers with different payment rates
+export const AUTHOR_LEVELS = {
+  novice: { name: "Новичок", minReviews: 0, paymentMultiplier: 1.0, icon: "User" },
+  expert: { name: "Эксперт", minReviews: 10, paymentMultiplier: 1.25, icon: "Star" },
+  insider: { name: "Инсайдер", minReviews: 50, paymentMultiplier: 1.5, icon: "Crown" },
+  elite: { name: "Элита", minReviews: 100, paymentMultiplier: 2.0, icon: "Award" },
+} as const;
+
+export type AuthorLevel = keyof typeof AUTHOR_LEVELS;
+
+// Payment rates in rubles
+export const REVIEW_PAYMENTS = {
+  base: 150, // Base payment for text review
+  withPhoto: 200, // Payment for review with photos
+  withVideo: 350, // Payment for review with video
+} as const;
+
 // Author system for paid reviews
 export const authors = pgTable("authors", {
   id: serial("id").primaryKey(),
@@ -98,6 +121,10 @@ export const authors = pgTable("authors", {
   totalEarned: integer("total_earned").default(0).notNull(), // Total earned in rubles
   totalWithdrawn: integer("total_withdrawn").default(0).notNull(), // Total withdrawn
   reviewsCount: integer("reviews_count").default(0).notNull(), // Number of approved reviews
+  level: text("level", { enum: ["novice", "expert", "insider", "elite"] }).default("novice").notNull(),
+  videoReviewsCount: integer("video_reviews_count").default(0).notNull(),
+  photoReviewsCount: integer("photo_reviews_count").default(0).notNull(),
+  averageRating: doublePrecision("average_rating"), // Quality rating from businesses
   paymentDetails: text("payment_details"), // Bank card or wallet info
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
@@ -396,3 +423,67 @@ export const siteSettings = pgTable("site_settings", {
 export const insertSiteSettingSchema = createInsertSchema(siteSettings).omit({ id: true, updatedAt: true });
 export type SiteSetting = typeof siteSettings.$inferSelect;
 export type InsertSiteSetting = z.infer<typeof insertSiteSettingSchema>;
+
+// AI-generated business insights
+export const businessInsights = pgTable("business_insights", {
+  id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  type: text("type", { 
+    enum: ["pattern", "recommendation", "trend", "alert", "comparison"] 
+  }).notNull(),
+  category: text("category"), // service, price, quality, timing, staff, etc.
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  severity: text("severity", { enum: ["low", "medium", "high"] }).default("medium").notNull(),
+  actionable: boolean("actionable").default(true).notNull(),
+  suggestedAction: text("suggested_action"),
+  metrics: text("metrics"), // JSON with supporting data
+  affectedReviews: integer("affected_reviews").default(0).notNull(), // How many reviews mentioned this
+  percentageOfTotal: doublePrecision("percentage_of_total"), // What % of reviews this affects
+  isRead: boolean("is_read").default(false).notNull(),
+  isActioned: boolean("is_actioned").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  expiresAt: timestamp("expires_at"), // Some insights may become stale
+});
+
+export const insertBusinessInsightSchema = createInsertSchema(businessInsights).omit({ id: true, createdAt: true });
+export type BusinessInsight = typeof businessInsights.$inferSelect;
+export type InsertBusinessInsight = z.infer<typeof insertBusinessInsightSchema>;
+
+// Business bonuses for review authors (loyalty program)
+export const authorBonuses = pgTable("author_bonuses", {
+  id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  authorId: integer("author_id").references(() => authors.id).notNull(),
+  type: text("type", { enum: ["discount", "freebie", "cashback", "points"] }).notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  value: text("value").notNull(), // "10%", "500 RUB", "Free coffee"
+  code: text("code"), // Promo code if applicable
+  expiresAt: timestamp("expires_at"),
+  isRedeemed: boolean("is_redeemed").default(false).notNull(),
+  redeemedAt: timestamp("redeemed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertAuthorBonusSchema = createInsertSchema(authorBonuses).omit({ id: true, createdAt: true, redeemedAt: true });
+export type AuthorBonus = typeof authorBonuses.$inferSelect;
+export type InsertAuthorBonus = z.infer<typeof insertAuthorBonusSchema>;
+
+// Reputation trends history for tracking changes
+export const reputationTrends = pgTable("reputation_trends", {
+  id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  date: timestamp("date").notNull(),
+  averageRating: doublePrecision("average_rating").notNull(),
+  reviewCount: integer("review_count").notNull(),
+  positivePercentage: doublePrecision("positive_percentage"),
+  negativePercentage: doublePrecision("negative_percentage"),
+  npsScore: integer("nps_score"), // Net Promoter Score
+  responseRate: doublePrecision("response_rate"), // % of reviews responded to
+  avgResponseTime: integer("avg_response_time"), // Hours to respond
+});
+
+export const insertReputationTrendSchema = createInsertSchema(reputationTrends).omit({ id: true });
+export type ReputationTrend = typeof reputationTrends.$inferSelect;
+export type InsertReputationTrend = z.infer<typeof insertReputationTrendSchema>;
