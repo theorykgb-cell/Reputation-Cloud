@@ -1,5 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import express from "express";
+import path from "path";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
@@ -13,6 +15,9 @@ import { initRedis, cacheGet, cacheSet, cacheDelete } from "./redis";
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
   // Initialize Redis first (before auth setup)
   await initRedis();
+  
+  // Serve stock images as static files
+  app.use('/stock_images', express.static(path.join(process.cwd(), 'attached_assets/stock_images')));
   
   // Setup Integrations
   await setupAuth(app);
