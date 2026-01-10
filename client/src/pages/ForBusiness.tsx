@@ -304,7 +304,7 @@ export default function ForBusiness() {
             transition={{ delay: 0.3 }}
             className="flex justify-center gap-4 flex-wrap"
           >
-            <a href="/api/login">
+            <a href="/auth">
               <Button size="lg" className="h-14 px-8 rounded-xl text-lg font-bold" data-testid="button-start-now">
                 Начать бесплатно
                 <ArrowRight className="ml-2 w-5 h-5" />
@@ -508,7 +508,7 @@ export default function ForBusiness() {
           <p className="text-muted-foreground mb-8 max-w-xl mx-auto">
             Присоединяйтесь к тысячам компаний, которые уже управляют своей репутацией с Wikick
           </p>
-          <a href="/api/login">
+          <a href="/auth">
             <Button size="lg" className="h-14 px-10 rounded-xl text-lg font-bold" data-testid="button-cta-start">
               Начать бесплатно
               <ArrowRight className="ml-2 w-5 h-5" />
@@ -572,7 +572,7 @@ function PricingCard({ plan }: { plan: typeof pricingPlans[0] }) {
             </li>
           ))}
         </ul>
-        <a href="/api/login" className="mt-6 block">
+        <a href="/auth" className="mt-6 block">
           <Button 
             className="w-full h-12 rounded-xl font-bold" 
             variant={plan.highlighted ? "default" : "outline"}

@@ -495,7 +495,7 @@ export default function Home() {
             transition={{ delay: 0.2 }}
             className="flex justify-center gap-4 flex-wrap"
           >
-            <a href="/api/login">
+            <a href="/auth">
               <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                 <Button size="lg" variant="secondary" className="font-bold px-10 h-14 rounded-xl shadow-xl">
                   Начать бесплатно

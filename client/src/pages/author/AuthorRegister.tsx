@@ -251,7 +251,7 @@ export default function AuthorRegister() {
                       Для регистрации в программе авторов необходимо войти в систему
                     </p>
                   </div>
-                  <a href="/api/login">
+                  <a href="/auth">
                     <Button size="lg" className="w-full" data-testid="button-login">
                       Войти и стать автором
                       <ArrowRight className="ml-2 h-4 w-4" />

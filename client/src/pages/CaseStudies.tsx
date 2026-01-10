@@ -543,7 +543,7 @@ export default function CaseStudies() {
           <p className="text-primary-foreground/80 mb-8 max-w-xl mx-auto">
             Присоединяйтесь к сотням компаний, которые уже увеличили свою репутацию с Wikick
           </p>
-          <a href="/api/login">
+          <a href="/auth">
             <Button size="lg" variant="secondary" className="h-14 px-8 text-lg font-bold" data-testid="button-start-case">
               Начать бесплатно
               <ArrowRight className="ml-2 w-5 h-5" />

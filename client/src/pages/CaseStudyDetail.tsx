@@ -159,7 +159,7 @@ export default function CaseStudyDetail() {
                 <p className="opacity-90 mb-6 max-w-lg mx-auto">
                   Начните управлять репутацией вашего бизнеса уже сегодня. Бесплатный тариф — навсегда.
                 </p>
-                <a href="/api/login">
+                <a href="/auth">
                   <Button size="lg" variant="secondary" className="h-14 px-8 text-lg font-bold" data-testid="button-start-detail">
                     Начать бесплатно
                     <ArrowRight className="ml-2 w-5 h-5" />

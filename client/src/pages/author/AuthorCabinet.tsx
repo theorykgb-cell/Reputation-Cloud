@@ -95,7 +95,7 @@ export default function AuthorCabinet() {
           <p className="text-muted-foreground mb-6 max-w-md">
             Для доступа к кабинету автора необходимо войти в систему
           </p>
-          <a href="/api/login">
+          <a href="/auth">
             <Button size="lg" data-testid="button-login">Войти</Button>
           </a>
         </div>

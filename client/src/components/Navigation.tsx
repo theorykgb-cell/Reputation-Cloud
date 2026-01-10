@@ -112,7 +112,7 @@ export function Navigation() {
             </div>
           ) : (
             <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-              <Button size="sm" className="rounded-xl bg-gradient-to-r from-primary to-accent hover:opacity-90 border-0" onClick={() => window.location.href = '/api/login'}>
+              <Button size="sm" className="rounded-xl bg-gradient-to-r from-primary to-accent hover:opacity-90 border-0" onClick={() => window.location.href = '/auth'}>
                 Войти
               </Button>
             </motion.div>
