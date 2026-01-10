@@ -276,3 +276,62 @@ export const siteVisits = pgTable("site_visits", {
 export const insertSiteVisitSchema = createInsertSchema(siteVisits).omit({ id: true, createdAt: true });
 export type SiteVisit = typeof siteVisits.$inferSelect;
 export type InsertSiteVisit = z.infer<typeof insertSiteVisitSchema>;
+
+// Review Appeals - for users to contest removed/moderated reviews
+export const reviewAppeals = pgTable("review_appeals", {
+  id: serial("id").primaryKey(),
+  reviewId: integer("review_id"), // Optional - may not have exact ID
+  userId: varchar("user_id"), // If authenticated
+  contactEmail: text("contact_email").notNull(),
+  reason: text("reason").notNull(), // 20-1000 chars
+  status: varchar("status").default("open").notNull(), // open, in_review, resolved
+  adminNotes: text("admin_notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  resolvedAt: timestamp("resolved_at"),
+});
+
+export const insertReviewAppealSchema = createInsertSchema(reviewAppeals)
+  .omit({ id: true, createdAt: true, resolvedAt: true, adminNotes: true, status: true })
+  .extend({
+    contactEmail: z.string().email("Введите корректный email"),
+    reason: z.string().min(20, "Минимум 20 символов").max(1000, "Максимум 1000 символов"),
+  });
+export type ReviewAppeal = typeof reviewAppeals.$inferSelect;
+export type InsertReviewAppeal = z.infer<typeof insertReviewAppealSchema>;
+
+// Fraud Reports - for reporting fake reviews and violations
+export const fraudReports = pgTable("fraud_reports", {
+  id: serial("id").primaryKey(),
+  reporterId: varchar("reporter_id"), // If authenticated
+  violationType: varchar("violation_type").notNull(), // fake_positive, fake_negative, multiple_accounts, bribery, other
+  description: text("description").notNull(), // 50-1500 chars
+  evidenceUrl: text("evidence_url"), // Optional URL to evidence
+  businessId: integer("business_id"), // Optional - related business
+  reviewId: integer("review_id"), // Optional - specific review
+  contactEmail: text("contact_email").notNull(),
+  status: varchar("status").default("open").notNull(), // open, in_review, resolved
+  adminNotes: text("admin_notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  resolvedAt: timestamp("resolved_at"),
+});
+
+export const VIOLATION_TYPES = {
+  fake_positive: "Фейковые положительные отзывы",
+  fake_negative: "Фейковые негативные отзывы (чёрный PR)",
+  multiple_accounts: "Множественные аккаунты",
+  bribery: "Подкуп за отзывы",
+  bot_activity: "Бот-активность",
+  other: "Другое нарушение",
+} as const;
+
+export const insertFraudReportSchema = createInsertSchema(fraudReports)
+  .omit({ id: true, createdAt: true, resolvedAt: true, adminNotes: true, status: true })
+  .extend({
+    contactEmail: z.string().email("Введите корректный email"),
+    description: z.string().min(50, "Минимум 50 символов").max(1500, "Максимум 1500 символов"),
+    violationType: z.enum(["fake_positive", "fake_negative", "multiple_accounts", "bribery", "bot_activity", "other"]),
+    evidenceUrl: z.string().url("Введите корректную ссылку").optional().or(z.literal("")),
+  });
+export type FraudReport = typeof fraudReports.$inferSelect;
+export type InsertFraudReport = z.infer<typeof insertFraudReportSchema>;
+export type ViolationType = keyof typeof VIOLATION_TYPES;

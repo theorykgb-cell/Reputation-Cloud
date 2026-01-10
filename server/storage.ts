@@ -2,6 +2,7 @@ import { db } from "./db";
 import {
   users, businesses, reviews, responses, authors, authorEarnings, withdrawalRequests,
   cities, userPreferences, siteVisits, businessBadges, verificationRequests, trustScoreHistory,
+  reviewAppeals, fraudReports,
   type User, type UpsertUser, type Business, type InsertBusiness,
   type Review, type InsertReview, type Response, type InsertResponse,
   type Author, type InsertAuthor, type AuthorEarning, type InsertAuthorEarning,
@@ -9,7 +10,9 @@ import {
   type City, type UserPreferences, type SiteVisit, type InsertSiteVisit,
   type BusinessBadge, type InsertBusinessBadge,
   type VerificationRequest, type InsertVerificationRequest,
-  type TrustScoreHistory, type InsertTrustScoreHistory
+  type TrustScoreHistory, type InsertTrustScoreHistory,
+  type ReviewAppeal, type InsertReviewAppeal,
+  type FraudReport, type InsertFraudReport
 } from "@shared/schema";
 import { eq, desc, and, or, ilike, sql, gte, isNotNull, asc } from "drizzle-orm";
 
@@ -119,6 +122,16 @@ export interface IStorage {
   getBusinessTrustScore(businessId: number): Promise<{ score: number; components: any }>;
   recordTrustScore(entry: InsertTrustScoreHistory): Promise<TrustScoreHistory>;
   getTrustScoreHistory(businessId: number): Promise<TrustScoreHistory[]>;
+
+  // Review Appeals
+  createReviewAppeal(appeal: InsertReviewAppeal): Promise<ReviewAppeal>;
+  getReviewAppeals(status?: string): Promise<ReviewAppeal[]>;
+  updateReviewAppeal(id: number, data: Partial<ReviewAppeal>): Promise<ReviewAppeal>;
+
+  // Fraud Reports
+  createFraudReport(report: InsertFraudReport): Promise<FraudReport>;
+  getFraudReports(status?: string): Promise<FraudReport[]>;
+  updateFraudReport(id: number, data: Partial<FraudReport>): Promise<FraudReport>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1054,6 +1067,52 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(trustScoreHistory)
       .where(eq(trustScoreHistory.businessId, businessId))
       .orderBy(desc(trustScoreHistory.recordedAt));
+  }
+
+  // Review Appeals
+  async createReviewAppeal(appeal: InsertReviewAppeal): Promise<ReviewAppeal> {
+    const [newAppeal] = await db.insert(reviewAppeals).values(appeal).returning();
+    return newAppeal;
+  }
+
+  async getReviewAppeals(status?: string): Promise<ReviewAppeal[]> {
+    if (status) {
+      return await db.select().from(reviewAppeals)
+        .where(eq(reviewAppeals.status, status))
+        .orderBy(desc(reviewAppeals.createdAt));
+    }
+    return await db.select().from(reviewAppeals).orderBy(desc(reviewAppeals.createdAt));
+  }
+
+  async updateReviewAppeal(id: number, data: Partial<ReviewAppeal>): Promise<ReviewAppeal> {
+    const [updated] = await db.update(reviewAppeals)
+      .set(data)
+      .where(eq(reviewAppeals.id, id))
+      .returning();
+    return updated;
+  }
+
+  // Fraud Reports
+  async createFraudReport(report: InsertFraudReport): Promise<FraudReport> {
+    const [newReport] = await db.insert(fraudReports).values(report).returning();
+    return newReport;
+  }
+
+  async getFraudReports(status?: string): Promise<FraudReport[]> {
+    if (status) {
+      return await db.select().from(fraudReports)
+        .where(eq(fraudReports.status, status))
+        .orderBy(desc(fraudReports.createdAt));
+    }
+    return await db.select().from(fraudReports).orderBy(desc(fraudReports.createdAt));
+  }
+
+  async updateFraudReport(id: number, data: Partial<FraudReport>): Promise<FraudReport> {
+    const [updated] = await db.update(fraudReports)
+      .set(data)
+      .where(eq(fraudReports.id, id))
+      .returning();
+    return updated;
   }
 }
 
