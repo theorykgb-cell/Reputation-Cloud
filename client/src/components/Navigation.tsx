@@ -1,21 +1,9 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { 
-  BarChart3, 
-  Building2, 
-  MessageSquare, 
-  LayoutDashboard, 
-  Settings, 
-  LogOut, 
-  UserCircle,
-  QrCode,
-  ShieldCheck,
-  Menu,
-  X
-} from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
 import { clsx } from "clsx";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { CitySelector } from "@/components/CitySelector";
 import wikickLogo from "@assets/8c0a1289-d122-4be2-bde5-4ce841e1c9b2_1768023410455.png";
 import { useState } from "react";
@@ -33,49 +21,10 @@ export function Navigation() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isBusinessRoute = location.startsWith("/dashboard");
+  const isAdminRoute = location.startsWith("/admin");
 
-  if (isBusinessRoute) {
-    return (
-      <nav className="fixed left-0 top-0 h-full w-64 glass-nav p-6 flex flex-col z-50 max-lg:hidden">
-        <motion.div 
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="flex items-center gap-3 mb-10"
-        >
-          <img src={wikickLogo} alt="Wikick" className="h-48 w-auto" />
-        </motion.div>
-
-        <div className="space-y-1 flex-1">
-          <NavLink href="/dashboard" icon={<LayoutDashboard size={20} />} label="Обзор" active={location === "/dashboard"} delay={0.1} />
-          <NavLink href="/dashboard/reviews" icon={<MessageSquare size={20} />} label="Отзывы" active={location === "/dashboard/reviews"} delay={0.15} />
-          <NavLink href="/dashboard/analytics" icon={<BarChart3 size={20} />} label="Аналитика" active={location === "/dashboard/analytics"} delay={0.2} />
-          <NavLink href="/dashboard/tools" icon={<QrCode size={20} />} label="Инструменты" active={location === "/dashboard/tools"} delay={0.25} />
-          <NavLink href="/dashboard/verification" icon={<ShieldCheck size={20} />} label="Верификация" active={location === "/dashboard/verification"} delay={0.3} />
-          <NavLink href="/dashboard/settings" icon={<Settings size={20} />} label="Настройки" active={location === "/dashboard/settings"} delay={0.35} />
-        </div>
-
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="pt-6 border-t border-border/50"
-        >
-          <div className="flex items-center gap-3 mb-4 px-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-secondary to-muted flex items-center justify-center overflow-hidden">
-               {user?.profileImageUrl ? <img src={user.profileImageUrl} alt="Profile" className="w-full h-full object-cover" /> : <UserCircle className="h-5 w-5 text-muted-foreground" />}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold truncate">{user?.firstName || 'Пользователь'}</p>
-              <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-            </div>
-          </div>
-          <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-destructive rounded-xl" onClick={() => logout()}>
-            <LogOut size={18} className="mr-2" />
-            Выйти
-          </Button>
-        </motion.div>
-      </nav>
-    );
+  if (isBusinessRoute || isAdminRoute) {
+    return null;
   }
 
   const navItems = [
@@ -223,22 +172,3 @@ function NavItem({ href, label }: { href: string; label: string }) {
   );
 }
 
-function NavLink({ href, icon, label, active, delay = 0 }: { href: string; icon: React.ReactNode; label: string; active?: boolean; delay?: number }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, x: -20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay }}
-    >
-      <Link href={href} className={clsx(
-        "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300",
-        active 
-          ? "bg-gradient-to-r from-primary/15 to-accent/10 text-primary shadow-sm border border-primary/20" 
-          : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
-      )}>
-        {icon}
-        {label}
-      </Link>
-    </motion.div>
-  );
-}
