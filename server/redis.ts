@@ -1,8 +1,17 @@
 import { Redis } from "ioredis";
-import { log } from "./index";
 
 let redisClient: Redis | null = null;
 let isRedisConnected = false;
+
+function logRedis(message: string) {
+  const formattedTime = new Date().toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
+  console.log(`${formattedTime} [redis] ${message}`);
+}
 
 export function getRedisClient(): Redis | null {
   return redisClient;
@@ -16,7 +25,7 @@ export async function initRedis(): Promise<Redis | null> {
   const redisUrl = process.env.REDIS_URL;
   
   if (!redisUrl) {
-    log("REDIS_URL not configured, Redis disabled", "redis");
+    logRedis("REDIS_URL not configured, Redis disabled");
     return null;
   }
 
@@ -24,30 +33,55 @@ export async function initRedis(): Promise<Redis | null> {
     redisClient = new Redis(redisUrl, {
       maxRetriesPerRequest: 3,
       enableReadyCheck: true,
-      lazyConnect: true,
+      retryStrategy: (times) => {
+        if (times > 3) return null; // Stop retrying after 3 attempts
+        return Math.min(times * 100, 1000);
+      },
     });
 
-    redisClient.on("ready", () => {
-      log("Connected to Redis", "redis");
-      isRedisConnected = true;
-    });
+    return new Promise((resolve) => {
+      let resolved = false;
+      
+      const timeout = setTimeout(() => {
+        if (!resolved) {
+          resolved = true;
+          logRedis("Redis connection timeout - falling back to PostgreSQL");
+          isRedisConnected = false;
+          redisClient?.disconnect();
+          redisClient = null;
+          resolve(null);
+        }
+      }, 5000);
 
-    redisClient.on("error", (err) => {
-      log(`Redis error: ${err.message}`, "redis");
-      isRedisConnected = false;
-    });
+      redisClient!.on("ready", () => {
+        if (!resolved) {
+          resolved = true;
+          clearTimeout(timeout);
+          logRedis("Connected to Redis");
+          isRedisConnected = true;
+          resolve(redisClient);
+        }
+      });
 
-    redisClient.on("close", () => {
-      log("Redis connection closed", "redis");
-      isRedisConnected = false;
-    });
+      redisClient!.on("error", (err) => {
+        logRedis(`Redis error: ${err.message}`);
+        if (!resolved) {
+          resolved = true;
+          clearTimeout(timeout);
+          isRedisConnected = false;
+          redisClient?.disconnect();
+          redisClient = null;
+          resolve(null); // Resolve with null to allow fallback
+        }
+      });
 
-    await redisClient.connect();
-    isRedisConnected = true;
-    log("Redis initialized successfully", "redis");
-    return redisClient;
+      redisClient!.on("close", () => {
+        logRedis("Redis connection closed");
+        isRedisConnected = false;
+      });
+    });
   } catch (error: any) {
-    log(`Failed to connect to Redis: ${error.message}`, "redis");
+    logRedis(`Failed to connect to Redis: ${error.message}`);
     redisClient = null;
     isRedisConnected = false;
     return null;

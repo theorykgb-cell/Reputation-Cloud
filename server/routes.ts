@@ -114,6 +114,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       
       const userId = (req.user as any).claims.sub; // Replit Auth ID
       const business = await storage.createBusiness({ ...input, ownerId: userId });
+      
+      // Invalidate business list caches
+      await cacheDelete("businesses:*");
+      
       res.status(201).json(business);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
@@ -155,6 +159,13 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     const updated = await storage.updateBusiness(businessId, {
       name, description, category, industry, city, address, website, logoUrl, coverImageUrl, latitude, longitude, phone, openingHours
     });
+    
+    // Invalidate caches for this business and lists
+    await cacheDelete(`businesses:${businessId}:*`);
+    await cacheDelete("businesses:list:*");
+    await cacheDelete("businesses:map");
+    await cacheDelete("businesses:filters");
+    
     res.json(updated);
   });
 
@@ -237,6 +248,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         });
       }
 
+      // Invalidate analytics cache for this business
+      await cacheDelete(`businesses:${input.businessId}:analytics`);
+
       res.status(201).json(review);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
@@ -247,6 +261,12 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.patch(api.reviews.moderate.path, async (req, res) => {
     const status = req.body.status;
     const review = await storage.updateReviewStatus(Number(req.params.id), status);
+    
+    // Invalidate analytics cache for this business
+    if (review) {
+      await cacheDelete(`businesses:${review.businessId}:analytics`);
+    }
+    
     res.json(review);
   });
 
