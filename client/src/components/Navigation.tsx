@@ -31,7 +31,7 @@ export function Navigation() {
           animate={{ opacity: 1, x: 0 }}
           className="flex items-center gap-3 mb-10"
         >
-          <img src={wikickLogo} alt="Wikick" className="h-24 w-auto" />
+          <img src={wikickLogo} alt="Wikick" className="h-48 w-auto" />
         </motion.div>
 
         <div className="space-y-1 flex-1">
@@ -79,7 +79,7 @@ export function Navigation() {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
           >
-            <img src={wikickLogo} alt="Wikick" className="h-20 w-auto" />
+            <img src={wikickLogo} alt="Wikick" className="h-40 w-auto" />
           </motion.div>
         </Link>
 
