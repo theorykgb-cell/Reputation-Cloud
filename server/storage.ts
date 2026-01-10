@@ -220,17 +220,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getBusinessFilterOptions(): Promise<BusinessFilterOptions> {
-    const allBusinesses = await db.select({
-      category: businesses.category,
-      industry: businesses.industry,
-      city: businesses.city,
-    }).from(businesses);
+    // Import comprehensive filter data for all Russian cities, industries, and categories
+    const { CATEGORIES, INDUSTRIES, RUSSIAN_CITIES } = await import("@shared/filter-data");
     
-    const categories = Array.from(new Set(allBusinesses.map(b => b.category).filter((x): x is string => !!x)));
-    const industries = Array.from(new Set(allBusinesses.map(b => b.industry).filter((x): x is string => !!x)));
-    const cities = Array.from(new Set(allBusinesses.map(b => b.city).filter((x): x is string => !!x)));
-    
-    return { categories, industries, cities };
+    return { 
+      categories: CATEGORIES, 
+      industries: INDUSTRIES, 
+      cities: RUSSIAN_CITIES 
+    };
   }
 
   async searchBusinessesFast(term: string): Promise<{ id: number; name: string; category: string; logoUrl: string | null; averageRating: number; reviewCount: number }[]> {
