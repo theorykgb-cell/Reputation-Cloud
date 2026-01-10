@@ -66,6 +66,7 @@ export default function BusinessProfile() {
               src={business.coverImageUrl} 
               alt="Cover" 
               className="absolute inset-0 w-full h-full object-cover"
+              loading="eager"
             />
             <div className="absolute inset-0 bg-black/40" />
           </>
@@ -87,6 +88,7 @@ export default function BusinessProfile() {
                       src={business.logoUrl} 
                       alt={business.name} 
                       className="h-20 w-20 rounded-lg object-cover border border-border flex-shrink-0"
+                      loading="eager"
                     />
                   )}
                   <div>

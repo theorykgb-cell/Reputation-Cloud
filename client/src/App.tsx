@@ -10,6 +10,7 @@ import { Loader2 } from "lucide-react";
 // Core pages loaded immediately for fast initial load
 import Home from "@/pages/Home";
 import NotFound from "@/pages/not-found";
+import { DashboardLayout } from "@/pages/dashboard/DashboardLayout";
 
 // Lazy loaded public pages
 const Businesses = lazy(() => import("@/pages/Businesses"));
@@ -26,8 +27,7 @@ const AuthorCabinet = lazy(() => import("@/pages/author/AuthorCabinet"));
 const ForAuthors = lazy(() => import("@/pages/author/ForAuthors"));
 const AuthorRegister = lazy(() => import("@/pages/author/AuthorRegister"));
 
-// Lazy loaded dashboard pages
-const DashboardLayout = lazy(() => import("@/pages/dashboard/DashboardLayout").then(m => ({ default: m.DashboardLayout })));
+// Lazy loaded dashboard content pages
 const Overview = lazy(() => import("@/pages/dashboard/Overview"));
 const ReviewsManager = lazy(() => import("@/pages/dashboard/ReviewsManager"));
 const Analytics = lazy(() => import("@/pages/dashboard/Analytics"));
@@ -56,8 +56,8 @@ function PageLoader() {
 
 function DashboardRoutes() {
   return (
-    <Suspense fallback={<PageLoader />}>
-      <DashboardLayout>
+    <DashboardLayout>
+      <Suspense fallback={<PageLoader />}>
         <Switch>
           <Route path="/dashboard" component={Overview} />
           <Route path="/dashboard/reviews" component={ReviewsManager} />
@@ -66,47 +66,45 @@ function DashboardRoutes() {
           <Route path="/dashboard/verification" component={Verification} />
           <Route path="/dashboard/settings" component={Settings} />
         </Switch>
-      </DashboardLayout>
-    </Suspense>
+      </Suspense>
+    </DashboardLayout>
   );
 }
 
 function Router() {
   return (
-    <Suspense fallback={<PageLoader />}>
-      <Switch>
-        {/* Public Routes - Home loads immediately */}
-        <Route path="/" component={Home} />
-        <Route path="/map" component={Map} />
-        <Route path="/businesses" component={Businesses} />
-        <Route path="/businesses/:id" component={BusinessProfile} />
-        <Route path="/embed/trust/:id" component={EmbedTrustWidget} />
-        <Route path="/for-business" component={ForBusiness} />
-        <Route path="/cases" component={CaseStudies} />
-        <Route path="/cases/:id" component={CaseStudyDetail} />
-        <Route path="/anti-fraud" component={AntiFraudPolicy} />
-        <Route path="/for-authors" component={ForAuthors} />
-        <Route path="/author" component={AuthorCabinet} />
-        <Route path="/author/register" component={AuthorRegister} />
-        
-        {/* Protected Dashboard Routes */}
-        <Route path="/dashboard/:rest*" component={DashboardRoutes} />
-        <Route path="/dashboard" component={DashboardRoutes} />
-        
-        {/* Admin Routes */}
-        <Route path="/admin" component={AdminOverview} />
-        <Route path="/admin/users" component={AdminUsers} />
-        <Route path="/admin/businesses" component={AdminBusinesses} />
-        <Route path="/admin/authors" component={AdminAuthors} />
-        <Route path="/admin/reviews" component={AdminReviews} />
-        <Route path="/admin/withdrawals" component={AdminWithdrawals} />
-        <Route path="/admin/appeals" component={AdminAppeals} />
-        <Route path="/admin/fraud-reports" component={AdminFraudReports} />
-        
-        {/* 404 Fallback */}
-        <Route component={NotFound} />
-      </Switch>
-    </Suspense>
+    <Switch>
+      {/* Public Routes - Home loads immediately */}
+      <Route path="/" component={Home} />
+      <Route path="/map">{() => <Suspense fallback={<PageLoader />}><Map /></Suspense>}</Route>
+      <Route path="/businesses">{() => <Suspense fallback={<PageLoader />}><Businesses /></Suspense>}</Route>
+      <Route path="/businesses/:id">{() => <Suspense fallback={<PageLoader />}><BusinessProfile /></Suspense>}</Route>
+      <Route path="/embed/trust/:id">{() => <Suspense fallback={<PageLoader />}><EmbedTrustWidget /></Suspense>}</Route>
+      <Route path="/for-business">{() => <Suspense fallback={<PageLoader />}><ForBusiness /></Suspense>}</Route>
+      <Route path="/cases">{() => <Suspense fallback={<PageLoader />}><CaseStudies /></Suspense>}</Route>
+      <Route path="/cases/:id">{() => <Suspense fallback={<PageLoader />}><CaseStudyDetail /></Suspense>}</Route>
+      <Route path="/anti-fraud">{() => <Suspense fallback={<PageLoader />}><AntiFraudPolicy /></Suspense>}</Route>
+      <Route path="/for-authors">{() => <Suspense fallback={<PageLoader />}><ForAuthors /></Suspense>}</Route>
+      <Route path="/author">{() => <Suspense fallback={<PageLoader />}><AuthorCabinet /></Suspense>}</Route>
+      <Route path="/author/register">{() => <Suspense fallback={<PageLoader />}><AuthorRegister /></Suspense>}</Route>
+      
+      {/* Protected Dashboard Routes */}
+      <Route path="/dashboard/:rest*" component={DashboardRoutes} />
+      <Route path="/dashboard" component={DashboardRoutes} />
+      
+      {/* Admin Routes */}
+      <Route path="/admin">{() => <Suspense fallback={<PageLoader />}><AdminOverview /></Suspense>}</Route>
+      <Route path="/admin/users">{() => <Suspense fallback={<PageLoader />}><AdminUsers /></Suspense>}</Route>
+      <Route path="/admin/businesses">{() => <Suspense fallback={<PageLoader />}><AdminBusinesses /></Suspense>}</Route>
+      <Route path="/admin/authors">{() => <Suspense fallback={<PageLoader />}><AdminAuthors /></Suspense>}</Route>
+      <Route path="/admin/reviews">{() => <Suspense fallback={<PageLoader />}><AdminReviews /></Suspense>}</Route>
+      <Route path="/admin/withdrawals">{() => <Suspense fallback={<PageLoader />}><AdminWithdrawals /></Suspense>}</Route>
+      <Route path="/admin/appeals">{() => <Suspense fallback={<PageLoader />}><AdminAppeals /></Suspense>}</Route>
+      <Route path="/admin/fraud-reports">{() => <Suspense fallback={<PageLoader />}><AdminFraudReports /></Suspense>}</Route>
+      
+      {/* 404 Fallback */}
+      <Route component={NotFound} />
+    </Switch>
   );
 }
 

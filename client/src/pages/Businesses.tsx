@@ -271,6 +271,7 @@ export default function Businesses() {
                           src={business.coverImageUrl} 
                           alt="" 
                           className="absolute inset-0 w-full h-full object-cover"
+                          loading="lazy"
                         />
                         <div className="absolute inset-0 bg-black/30" />
                       </>
@@ -283,6 +284,7 @@ export default function Businesses() {
                           src={business.logoUrl} 
                           alt={business.name} 
                           className="w-20 h-20 rounded-2xl shadow-sm object-cover border-2 border-white/50"
+                          loading="lazy"
                         />
                       ) : (
                         <div className="w-20 h-20 bg-white rounded-2xl shadow-sm flex items-center justify-center text-3xl font-bold text-primary">
