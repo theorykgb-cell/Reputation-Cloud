@@ -10,12 +10,12 @@ import {
   LogOut, 
   UserCircle,
   QrCode,
-  Sparkles,
   ShieldCheck
 } from "lucide-react";
 import { clsx } from "clsx";
 import { motion } from "framer-motion";
 import { CitySelector } from "@/components/CitySelector";
+import wikickLogo from "@assets/b34bc645-e1de-4e00-9586-b8e98a1198db_1768023199887.png";
 
 export function Navigation() {
   const [location] = useLocation();
@@ -31,10 +31,7 @@ export function Navigation() {
           animate={{ opacity: 1, x: 0 }}
           className="flex items-center gap-3 mb-10"
         >
-          <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center glow-primary">
-            <Sparkles className="h-5 w-5 text-white" />
-          </div>
-          <span className="font-display font-bold text-xl tracking-tight">Wikick</span>
+          <img src={wikickLogo} alt="Wikick" className="h-10 w-auto" />
         </motion.div>
 
         <div className="space-y-1 flex-1">
@@ -79,13 +76,11 @@ export function Navigation() {
       <div className="container flex h-16 items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2.5 font-display font-bold text-xl hover:opacity-90 transition-opacity">
           <motion.div 
-            whileHover={{ scale: 1.05, rotate: 5 }}
+            whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center glow-primary"
           >
-            <Sparkles className="h-5 w-5 text-white" />
+            <img src={wikickLogo} alt="Wikick" className="h-9 w-auto" />
           </motion.div>
-          <span className="text-gradient">Wikick</span>
         </Link>
 
         <div className="flex items-center gap-6">

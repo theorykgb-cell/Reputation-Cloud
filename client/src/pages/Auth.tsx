@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Loader2, Mail, User, Building2, PenTool } from "lucide-react";
 import { SiTelegram } from "react-icons/si";
+import wikickLogo from "@assets/b34bc645-e1de-4e00-9586-b8e98a1198db_1768023199887.png";
 
 declare global {
   interface Window {
@@ -181,7 +182,9 @@ export default function Auth() {
     <div className="min-h-screen bg-gradient-to-br from-teal-50 via-white to-cyan-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800 flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">Wikick</CardTitle>
+          <div className="flex justify-center mb-2">
+            <img src={wikickLogo} alt="Wikick" className="h-12 w-auto" />
+          </div>
           <CardDescription>Платформа управления репутацией</CardDescription>
         </CardHeader>
         <CardContent>
