@@ -197,7 +197,15 @@ export const api = {
       update: {
         method: 'PATCH' as const,
         path: '/api/admin/reviews/:id',
-        input: z.object({ status: z.enum(['pending', 'published', 'flagged']).optional(), text: z.string().optional() }),
+        input: z.object({ 
+          status: z.enum(['pending', 'published', 'flagged']).optional(), 
+          text: z.string().optional(),
+          rating: z.number().min(1).max(5).optional(),
+          category: z.string().optional(),
+          sentimentLabel: z.enum(['positive', 'neutral', 'negative']).optional(),
+          sentimentScore: z.number().min(0).max(100).optional(),
+          createdAt: z.string().optional(),
+        }),
         responses: { 200: z.custom<typeof reviews.$inferSelect>(), 401: errorSchemas.unauthorized, 404: errorSchemas.notFound },
       },
       delete: {

@@ -28,6 +28,7 @@ export default function AdminReviews() {
     category: '',
     sentimentLabel: 'neutral' as 'positive' | 'neutral' | 'negative',
     sentimentScore: 50,
+    createdAt: '',
   });
   
   const { data: reviews, isLoading } = useQuery<ReviewWithRelations[]>({
@@ -64,6 +65,7 @@ export default function AdminReviews() {
       category: review.category || '',
       sentimentLabel: (review.sentimentLabel as 'positive' | 'neutral' | 'negative') || 'neutral',
       sentimentScore: review.sentimentScore || 50,
+      createdAt: review.createdAt ? new Date(review.createdAt).toISOString().slice(0, 16) : '',
     });
   };
 
@@ -77,6 +79,8 @@ export default function AdminReviews() {
       if (editForm.category !== (editingReview.category || '')) updates.category = editForm.category;
       if (editForm.sentimentLabel !== (editingReview.sentimentLabel || 'neutral')) updates.sentimentLabel = editForm.sentimentLabel;
       if (editForm.sentimentScore !== (editingReview.sentimentScore || 50)) updates.sentimentScore = editForm.sentimentScore;
+      const originalDate = editingReview.createdAt ? new Date(editingReview.createdAt).toISOString().slice(0, 16) : '';
+      if (editForm.createdAt && editForm.createdAt !== originalDate) updates.createdAt = editForm.createdAt;
       
       if (Object.keys(updates).length > 0) {
         updateReviewMutation.mutate({ id: editingReview.id, data: updates });
@@ -294,6 +298,16 @@ export default function AdminReviews() {
                   data-testid="input-edit-sentiment-score"
                 />
               </div>
+            </div>
+            
+            <div className="space-y-2">
+              <Label>Дата создания отзыва</Label>
+              <Input
+                type="datetime-local"
+                value={editForm.createdAt}
+                onChange={(e) => setEditForm({ ...editForm, createdAt: e.target.value })}
+                data-testid="input-edit-date"
+              />
             </div>
           </div>
           <DialogFooter>

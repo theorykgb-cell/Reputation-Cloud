@@ -464,7 +464,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateReview(id: number, data: any): Promise<Review> {
-    const [updated] = await db.update(reviews).set(data).where(eq(reviews.id, id)).returning();
+    const updateData = { ...data };
+    if (updateData.createdAt && typeof updateData.createdAt === 'string') {
+      updateData.createdAt = new Date(updateData.createdAt);
+    }
+    const [updated] = await db.update(reviews).set(updateData).where(eq(reviews.id, id)).returning();
     return updated;
   }
 
