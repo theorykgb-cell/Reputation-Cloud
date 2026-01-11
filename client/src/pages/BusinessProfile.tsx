@@ -528,6 +528,7 @@ function AskQuestionDialog({ businessId }: { businessId: number }) {
       setQuestion("");
       setOpen(false);
       queryClient.invalidateQueries({ queryKey: ['/api/businesses', businessId, 'questions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/questions'] });
     },
     onError: (error: Error) => {
       toast({ title: "Ошибка", description: error.message, variant: "destructive" });
