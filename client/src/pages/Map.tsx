@@ -1,8 +1,8 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearch } from 'wouter';
-import { motion } from 'framer-motion';
-import { MapPin, Phone, Clock, Building2, ChevronRight, Search, Filter, Navigation as NavIcon } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { MapPin, Phone, Clock, Building2, ChevronRight, Search, Filter, Navigation as NavIcon, ChevronUp, ChevronDown, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -214,15 +214,62 @@ function MapControls({
   );
 }
 
-function BusinessList({ businesses, selectedId, onSelect }: { 
+function MobileCompactCard({ business, onClick, onClose }: { 
+  business: MapBusiness; 
+  onClick: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 20 }}
+      className="bg-background/95 backdrop-blur-sm rounded-xl shadow-xl p-3"
+    >
+      <div className="flex items-center gap-3">
+        {business.logoUrl ? (
+          <img src={business.logoUrl} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />
+        ) : (
+          <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
+            <Building2 className="w-5 h-5 text-muted-foreground" />
+          </div>
+        )}
+        <div className="flex-1 min-w-0">
+          <h3 className="font-medium text-sm truncate">{business.name}</h3>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <StarRating rating={business.averageRating || 0} size="sm" showValue animated={false} />
+            <span>{business.reviewCount || 0} отз.</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-1">
+          <Link href={`/businesses/${business.id}`}>
+            <Button size="sm" variant="default" data-testid={`link-mobile-business-${business.id}`}>
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+          </Link>
+          <Button size="sm" variant="ghost" onClick={onClose} data-testid="button-close-card">
+            <X className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function BusinessList({ businesses, selectedId, onSelect, onClearSelection }: { 
   businesses: MapBusiness[]; 
   selectedId: number | null;
   onSelect: (business: MapBusiness) => void;
+  onClearSelection: () => void;
 }) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const selectedCardRef = useRef<HTMLDivElement>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
   
-  // Sort businesses to put selected one at the top
+  const selectedBusiness = useMemo(() => {
+    return businesses.find(b => b.id === selectedId);
+  }, [businesses, selectedId]);
+  
   const sortedBusinesses = useMemo(() => {
     if (selectedId === null) return businesses;
     const selected = businesses.find(b => b.id === selectedId);
@@ -230,41 +277,126 @@ function BusinessList({ businesses, selectedId, onSelect }: {
     return selected ? [selected, ...others] : businesses;
   }, [businesses, selectedId]);
   
-  // Scroll to top when a business is selected
   useEffect(() => {
     if (selectedId !== null && scrollContainerRef.current) {
       scrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [selectedId]);
-  
+
   return (
-    <div className="absolute bottom-4 left-4 right-4 z-[50] md:left-auto md:top-20 md:bottom-4 md:w-96">
-      <Card className="bg-background/95 backdrop-blur-sm shadow-xl max-h-[300px] md:max-h-[calc(100vh-120px)] overflow-hidden flex flex-col">
-        <div className="p-3 border-b flex items-center gap-2">
-          <Building2 className="w-4 h-4 text-primary" />
-          <span className="font-medium text-sm">Компании на карте</span>
-          <Badge variant="secondary" className="ml-auto">{businesses.length}</Badge>
-        </div>
-        <div ref={scrollContainerRef} className="overflow-y-auto flex-1 p-2 space-y-2">
-          {sortedBusinesses.map(business => (
-            <div key={business.id} ref={selectedId === business.id ? selectedCardRef : null}>
-              <BusinessCard
-                business={business}
-                isSelected={selectedId === business.id}
-                onClick={() => onSelect(business)}
-              />
-            </div>
-          ))}
-          {businesses.length === 0 && (
-            <div className="p-6 text-center text-muted-foreground text-sm">
-              <MapPin className="w-8 h-8 mx-auto mb-2 opacity-50" />
-              <p>Нет компаний с указанным местоположением</p>
-              <p className="text-xs mt-1">Попробуйте изменить фильтры</p>
-            </div>
+    <>
+      {/* Mobile: Compact bottom bar */}
+      <div className="md:hidden absolute bottom-4 left-4 right-4 z-[50]">
+        <AnimatePresence mode="wait">
+          {selectedBusiness ? (
+            <MobileCompactCard 
+              key="selected"
+              business={selectedBusiness} 
+              onClick={() => onSelect(selectedBusiness)}
+              onClose={onClearSelection}
+            />
+          ) : (
+            <motion.div
+              key="list-toggle"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 20 }}
+            >
+              <Card 
+                className="bg-background/95 backdrop-blur-sm shadow-xl cursor-pointer"
+                onClick={() => setIsExpanded(!isExpanded)}
+              >
+                <div className="p-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-primary" />
+                    <span className="font-medium text-sm">Компании</span>
+                    <Badge variant="secondary">{businesses.length}</Badge>
+                  </div>
+                  <Button size="sm" variant="ghost" data-testid="button-toggle-list">
+                    {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
+                  </Button>
+                </div>
+                
+                <AnimatePresence>
+                  {isExpanded && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="max-h-[200px] overflow-y-auto p-2 pt-0 space-y-2">
+                        {businesses.slice(0, 10).map(business => (
+                          <button
+                            key={business.id}
+                            className="w-full flex items-center gap-2 p-2 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onSelect(business);
+                              setIsExpanded(false);
+                            }}
+                            data-testid={`button-select-business-${business.id}`}
+                          >
+                            {business.logoUrl ? (
+                              <img src={business.logoUrl} alt="" className="w-8 h-8 rounded object-cover" />
+                            ) : (
+                              <div className="w-8 h-8 rounded bg-muted flex items-center justify-center">
+                                <Building2 className="w-4 h-4 text-muted-foreground" />
+                              </div>
+                            )}
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">{business.name}</p>
+                              <p className="text-xs text-muted-foreground">{business.category}</p>
+                            </div>
+                            {business.subscriptionPlan === 'business' && (
+                              <Badge className="text-xs bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0">П</Badge>
+                            )}
+                          </button>
+                        ))}
+                        {businesses.length > 10 && (
+                          <p className="text-xs text-center text-muted-foreground py-2">
+                            И ещё {businesses.length - 10} компаний...
+                          </p>
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </Card>
+            </motion.div>
           )}
-        </div>
-      </Card>
-    </div>
+        </AnimatePresence>
+      </div>
+
+      {/* Desktop: Full sidebar */}
+      <div className="hidden md:block absolute top-20 bottom-4 right-4 w-96 z-[50]">
+        <Card className="bg-background/95 backdrop-blur-sm shadow-xl h-full overflow-hidden flex flex-col">
+          <div className="p-3 border-b flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-primary" />
+            <span className="font-medium text-sm">Компании на карте</span>
+            <Badge variant="secondary" className="ml-auto">{businesses.length}</Badge>
+          </div>
+          <div ref={scrollContainerRef} className="overflow-y-auto flex-1 p-2 space-y-2">
+            {sortedBusinesses.map(business => (
+              <div key={business.id} ref={selectedId === business.id ? selectedCardRef : null}>
+                <BusinessCard
+                  business={business}
+                  isSelected={selectedId === business.id}
+                  onClick={() => onSelect(business)}
+                />
+              </div>
+            ))}
+            {businesses.length === 0 && (
+              <div className="p-6 text-center text-muted-foreground text-sm">
+                <MapPin className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                <p>Нет компаний с указанным местоположением</p>
+                <p className="text-xs mt-1">Попробуйте изменить фильтры</p>
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+    </>
   );
 }
 
@@ -414,6 +546,7 @@ export default function Map() {
               businesses={filteredBusinesses}
               selectedId={selectedBusinessId}
               onSelect={handleBusinessSelect}
+              onClearSelection={() => setSelectedBusinessId(null)}
             />
           </>
         )}
