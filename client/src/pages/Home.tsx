@@ -452,8 +452,22 @@ export default function Home() {
                           +{Math.floor(Math.random() * 20 + 5)}%
                         </Badge>
                       )}
+                      {/* Company Logo */}
+                      <div className="absolute -bottom-6 left-4">
+                        {business.logoUrl ? (
+                          <img 
+                            src={business.logoUrl} 
+                            alt={business.name}
+                            className="w-14 h-14 rounded-xl object-cover border-4 border-card shadow-lg bg-card"
+                          />
+                        ) : (
+                          <div className="w-14 h-14 rounded-xl bg-card border-4 border-card shadow-lg flex items-center justify-center text-lg font-bold text-primary">
+                            {business.name?.substring(0, 2).toUpperCase() || "B"}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className="p-4">
+                    <div className="p-4 pt-8">
                       <h3 className="font-bold text-lg group-hover:text-primary transition-colors line-clamp-1 mb-1">
                         {business.name}
                       </h3>
