@@ -9,6 +9,7 @@ interface MapMarker {
   description?: string;
   onClick?: () => void;
   isPremium?: boolean;
+  rating?: number;
 }
 
 interface YandexMapProps {
@@ -116,8 +117,29 @@ export const YandexMap = forwardRef<YandexMapRef, YandexMapProps>(({
         </svg>
       `;
       
+      const displayRating = marker.rating !== undefined ? marker.rating.toFixed(1) : '';
+      const labelHtml = marker.title ? `
+        <div style="
+          position: absolute;
+          left: ${size + 4}px;
+          top: 50%;
+          transform: translateY(-50%);
+          background: rgba(255,255,255,0.95);
+          padding: 2px 6px;
+          border-radius: 4px;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+          white-space: nowrap;
+          font-size: 11px;
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+          pointer-events: none;
+        ">
+          <div style="font-weight: 600; color: #1f2937; max-width: 120px; overflow: hidden; text-overflow: ellipsis;">${marker.title}</div>
+          ${displayRating ? `<div style="color: #6b7280; display: flex; align-items: center; gap: 2px;"><span style="color: #f59e0b;">★</span> ${displayRating}</div>` : ''}
+        </div>
+      ` : '';
+      
       const iconLayout = ymaps.templateLayoutFactory.createClass(
-        '<div style="cursor:pointer;">' + gemSvg + '</div>'
+        `<div style="cursor:pointer; position: relative;">${gemSvg}${labelHtml}</div>`
       );
       
       const placemark = new ymaps.Placemark(

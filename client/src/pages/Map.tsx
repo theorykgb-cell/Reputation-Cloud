@@ -493,6 +493,7 @@ export default function Map() {
       longitude: b.longitude!,
       title: b.name,
       isPremium: b.subscriptionPlan === 'business',
+      rating: b.averageRating,
     }));
   }, [filteredBusinesses]);
 
