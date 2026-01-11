@@ -1524,7 +1524,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   // SEO: Dynamic sitemap.xml
   app.get('/sitemap.xml', async (req, res) => {
     try {
-      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      const protocol = req.get('X-Forwarded-Proto') || req.protocol || 'https';
+      const baseUrl = `${protocol}://${req.get('host')}`;
       const businesses = await storage.getBusinesses({});
       
       let sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -1579,7 +1580,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   // SEO: robots.txt
   app.get('/robots.txt', (req, res) => {
-    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const protocol = req.get('X-Forwarded-Proto') || req.protocol || 'https';
+    const baseUrl = `${protocol}://${req.get('host')}`;
     const robotsTxt = `User-agent: *
 Allow: /
 Disallow: /admin

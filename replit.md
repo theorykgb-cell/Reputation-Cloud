@@ -91,3 +91,12 @@ Design style: iOS 26 inspired with glassmorphism, modern animations, vibrant tea
 - `lucide-react`: Icon library
 - `date-fns`: Date formatting
 - `framer-motion`: Animations and transitions
+- `react-helmet-async`: Dynamic meta tags for SEO
+
+### SEO Implementation
+- **Meta Tags**: Dynamic page titles and descriptions via `react-helmet-async`
+- **Structured Data**: JSON-LD schemas for LocalBusiness, AggregateRating, Review, Breadcrumb, Organization, FAQ
+- **Sitemap**: Dynamic `/sitemap.xml` endpoint listing all businesses
+- **Robots**: `/robots.txt` with crawl directives and sitemap reference
+- **Open Graph/Twitter**: Social sharing meta tags for all key pages
+- **SEO Component**: `client/src/components/SEO.tsx` with reusable SEO and JSON-LD components
