@@ -756,8 +756,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   // Admin: Verification management
   app.get('/api/admin/verification-requests', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
-    const user = req.user as any;
-    if (user.role !== 'admin') return res.status(403).json({ message: "Admin access required" });
+    const userId = (req.user as any).claims?.sub || (req.user as any).id;
+    const user = await storage.getUser(userId);
+    if (!user || user.role !== 'admin') return res.status(403).json({ message: "Admin access required" });
     
     const { status } = req.query;
     const requests = await storage.getVerificationRequests(undefined, status as string);
@@ -775,8 +776,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.patch('/api/admin/verification-requests/:id', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
-    const user = req.user as any;
-    if (user.role !== 'admin') return res.status(403).json({ message: "Admin access required" });
+    const userId = (req.user as any).claims?.sub || (req.user as any).id;
+    const user = await storage.getUser(userId);
+    if (!user || user.role !== 'admin') return res.status(403).json({ message: "Admin access required" });
     
     const requestId = Number(req.params.id);
     const { status, adminNotes } = req.body;
@@ -784,7 +786,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     const updated = await storage.updateVerificationRequest(requestId, {
       status,
       adminNotes,
-      reviewedBy: user.claims?.sub || user.id,
+      reviewedBy: user.id,
     });
     
     // If approved, update business verified status and award badge
