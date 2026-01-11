@@ -31,6 +31,33 @@ export default function Overview() {
     { name: 'Негативные', value: analytics.sentimentBreakdown.negative || 0, color: '#ef4444' },
   ] : [];
 
+  const getMainInsight = () => {
+    if (!analytics || analytics.totalReviews === 0) {
+      return 'Начните собирать отзывы';
+    }
+    const positivePercent = Math.round((analytics.sentimentBreakdown.positive / analytics.totalReviews) * 100);
+    if (analytics.sentimentBreakdown.positive > analytics.sentimentBreakdown.negative) {
+      return `${positivePercent}% положительных отзывов`;
+    }
+    return `${analytics.sentimentBreakdown.negative} негативных отзывов требуют внимания`;
+  };
+
+  const getStats = () => {
+    if (!analytics) return 'Данные загружаются...';
+    return `${analytics.sentimentBreakdown.positive} позитивных, ${analytics.sentimentBreakdown.neutral} нейтральных, ${analytics.sentimentBreakdown.negative} негативных`;
+  };
+
+  const getTip = () => {
+    if (!analytics) return 'Продолжайте собирать отзывы для улучшения репутации';
+    if (analytics.nps < 50) {
+      return 'Рекомендуем отвечать на отзывы быстрее для повышения NPS';
+    }
+    if (analytics.averageRating >= 4.5) {
+      return 'Отличная работа! Ваш рейтинг на высоком уровне';
+    }
+    return 'Продолжайте собирать отзывы для улучшения репутации';
+  };
+
   return (
     <>
       <div className="mb-8">
@@ -38,29 +65,27 @@ export default function Overview() {
         <p className="text-muted-foreground">Добро пожаловать! Вот что происходит с вашим бизнесом сегодня.</p>
       </div>
 
-      {/* KPI Cards */}
       <div className="grid md:grid-cols-3 gap-6 mb-8">
         <KPICard 
           title="Всего отзывов" 
           value={analytics?.totalReviews || 0} 
           icon={<MessageSquare className="h-5 w-5 text-blue-500" />}
-          trend="+12% с прошлого месяца"
+          trend={`${analytics?.totalReviews || 0} всего`}
         />
         <KPICard 
           title="Средний рейтинг" 
           value={analytics?.averageRating?.toFixed(1) || "0.0"} 
           icon={<Star className="h-5 w-5 text-yellow-500" />}
-          trend="+0.2 с прошлого месяца"
+          trend={analytics?.averageRating ? (analytics.averageRating >= 4 ? "Хорошо" : "Можно улучшить") : "Нет данных"}
         />
         <KPICard 
           title="Индекс NPS" 
           value={analytics?.nps || 0} 
           icon={<Users className="h-5 w-5 text-purple-500" />}
-          trend="+5 пунктов с прошлого месяца"
+          trend={analytics?.nps ? (analytics.nps >= 50 ? "Отлично" : analytics.nps >= 0 ? "Хорошо" : "Требует внимания") : "Нет данных"}
         />
       </div>
 
-      {/* Charts Section */}
       <div className="grid md:grid-cols-2 gap-8">
         <Card className="shadow-sm border-border/60">
           <CardHeader>
@@ -96,16 +121,16 @@ export default function Overview() {
             <div className="space-y-6">
               <div>
                 <h4 className="font-medium text-white/80 mb-1">Главное</h4>
-                <p className="text-2xl font-bold">Частота ответов выросла на 15%</p>
+                <p className="text-2xl font-bold">{getMainInsight()}</p>
               </div>
               <div>
-                <h4 className="font-medium text-white/80 mb-1">Задачи</h4>
-                <p className="text-lg">У вас 3 новых отзыва, требующих внимания.</p>
+                <h4 className="font-medium text-white/80 mb-1">Статистика</h4>
+                <p className="text-lg">{getStats()}</p>
               </div>
               <div className="pt-4">
                 <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
-                  <p className="text-sm font-medium mb-2">Совет ИИ</p>
-                  <p className="text-sm text-white/90 italic">«Клиенты часто негативно упоминают „скорость доставки“ на этой неделе. Рекомендуем проверить работу вашего логистического партнера».</p>
+                  <p className="text-sm font-medium mb-2">Совет</p>
+                  <p className="text-sm text-white/90 italic">{getTip()}</p>
                 </div>
               </div>
             </div>
