@@ -1047,6 +1047,20 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json({ success: true });
   });
 
+  // Get user's own questions
+  app.get('/api/my/questions', requireAuth, async (req, res) => {
+    const userId = (req.user as any).claims.sub;
+    const questions = await storage.getUserQuestions(userId);
+    
+    // Enrich with business names
+    const enrichedQuestions = await Promise.all(questions.map(async (q) => {
+      const business = await storage.getBusiness(q.businessId);
+      return { ...q, businessName: business?.name || 'Неизвестная компания' };
+    }));
+    
+    res.json(enrichedQuestions);
+  });
+
   // ===== External Platforms & Ratings =====
   
   // Get all available external platforms

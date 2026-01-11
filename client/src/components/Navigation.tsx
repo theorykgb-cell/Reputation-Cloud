@@ -63,6 +63,9 @@ export function Navigation() {
                   <Button variant="destructive" size="sm" className="rounded-xl" data-testid="link-admin">Админ</Button>
                 </Link>
               )}
+              <Link href="/my/questions">
+                <Button variant="ghost" size="sm" className="rounded-xl">Мои вопросы</Button>
+              </Link>
               <Link href="/author">
                 <Button variant="ghost" size="sm" className="rounded-xl">Кабинет автора</Button>
               </Link>
@@ -131,6 +134,11 @@ export function Navigation() {
                         </div>
                       </Link>
                     )}
+                    <Link href="/my/questions" onClick={() => setMobileMenuOpen(false)}>
+                      <div className="flex items-center px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground">
+                        Мои вопросы
+                      </div>
+                    </Link>
                     <Link href="/author" onClick={() => setMobileMenuOpen(false)}>
                       <div className="flex items-center px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground">
                         Кабинет автора

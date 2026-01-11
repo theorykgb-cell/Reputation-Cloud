@@ -78,6 +78,14 @@ export default function BusinessProfile() {
       return res.json();
     },
   });
+
+  const { data: answeredQuestions } = useQuery<{ id: number; question: string; answer: string; createdAt: string; answeredAt: string }[]>({
+    queryKey: ['/api/businesses', businessId, 'questions'],
+    queryFn: async () => {
+      const res = await fetch(`/api/businesses/${businessId}/questions`);
+      return res.json();
+    },
+  });
   
   if (loadingBusiness || loadingReviews) {
     return (
@@ -225,6 +233,9 @@ export default function BusinessProfile() {
                 <TabsTrigger value="reviews" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg px-4 py-2" data-testid="tab-reviews">
                   Отзывы <Badge variant="secondary" className="ml-1.5 text-xs">{analytics?.totalReviews || 0}</Badge>
                 </TabsTrigger>
+                <TabsTrigger value="qa" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg px-4 py-2" data-testid="tab-qa">
+                  Вопросы {answeredQuestions && answeredQuestions.length > 0 && <Badge variant="secondary" className="ml-1.5 text-xs">{answeredQuestions.length}</Badge>}
+                </TabsTrigger>
               </TabsList>
 
               <TabsContent value="info" className="mt-0">
@@ -272,6 +283,48 @@ export default function BusinessProfile() {
                   {reviews?.length === 0 && (
                     <div className="text-center py-12 bg-card rounded-xl border border-dashed border-border">
                       <p className="text-muted-foreground">Пока нет отзывов. Станьте первым, кто поделится своим опытом!</p>
+                    </div>
+                  )}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="qa" className="mt-0">
+                <div className="space-y-4">
+                  {answeredQuestions?.map((q) => (
+                    <Card key={q.id} className="p-5" data-testid={`qa-card-${q.id}`}>
+                      <div className="space-y-3">
+                        <div className="flex items-start gap-3">
+                          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                            <MessageCircleQuestion className="w-4 h-4 text-primary" />
+                          </div>
+                          <div className="flex-1">
+                            <p className="font-medium">{q.question}</p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {new Date(q.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}
+                            </p>
+                          </div>
+                        </div>
+                        {q.answer && (
+                          <div className="ml-11 bg-secondary/50 rounded-lg p-4">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Building2 className="w-4 h-4 text-primary" />
+                              <span className="text-sm font-medium text-primary">Ответ компании</span>
+                            </div>
+                            <p className="text-sm">{q.answer}</p>
+                            {q.answeredAt && (
+                              <p className="text-xs text-muted-foreground mt-2">
+                                {new Date(q.answeredAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </Card>
+                  ))}
+                  {(!answeredQuestions || answeredQuestions.length === 0) && (
+                    <div className="text-center py-12 bg-card rounded-xl border border-dashed border-border">
+                      <MessageCircleQuestion className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                      <p className="text-muted-foreground">Пока нет вопросов. Задайте первый вопрос!</p>
                     </div>
                   )}
                 </div>

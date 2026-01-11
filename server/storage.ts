@@ -143,6 +143,7 @@ export interface IStorage {
   // Business Questions (Q&A)
   getBusinessQuestions(businessId?: number, status?: string): Promise<BusinessQuestion[]>;
   getQuestion(id: number): Promise<BusinessQuestion | undefined>;
+  getUserQuestions(userId: string): Promise<BusinessQuestion[]>;
   getAllQuestions(status?: string): Promise<(BusinessQuestion & { business?: Business })[]>;
   createQuestion(question: InsertBusinessQuestion): Promise<BusinessQuestion>;
   updateQuestion(id: number, data: Partial<BusinessQuestion>): Promise<BusinessQuestion>;
@@ -1198,6 +1199,12 @@ export class DatabaseStorage implements IStorage {
   async getQuestion(id: number): Promise<BusinessQuestion | undefined> {
     const [question] = await db.select().from(businessQuestions).where(eq(businessQuestions.id, id));
     return question;
+  }
+
+  async getUserQuestions(userId: string): Promise<BusinessQuestion[]> {
+    return await db.select().from(businessQuestions)
+      .where(eq(businessQuestions.authorId, userId))
+      .orderBy(desc(businessQuestions.createdAt));
   }
 
   async getAllQuestions(status?: string): Promise<(BusinessQuestion & { business?: Business })[]> {

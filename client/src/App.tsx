@@ -28,6 +28,7 @@ const AntiFraudPolicy = lazy(() => import("@/pages/AntiFraudPolicy"));
 const AuthorCabinet = lazy(() => import("@/pages/author/AuthorCabinet"));
 const ForAuthors = lazy(() => import("@/pages/author/ForAuthors"));
 const AuthorRegister = lazy(() => import("@/pages/author/AuthorRegister"));
+const MyQuestions = lazy(() => import("@/pages/MyQuestions"));
 
 // Lazy loaded dashboard content pages
 const Overview = lazy(() => import("@/pages/dashboard/Overview"));
@@ -95,6 +96,7 @@ function Router() {
       <Route path="/for-authors">{() => <Suspense fallback={<PageLoader />}><ForAuthors /></Suspense>}</Route>
       <Route path="/author">{() => <Suspense fallback={<PageLoader />}><AuthorCabinet /></Suspense>}</Route>
       <Route path="/author/register">{() => <Suspense fallback={<PageLoader />}><AuthorRegister /></Suspense>}</Route>
+      <Route path="/my/questions">{() => <Suspense fallback={<PageLoader />}><MyQuestions /></Suspense>}</Route>
       
       {/* Protected Dashboard Routes */}
       <Route path="/dashboard/:rest*" component={DashboardRoutes} />
