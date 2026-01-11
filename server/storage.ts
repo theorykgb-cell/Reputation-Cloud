@@ -1289,12 +1289,13 @@ export class DatabaseStorage implements IStorage {
 
   async seedDefaultPlatforms(): Promise<ExternalPlatform[]> {
     const defaultPlatforms = [
-      { name: "Яндекс Карты", slug: "yandex", displayOrder: 1, isActive: true },
-      { name: "Отзовик", slug: "otzovik", displayOrder: 2, isActive: true },
-      { name: "2ГИС", slug: "2gis", displayOrder: 3, isActive: true },
-      { name: "Google Maps", slug: "google", displayOrder: 4, isActive: true },
-      { name: "Flamp", slug: "flamp", displayOrder: 5, isActive: true },
-      { name: "Zoon", slug: "zoon", displayOrder: 6, isActive: true },
+      { name: "Wikick", slug: "wikick", displayOrder: 0, isActive: true, isSystemPlatform: true },
+      { name: "Яндекс Карты", slug: "yandex", displayOrder: 1, isActive: true, isSystemPlatform: false },
+      { name: "Отзовик", slug: "otzovik", displayOrder: 2, isActive: true, isSystemPlatform: false },
+      { name: "2ГИС", slug: "2gis", displayOrder: 3, isActive: true, isSystemPlatform: false },
+      { name: "Google Maps", slug: "google", displayOrder: 4, isActive: true, isSystemPlatform: false },
+      { name: "Flamp", slug: "flamp", displayOrder: 5, isActive: true, isSystemPlatform: false },
+      { name: "Zoon", slug: "zoon", displayOrder: 6, isActive: true, isSystemPlatform: false },
     ];
 
     const results: ExternalPlatform[] = [];
@@ -1345,6 +1346,106 @@ export class DatabaseStorage implements IStorage {
 
   async deleteBusinessExternalRating(id: number): Promise<void> {
     await db.delete(businessExternalRatings).where(eq(businessExternalRatings.id, id));
+  }
+
+  // Calculate Wikick rating from published reviews
+  async getWikickRating(businessId: number): Promise<{ rating: number | null; reviewCount: number }> {
+    const result = await db.select({
+      avgRating: sql<number>`COALESCE(AVG(${reviews.rating}), 0)`,
+      count: sql<number>`COUNT(*)`,
+    })
+      .from(reviews)
+      .where(and(
+        eq(reviews.businessId, businessId),
+        eq(reviews.status, 'published')
+      ));
+    
+    const count = Number(result[0]?.count) || 0;
+    const avgRating = count > 0 ? Number(result[0]?.avgRating) : null;
+    
+    return { rating: avgRating ? Math.round(avgRating * 10) / 10 : null, reviewCount: count };
+  }
+
+  // Get network rating with weighted average
+  async getNetworkRating(businessId: number): Promise<{
+    wikickRating: number | null;
+    wikickReviewCount: number;
+    sources: { platform: ExternalPlatform; rating: number | null; reviewCount: number | null; externalUrl: string | null; isSystem: boolean }[];
+    weightedAverage: number | null;
+    totalReviewCount: number;
+    platformCount: number;
+  }> {
+    // Get Wikick rating
+    const wikick = await this.getWikickRating(businessId);
+    
+    // Get external ratings
+    const externalRatings = await this.getBusinessExternalRatings(businessId);
+    
+    // Get Wikick platform info
+    const [wikickPlatform] = await db.select().from(externalPlatforms)
+      .where(eq(externalPlatforms.slug, 'wikick'));
+    
+    // Build sources array starting with Wikick
+    const sources: { platform: ExternalPlatform; rating: number | null; reviewCount: number | null; externalUrl: string | null; isSystem: boolean }[] = [];
+    
+    if (wikickPlatform) {
+      sources.push({
+        platform: wikickPlatform,
+        rating: wikick.rating,
+        reviewCount: wikick.reviewCount,
+        externalUrl: null,
+        isSystem: true,
+      });
+    }
+    
+    // Add external ratings (excluding any duplicate wikick entries)
+    for (const ext of externalRatings) {
+      if (ext.platform.slug !== 'wikick') {
+        sources.push({
+          platform: ext.platform,
+          rating: ext.rating,
+          reviewCount: ext.reviewCount,
+          externalUrl: ext.externalUrl,
+          isSystem: ext.platform.isSystemPlatform || false,
+        });
+      }
+    }
+    
+    // Calculate weighted average
+    let totalWeight = 0;
+    let weightedSum = 0;
+    let totalReviewCount = 0;
+    let platformCount = 0;
+    
+    // Include Wikick
+    if (wikick.rating !== null && wikick.reviewCount > 0) {
+      weightedSum += wikick.rating * wikick.reviewCount;
+      totalWeight += wikick.reviewCount;
+      totalReviewCount += wikick.reviewCount;
+      platformCount++;
+    }
+    
+    // Include external platforms
+    for (const ext of externalRatings) {
+      if (ext.platform.slug !== 'wikick' && ext.rating !== null) {
+        const count = ext.reviewCount || 1; // Default to 1 if no count
+        weightedSum += ext.rating * count;
+        totalWeight += count;
+        totalReviewCount += count;
+        platformCount++;
+      }
+    }
+    
+    const weightedAverage = totalWeight > 0 ? Math.round((weightedSum / totalWeight) * 10) / 10 : null;
+    
+    return {
+      wikickRating: wikick.rating,
+      wikickReviewCount: wikick.reviewCount,
+      sources: sources.sort((a, b) => a.platform.displayOrder - b.platform.displayOrder),
+      weightedAverage,
+      totalReviewCount,
+      platformCount,
+    };
   }
 
   // Site Settings

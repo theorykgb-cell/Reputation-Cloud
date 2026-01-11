@@ -71,10 +71,17 @@ export default function BusinessProfile() {
     },
   });
 
-  const { data: externalRatings } = useQuery<{ id: number; rating: number | null; reviewCount: number | null; externalUrl: string | null; platform: { name: string; slug: string } }[]>({
-    queryKey: ['/api/businesses', businessId, 'external-ratings'],
+  const { data: networkRating } = useQuery<{
+    wikickRating: number | null;
+    wikickReviewCount: number;
+    sources: { platform: { id: number; name: string; slug: string; isSystemPlatform?: boolean }; rating: number | null; reviewCount: number | null; externalUrl: string | null; isSystem: boolean }[];
+    weightedAverage: number | null;
+    totalReviewCount: number;
+    platformCount: number;
+  }>({
+    queryKey: ['/api/businesses', businessId, 'network-rating'],
     queryFn: async () => {
-      const res = await fetch(`/api/businesses/${businessId}/external-ratings`);
+      const res = await fetch(`/api/businesses/${businessId}/network-rating`);
       return res.json();
     },
   });
@@ -361,60 +368,55 @@ export default function BusinessProfile() {
                 </div>
               </div>
 
-              {externalRatings && externalRatings.length > 0 && (
+              {networkRating && networkRating.sources.length > 0 && (
                 <div className="border-t border-border/50 pt-4">
                   <h3 className="font-bold mb-4">Рейтинг в сети</h3>
                   
-                  {(() => {
-                    const ratingsWithValues = externalRatings.filter(r => r.rating !== null);
-                    if (ratingsWithValues.length > 0) {
-                      const avgRating = ratingsWithValues.reduce((sum, r) => sum + (r.rating || 0), 0) / ratingsWithValues.length;
-                      const totalReviews = externalRatings.reduce((sum, r) => sum + (r.reviewCount || 0), 0);
-                      return (
-                        <div className="bg-gradient-to-br from-primary/10 to-accent/10 rounded-xl p-4 mb-4" data-testid="network-average-rating">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm text-muted-foreground">Средний рейтинг</span>
-                            <span className="text-xs text-muted-foreground">{ratingsWithValues.length} площадок</span>
+                  {networkRating.weightedAverage !== null && (
+                    <div className="bg-gradient-to-br from-primary/10 to-accent/10 rounded-xl p-4 mb-4" data-testid="network-average-rating">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm text-muted-foreground">Средний рейтинг</span>
+                        <span className="text-xs text-muted-foreground">{networkRating.platformCount} площадок</span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="text-3xl font-bold text-primary">{networkRating.weightedAverage.toFixed(1)}</div>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-1">
+                            {[1,2,3,4,5].map((star) => (
+                              <Star 
+                                key={star} 
+                                className={`w-4 h-4 ${star <= Math.round(networkRating.weightedAverage!) ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground/30'}`} 
+                              />
+                            ))}
                           </div>
-                          <div className="flex items-center gap-3">
-                            <div className="text-3xl font-bold text-primary">{avgRating.toFixed(1)}</div>
-                            <div className="flex-1">
-                              <div className="flex items-center gap-1">
-                                {[1,2,3,4,5].map((star) => (
-                                  <Star 
-                                    key={star} 
-                                    className={`w-4 h-4 ${star <= Math.round(avgRating) ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground/30'}`} 
-                                  />
-                                ))}
-                              </div>
-                              <p className="text-xs text-muted-foreground mt-1">{totalReviews.toLocaleString('ru-RU')} отзывов всего</p>
-                            </div>
-                          </div>
+                          <p className="text-xs text-muted-foreground mt-1">{networkRating.totalReviewCount.toLocaleString('ru-RU')} отзывов всего</p>
                         </div>
-                      );
-                    }
-                    return null;
-                  })()}
+                      </div>
+                    </div>
+                  )}
                   
                   <div className="space-y-3">
-                    {externalRatings.map((ext) => (
-                      <div key={ext.id} className="flex items-center justify-between gap-2">
+                    {networkRating.sources.filter(s => s.rating !== null || s.reviewCount).map((src, idx) => (
+                      <div key={src.platform.id || idx} className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <PlatformIcon slug={ext.platform.slug} />
-                          <span className="text-sm truncate">{ext.platform.name}</span>
+                          <PlatformIcon slug={src.platform.slug} />
+                          <span className="text-sm truncate">{src.platform.name}</span>
+                          {src.isSystem && (
+                            <span className="text-[10px] px-1.5 py-0.5 bg-primary/10 text-primary rounded">авто</span>
+                          )}
                         </div>
                         <div className="flex items-center gap-2 flex-shrink-0">
-                          {ext.rating !== null && (
+                          {src.rating !== null && (
                             <div className="flex items-center gap-1">
                               <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                              <span className="font-medium text-sm">{ext.rating.toFixed(1)}</span>
+                              <span className="font-medium text-sm">{src.rating.toFixed(1)}</span>
                             </div>
                           )}
-                          {ext.reviewCount !== null && (
-                            <span className="text-xs text-muted-foreground">({ext.reviewCount})</span>
+                          {src.reviewCount !== null && (
+                            <span className="text-xs text-muted-foreground">({src.reviewCount})</span>
                           )}
-                          {ext.externalUrl && (
-                            <a href={ext.externalUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:text-primary/80" data-testid={`link-external-${ext.platform.slug}`}>
+                          {src.externalUrl && (
+                            <a href={src.externalUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:text-primary/80" data-testid={`link-external-${src.platform.slug}`}>
                               <ExternalLink className="w-3.5 h-3.5" />
                             </a>
                           )}

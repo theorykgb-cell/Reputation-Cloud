@@ -129,7 +129,7 @@ export default function Settings() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const { data: platforms } = useQuery<{ id: number; name: string; slug: string }[]>({
+  const { data: platforms } = useQuery<{ id: number; name: string; slug: string; isSystemPlatform?: boolean }[]>({
     queryKey: ['/api/external-platforms'],
     queryFn: async () => {
       const res = await fetch('/api/external-platforms');
@@ -137,11 +137,28 @@ export default function Settings() {
     },
   });
 
-  const { data: externalRatings, refetch: refetchExternalRatings } = useQuery<{ id: number; rating: number | null; reviewCount: number | null; externalUrl: string | null; platformId: number; platform: { id: number; name: string; slug: string } }[]>({
+  const { data: externalRatings, refetch: refetchExternalRatings } = useQuery<{ id: number; rating: number | null; reviewCount: number | null; externalUrl: string | null; platformId: number; platform: { id: number; name: string; slug: string; isSystemPlatform?: boolean } }[]>({
     queryKey: ['/api/businesses', business?.id, 'external-ratings'],
     queryFn: async () => {
       if (!business?.id) return [];
       const res = await fetch(`/api/businesses/${business.id}/external-ratings`);
+      return res.json();
+    },
+    enabled: !!business?.id,
+  });
+
+  const { data: networkRating } = useQuery<{
+    wikickRating: number | null;
+    wikickReviewCount: number;
+    sources: { platform: { id: number; name: string; slug: string; isSystemPlatform?: boolean }; rating: number | null; reviewCount: number | null; externalUrl: string | null; isSystem: boolean }[];
+    weightedAverage: number | null;
+    totalReviewCount: number;
+    platformCount: number;
+  }>({
+    queryKey: ['/api/businesses', business?.id, 'network-rating'],
+    queryFn: async () => {
+      if (!business?.id) return { wikickRating: null, wikickReviewCount: 0, sources: [], weightedAverage: null, totalReviewCount: 0, platformCount: 0 };
+      const res = await fetch(`/api/businesses/${business.id}/network-rating`);
       return res.json();
     },
     enabled: !!business?.id,
@@ -958,9 +975,54 @@ export default function Settings() {
               <CardDescription>Добавьте ваш рейтинг с Яндекс Карт, Отзовика и других платформ</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {networkRating && networkRating.weightedAverage !== null && (
+                <div className="bg-gradient-to-br from-primary/10 to-accent/10 rounded-xl p-4 mb-2" data-testid="network-average-settings">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm text-muted-foreground">Средний рейтинг в сети</span>
+                    <span className="text-xs text-muted-foreground">{networkRating.platformCount} площадок</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="text-2xl font-bold text-primary">{networkRating.weightedAverage.toFixed(1)}</div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-1">
+                        {[1,2,3,4,5].map((star) => (
+                          <Star 
+                            key={star} 
+                            className={`w-4 h-4 ${star <= Math.round(networkRating.weightedAverage!) ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground/30'}`} 
+                          />
+                        ))}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">{networkRating.totalReviewCount.toLocaleString('ru-RU')} отзывов всего</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {networkRating && networkRating.wikickRating !== null && (
+                <div className="flex items-center justify-between p-3 bg-primary/5 border border-primary/20 rounded-lg" data-testid="external-rating-wikick">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center font-bold text-white">W</div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium">Wikick</p>
+                        <span className="text-[10px] px-1.5 py-0.5 bg-primary/10 text-primary rounded">авто</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <Star className="w-3 h-3 fill-yellow-500 text-yellow-500" />
+                          {networkRating.wikickRating.toFixed(1)}
+                        </span>
+                        <span>({networkRating.wikickReviewCount} отзывов)</span>
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-xs text-muted-foreground">Расчитывается автоматически</span>
+                </div>
+              )}
+
               {externalRatings && externalRatings.length > 0 && (
                 <div className="space-y-3">
-                  {externalRatings.map((ext) => (
+                  {externalRatings.filter(ext => ext.platform.slug !== 'wikick').map((ext) => (
                     <div key={ext.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg" data-testid={`external-rating-${ext.platform.slug}`}>
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center font-bold text-primary">
@@ -1015,7 +1077,7 @@ export default function Settings() {
                         <SelectValue placeholder="Выберите площадку" />
                       </SelectTrigger>
                       <SelectContent>
-                        {platforms?.filter(p => !externalRatings?.some(r => r.platformId === p.id)).map((platform) => (
+                        {platforms?.filter(p => !p.isSystemPlatform && !externalRatings?.some(r => r.platformId === p.id)).map((platform) => (
                           <SelectItem key={platform.id} value={platform.id.toString()}>{platform.name}</SelectItem>
                         ))}
                       </SelectContent>

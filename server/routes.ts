@@ -1161,6 +1161,18 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(ratings);
   });
 
+  // Get network rating with weighted average (includes Wikick)
+  app.get('/api/businesses/:id/network-rating', async (req, res) => {
+    try {
+      const businessId = Number(req.params.id);
+      const networkRating = await storage.getNetworkRating(businessId);
+      res.json(networkRating);
+    } catch (err: any) {
+      console.error('Network rating error:', err);
+      res.status(500).json({ message: 'Ошибка при получении рейтинга' });
+    }
+  });
+
   // Add/update external rating for a business (owner or admin)
   app.post('/api/businesses/:id/external-ratings', async (req, res) => {
     try {

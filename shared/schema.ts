@@ -393,11 +393,12 @@ export type ViolationType = keyof typeof VIOLATION_TYPES;
 export const externalPlatforms = pgTable("external_platforms", {
   id: serial("id").primaryKey(),
   name: text("name").notNull().unique(), // "Яндекс Отзывы", "Отзовик", "2ГИС"
-  slug: text("slug").notNull().unique(), // "yandex", "otzovik", "2gis"
+  slug: text("slug").notNull().unique(), // "yandex", "otzovik", "2gis", "wikick"
   logoUrl: text("logo_url"),
   baseUrl: text("base_url"), // "https://yandex.ru/maps/org/"
   isActive: boolean("is_active").default(true).notNull(),
   displayOrder: integer("display_order").default(0).notNull(),
+  isSystemPlatform: boolean("is_system_platform").default(false).notNull(), // true for Wikick (auto-calculated)
 });
 
 export const insertExternalPlatformSchema = createInsertSchema(externalPlatforms).omit({ id: true });
