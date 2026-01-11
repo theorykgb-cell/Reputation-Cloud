@@ -478,7 +478,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getBusinessAnalytics(businessId: number): Promise<any> {
-    const businessReviews = await db.select().from(reviews).where(eq(reviews.businessId, businessId));
+    // Only count published reviews for public analytics
+    const businessReviews = await db.select().from(reviews).where(
+      and(eq(reviews.businessId, businessId), eq(reviews.status, 'published'))
+    );
     if (!businessReviews.length) return { nps: 0, averageRating: 0, totalReviews: 0, sentimentBreakdown: {} };
 
     const totalReviews = businessReviews.length;
