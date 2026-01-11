@@ -167,6 +167,29 @@ export const withdrawalRequestsRelations = relations(withdrawalRequests, ({ one 
   author: one(authors, { fields: [withdrawalRequests.authorId], references: [authors.id] }),
 }));
 
+// Business Questions (Q&A system)
+export const businessQuestions = pgTable("business_questions", {
+  id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  authorId: varchar("author_id").notNull(), // User who asked the question
+  question: text("question").notNull(),
+  answer: text("answer"), // Business owner's answer
+  answeredBy: varchar("answered_by"), // User who answered
+  status: text("status", { enum: ["pending", "approved", "answered", "rejected"] }).default("pending").notNull(),
+  isPublic: boolean("is_public").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  answeredAt: timestamp("answered_at"),
+});
+
+export const businessQuestionsRelations = relations(businessQuestions, ({ one }) => ({
+  business: one(businesses, { fields: [businessQuestions.businessId], references: [businesses.id] }),
+  author: one(users, { fields: [businessQuestions.authorId], references: [users.id] }),
+}));
+
+export const insertBusinessQuestionSchema = createInsertSchema(businessQuestions).omit({ id: true, createdAt: true, answeredAt: true });
+export type BusinessQuestion = typeof businessQuestions.$inferSelect;
+export type InsertBusinessQuestion = z.infer<typeof insertBusinessQuestionSchema>;
+
 // Author schemas and types
 export const insertAuthorSchema = createInsertSchema(authors).omit({ id: true, createdAt: true });
 export const insertAuthorEarningSchema = createInsertSchema(authorEarnings).omit({ id: true, createdAt: true });

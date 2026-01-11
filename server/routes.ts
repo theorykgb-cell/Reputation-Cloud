@@ -922,6 +922,123 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(updated);
   });
 
+  // ===== Business Questions (Q&A) =====
+  
+  // Get questions for a business (public - only approved/answered)
+  app.get('/api/businesses/:id/questions', async (req, res) => {
+    const businessId = Number(req.params.id);
+    const status = req.query.status as string | undefined;
+    // For public: show only approved and answered questions
+    const questions = await storage.getBusinessQuestions(businessId, status || 'answered');
+    res.json(questions);
+  });
+
+  // Ask a question (authenticated users)
+  app.post('/api/businesses/:id/questions', async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ message: 'Требуется авторизация' });
+      }
+      
+      const businessId = Number(req.params.id);
+      const userId = (req.user as any).claims.sub;
+      const { question } = req.body;
+      
+      if (!question || question.trim().length < 10) {
+        return res.status(400).json({ message: 'Вопрос должен содержать минимум 10 символов' });
+      }
+      
+      const newQuestion = await storage.createQuestion({
+        businessId,
+        authorId: userId,
+        question: question.trim(),
+        status: 'pending',
+        isPublic: true,
+      });
+      
+      res.status(201).json(newQuestion);
+    } catch (err: any) {
+      console.error('Question creation error:', err);
+      res.status(500).json({ message: 'Ошибка при создании вопроса' });
+    }
+  });
+
+  // Get questions for business owner's dashboard
+  app.get('/api/dashboard/questions', isAuthenticated, async (req, res) => {
+    const userId = (req.user as any).claims.sub;
+    const userBusinesses = await storage.getBusinessesByOwner(userId);
+    
+    if (userBusinesses.length === 0) {
+      return res.json([]);
+    }
+    
+    const allQuestions = [];
+    for (const business of userBusinesses) {
+      const questions = await storage.getBusinessQuestions(business.id);
+      allQuestions.push(...questions.map(q => ({ ...q, businessName: business.name })));
+    }
+    
+    res.json(allQuestions.sort((a, b) => 
+      new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime()
+    ));
+  });
+
+  // Answer a question (business owner)
+  app.post('/api/dashboard/questions/:id/answer', isAuthenticated, async (req, res) => {
+    try {
+      const questionId = Number(req.params.id);
+      const userId = (req.user as any).claims.sub;
+      const { answer } = req.body;
+      
+      if (!answer || answer.trim().length < 5) {
+        return res.status(400).json({ message: 'Ответ должен содержать минимум 5 символов' });
+      }
+      
+      const question = await storage.getQuestion(questionId);
+      if (!question) {
+        return res.status(404).json({ message: 'Вопрос не найден' });
+      }
+      
+      const business = await storage.getBusiness(question.businessId);
+      if (!business || business.ownerId !== userId) {
+        return res.status(403).json({ message: 'Нет доступа к этому вопросу' });
+      }
+      
+      const updated = await storage.answerQuestion(questionId, answer.trim(), userId);
+      res.json(updated);
+    } catch (err: any) {
+      console.error('Answer question error:', err);
+      res.status(500).json({ message: 'Ошибка при ответе на вопрос' });
+    }
+  });
+
+  // Admin: Get all questions
+  app.get('/api/admin/questions', isAdmin, async (req, res) => {
+    const status = req.query.status as string | undefined;
+    const questions = await storage.getAllQuestions(status);
+    res.json(questions);
+  });
+
+  // Admin: Update question status
+  app.patch('/api/admin/questions/:id', isAdmin, async (req, res) => {
+    const id = Number(req.params.id);
+    const { status, isPublic } = req.body;
+    
+    const updateData: any = {};
+    if (status) updateData.status = status;
+    if (isPublic !== undefined) updateData.isPublic = isPublic;
+    
+    const updated = await storage.updateQuestion(id, updateData);
+    res.json(updated);
+  });
+
+  // Admin: Delete question
+  app.delete('/api/admin/questions/:id', isAdmin, async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteQuestion(id);
+    res.json({ success: true });
+  });
+
   // ===== External Platforms & Ratings =====
   
   // Get all available external platforms

@@ -172,13 +172,11 @@ export default function BusinessProfile() {
                   </div>
 
                   <div className="flex flex-col items-start md:items-end gap-2">
-                    {user && business.ownerId !== user.id && (
-                      <Link href={`/claim/${business.id}`}>
-                        <Button variant="ghost" size="sm" className="text-primary p-0 h-auto underline" data-testid="link-claim-business">
-                          Вы владелец?
-                        </Button>
-                      </Link>
-                    )}
+                    <Link href="/for-business">
+                      <Button variant="ghost" size="sm" className="text-primary p-0 h-auto underline" data-testid="link-claim-business">
+                        Вы владелец?
+                      </Button>
+                    </Link>
                   </div>
                 </div>
 
@@ -187,7 +185,7 @@ export default function BusinessProfile() {
                   {business.phone && (
                     <Button 
                       variant="outline" 
-                      size="sm"
+                      size="default"
                       onClick={() => setShowPhone(!showPhone)}
                       className="gap-2"
                       data-testid="button-show-phone"
@@ -204,7 +202,7 @@ export default function BusinessProfile() {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      <Button variant="outline" size="sm" className="gap-2" data-testid="button-route">
+                      <Button variant="outline" size="default" className="gap-2" data-testid="button-route">
                         <Navigation2 className="w-4 h-4" />
                         Маршрут
                       </Button>
@@ -213,7 +211,7 @@ export default function BusinessProfile() {
                   
                   <WriteReviewDialog businessId={businessId} />
                   
-                  <Button variant="outline" size="sm" className="gap-2" data-testid="button-ask-question">
+                  <Button variant="outline" size="default" className="gap-2" data-testid="button-ask-question">
                     <MessageCircleQuestion className="w-4 h-4" />
                     Задать вопрос
                   </Button>
@@ -222,7 +220,7 @@ export default function BusinessProfile() {
             </div>
 
             {/* Tabs Section */}
-            <Tabs defaultValue="info" className="mb-8">
+            <Tabs defaultValue="reviews" className="mb-8">
               <TabsList className="w-full flex flex-wrap h-auto gap-1 bg-transparent p-0 mb-6">
                 <TabsTrigger value="info" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg px-4 py-2" data-testid="tab-info">
                   Инфо
@@ -468,7 +466,7 @@ function WriteReviewDialog({ businessId }: { businessId: number }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="lg" className="rounded-xl shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all">
+        <Button size="default" className="gap-2">
           Написать отзыв
         </Button>
       </DialogTrigger>

@@ -3,7 +3,7 @@ import {
   users, businesses, reviews, responses, authors, authorEarnings, withdrawalRequests,
   cities, userPreferences, siteVisits, businessBadges, verificationRequests, trustScoreHistory,
   reviewAppeals, fraudReports, externalPlatforms, businessExternalRatings, siteSettings,
-  businessInsights, authorBonuses, reputationTrends,
+  businessInsights, authorBonuses, reputationTrends, businessQuestions,
   type User, type UpsertUser, type Business, type InsertBusiness,
   type Review, type InsertReview, type Response, type InsertResponse,
   type Author, type InsertAuthor, type AuthorEarning, type InsertAuthorEarning,
@@ -17,7 +17,8 @@ import {
   type ExternalPlatform, type InsertExternalPlatform,
   type BusinessExternalRating, type InsertBusinessExternalRating,
   type SiteSetting, type BusinessInsight, type InsertBusinessInsight,
-  type AuthorBonus, type InsertAuthorBonus, type ReputationTrend, type InsertReputationTrend
+  type AuthorBonus, type InsertAuthorBonus, type ReputationTrend, type InsertReputationTrend,
+  type BusinessQuestion, type InsertBusinessQuestion
 } from "@shared/schema";
 import { eq, desc, and, or, ilike, sql, gte, isNotNull, asc } from "drizzle-orm";
 
@@ -138,6 +139,15 @@ export interface IStorage {
   createFraudReport(report: InsertFraudReport): Promise<FraudReport>;
   getFraudReports(status?: string): Promise<FraudReport[]>;
   updateFraudReport(id: number, data: Partial<FraudReport>): Promise<FraudReport>;
+
+  // Business Questions (Q&A)
+  getBusinessQuestions(businessId?: number, status?: string): Promise<BusinessQuestion[]>;
+  getQuestion(id: number): Promise<BusinessQuestion | undefined>;
+  getAllQuestions(status?: string): Promise<(BusinessQuestion & { business?: Business })[]>;
+  createQuestion(question: InsertBusinessQuestion): Promise<BusinessQuestion>;
+  updateQuestion(id: number, data: Partial<BusinessQuestion>): Promise<BusinessQuestion>;
+  answerQuestion(id: number, answer: string, answeredBy: string): Promise<BusinessQuestion>;
+  deleteQuestion(id: number): Promise<void>;
 
   // External Platforms
   getExternalPlatforms(): Promise<ExternalPlatform[]>;
@@ -1172,6 +1182,65 @@ export class DatabaseStorage implements IStorage {
       .where(eq(fraudReports.id, id))
       .returning();
     return updated;
+  }
+
+  // Business Questions (Q&A)
+  async getBusinessQuestions(businessId?: number, status?: string): Promise<BusinessQuestion[]> {
+    const conditions = [];
+    if (businessId) conditions.push(eq(businessQuestions.businessId, businessId));
+    if (status) conditions.push(eq(businessQuestions.status, status as any));
+    
+    return await db.select().from(businessQuestions)
+      .where(conditions.length ? and(...conditions) : undefined)
+      .orderBy(desc(businessQuestions.createdAt));
+  }
+
+  async getQuestion(id: number): Promise<BusinessQuestion | undefined> {
+    const [question] = await db.select().from(businessQuestions).where(eq(businessQuestions.id, id));
+    return question;
+  }
+
+  async getAllQuestions(status?: string): Promise<(BusinessQuestion & { business?: Business })[]> {
+    const questions = status 
+      ? await db.select().from(businessQuestions)
+          .where(eq(businessQuestions.status, status as any))
+          .orderBy(desc(businessQuestions.createdAt))
+      : await db.select().from(businessQuestions).orderBy(desc(businessQuestions.createdAt));
+    
+    return await Promise.all(questions.map(async (q) => {
+      const [business] = await db.select().from(businesses).where(eq(businesses.id, q.businessId));
+      return { ...q, business };
+    }));
+  }
+
+  async createQuestion(question: InsertBusinessQuestion): Promise<BusinessQuestion> {
+    const [created] = await db.insert(businessQuestions).values(question).returning();
+    return created;
+  }
+
+  async updateQuestion(id: number, data: Partial<BusinessQuestion>): Promise<BusinessQuestion> {
+    const [updated] = await db.update(businessQuestions)
+      .set(data)
+      .where(eq(businessQuestions.id, id))
+      .returning();
+    return updated;
+  }
+
+  async answerQuestion(id: number, answer: string, answeredBy: string): Promise<BusinessQuestion> {
+    const [updated] = await db.update(businessQuestions)
+      .set({ 
+        answer, 
+        answeredBy, 
+        status: "answered", 
+        answeredAt: new Date() 
+      })
+      .where(eq(businessQuestions.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteQuestion(id: number): Promise<void> {
+    await db.delete(businessQuestions).where(eq(businessQuestions.id, id));
   }
 
   // External Platforms
