@@ -32,7 +32,8 @@ export const businesses = pgTable("businesses", {
 export const reviews = pgTable("reviews", {
   id: serial("id").primaryKey(),
   businessId: integer("business_id").references(() => businesses.id).notNull(),
-  authorId: varchar("author_id").notNull(), // Changed to varchar to match auth.users.id
+  authorId: varchar("author_id"), // Nullable for anonymous reviews
+  authorName: text("author_name"), // Name for anonymous reviewers
   rating: integer("rating").notNull(),
   text: text("text").notNull(),
   category: text("category"), // service, quality, price

@@ -50,8 +50,8 @@ export default function MyQuestions() {
           <MessageCircleQuestion className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
           <h1 className="text-2xl font-bold mb-2">Мои вопросы</h1>
           <p className="text-muted-foreground mb-6">Войдите, чтобы увидеть свои вопросы</p>
-          <Link href="/auth">
-            <a className="text-primary hover:underline">Войти</a>
+          <Link href="/auth" className="text-primary hover:underline">
+            Войти
           </Link>
         </div>
       </div>
@@ -80,8 +80,8 @@ export default function MyQuestions() {
               <p className="text-muted-foreground text-sm mb-4">
                 Задайте вопрос на странице любой компании
               </p>
-              <Link href="/businesses">
-                <a className="text-primary hover:underline">Найти компании</a>
+              <Link href="/businesses" className="text-primary hover:underline">
+                Найти компании
               </Link>
             </Card>
           ) : (
@@ -96,8 +96,8 @@ export default function MyQuestions() {
                         </div>
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1 flex-wrap">
-                            <Link href={`/businesses/${q.businessId}`}>
-                              <a className="font-medium text-primary hover:underline">{q.businessName}</a>
+                            <Link href={`/businesses/${q.businessId}`} className="font-medium text-primary hover:underline">
+                              {q.businessName}
                             </Link>
                             <Badge variant={statusLabels[q.status]?.variant || "secondary"}>
                               {statusLabels[q.status]?.label || q.status}

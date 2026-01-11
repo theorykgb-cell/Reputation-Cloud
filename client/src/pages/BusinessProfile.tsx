@@ -487,29 +487,41 @@ export default function BusinessProfile() {
 function WriteReviewDialog({ businessId }: { businessId: number }) {
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(0);
+  const [authorName, setAuthorName] = useState("");
   const { user } = useAuth();
   const { toast } = useToast();
   const createReview = useCreateReview();
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!user) {
-      toast({ title: "Требуется вход", description: "Пожалуйста, войдите, чтобы написать отзыв", variant: "destructive" });
+    
+    // For anonymous users, require name
+    if (!user && authorName.trim().length < 2) {
+      toast({ title: "Укажите имя", description: "Пожалуйста, введите ваше имя (минимум 2 символа)", variant: "destructive" });
       return;
     }
     
     const formData = new FormData(e.currentTarget);
-    const data: InsertReview = {
+    const data: any = {
       businessId,
-      authorId: user.id,
+      authorId: user?.id || "anonymous",
       rating,
       text: formData.get("text") as string,
-      category: "service", // Hardcoded for simplicity
+      category: "service",
       proofUrl: formData.get("proofUrl") as string || undefined,
     };
+    
+    // Add author name for anonymous reviews
+    if (!user) {
+      data.authorName = authorName.trim();
+    }
 
     createReview.mutate(data, {
-      onSuccess: () => setOpen(false),
+      onSuccess: () => {
+        setOpen(false);
+        setAuthorName("");
+        setRating(0);
+      },
     });
   };
 
@@ -525,6 +537,20 @@ function WriteReviewDialog({ businessId }: { businessId: number }) {
           <DialogTitle>Поделитесь вашим опытом</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-6 mt-4">
+          {!user && (
+            <div className="space-y-2">
+              <Label htmlFor="authorName">Ваше имя *</Label>
+              <Input 
+                id="authorName" 
+                value={authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+                placeholder="Как вас зовут?" 
+                required 
+                minLength={2}
+              />
+            </div>
+          )}
+          
           <div className="space-y-2">
             <Label>Рейтинг</Label>
             <InteractiveStarRating rating={rating} onChange={setRating} size="xl" />
@@ -547,7 +573,7 @@ function WriteReviewDialog({ businessId }: { businessId: number }) {
             <p className="text-xs text-muted-foreground">Ссылка на изображение или чек для получения значка «Подтверждено».</p>
           </div>
 
-          <Button type="submit" className="w-full" disabled={createReview.isPending || rating === 0}>
+          <Button type="submit" className="w-full" disabled={createReview.isPending || rating === 0 || (!user && authorName.trim().length < 2)}>
             {createReview.isPending ? "Отправка..." : "Отправить отзыв"}
           </Button>
         </form>

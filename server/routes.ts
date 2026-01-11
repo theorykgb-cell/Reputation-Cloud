@@ -225,8 +225,15 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     try {
       const input = api.reviews.create.input.parse(req.body);
       
-      if (!req.isAuthenticated()) return res.status(401).json({ message: "Must be logged in to review" });
-      const userId = (req.user as any).claims.sub;
+      // Allow anonymous reviews with author name
+      const isAuthenticated = req.isAuthenticated();
+      const userId = isAuthenticated ? (req.user as any).claims.sub : null;
+      const authorName = !isAuthenticated ? (req.body.authorName as string) : null;
+      
+      // Require author name for anonymous reviews
+      if (!isAuthenticated && (!authorName || authorName.trim().length < 2)) {
+        return res.status(400).json({ message: "Укажите ваше имя (минимум 2 символа)" });
+      }
 
       // Simple sentiment analysis logic (mock if API fails or for speed)
       // In production, call OpenAI here.
@@ -236,21 +243,24 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const review = await storage.createReview({ 
           ...input, 
           authorId: userId,
+          authorName: authorName?.trim() || null,
           sentimentScore, 
           sentimentLabel,
           status: "pending" // Always pending first
       });
 
       // Check if user is registered as author and pay them
-      const author = await storage.getAuthorByUserId(userId);
-      if (author) {
-        await storage.createAuthorEarning({
-          authorId: author.id,
-          reviewId: review.id,
-          amount: REVIEW_PAYMENT,
-          type: "review",
-          description: `Отзыв #${review.id}`,
-        });
+      if (userId) {
+        const author = await storage.getAuthorByUserId(userId);
+        if (author) {
+          await storage.createAuthorEarning({
+            authorId: author.id,
+            reviewId: review.id,
+            amount: REVIEW_PAYMENT,
+            type: "review",
+            description: `Отзыв #${review.id}`,
+          });
+        }
       }
 
       // Invalidate analytics cache for this business
