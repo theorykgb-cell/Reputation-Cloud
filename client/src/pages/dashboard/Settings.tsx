@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/use-auth";
 import { useCurrentBusiness } from "@/hooks/use-current-business";
-import { useCreateBusiness } from "@/hooks/use-business";
+import { useCreateBusiness, useMyBusinesses } from "@/hooks/use-business";
 import { useToast } from "@/hooks/use-toast";
 import { useUpload } from "@/hooks/use-upload";
 import { useState, useRef, useEffect } from "react";
@@ -20,7 +21,7 @@ import { SubscriptionPlans, CurrentPlanBadge } from "@/components/SubscriptionPl
 
 export default function Settings() {
   const { user } = useAuth();
-  const { business, isLoading, refetch } = useCurrentBusiness();
+  const { business, isLoading, refetch, setCurrentBusinessId, allBusinesses } = useCurrentBusiness();
   const createBusiness = useCreateBusiness();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -43,6 +44,12 @@ export default function Settings() {
   const [externalRating, setExternalRating] = useState('');
   const [externalReviewCount, setExternalReviewCount] = useState('');
   const [externalUrl, setExternalUrl] = useState('');
+  const [showCreateForm, setShowCreateForm] = useState(false);
+
+  // Calculate business limits
+  const hasBusinessPlan = allBusinesses.some(b => b.subscriptionPlan === 'business');
+  const maxBusinesses = hasBusinessPlan ? 3 : 1;
+  const canAddMore = allBusinesses.length < maxBusinesses;
 
   const { data: platforms } = useQuery<{ id: number; name: string; slug: string }[]>({
     queryKey: ['/api/external-platforms'],
@@ -331,6 +338,176 @@ export default function Settings() {
         <h1 className="text-3xl font-display font-bold text-foreground">Настройки</h1>
         <p className="text-muted-foreground">Управляйте профилем вашего бизнеса</p>
       </div>
+
+      {allBusinesses.length > 0 && (
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center justify-between">
+              <span className="flex items-center gap-2">
+                <Building2 className="h-5 w-5" />
+                Мои компании
+              </span>
+              <span className="text-sm font-normal text-muted-foreground">
+                {allBusinesses.length} из {maxBusinesses}
+              </span>
+            </CardTitle>
+            <CardDescription>
+              {hasBusinessPlan 
+                ? "Тариф Бизнес позволяет управлять до 3 компаний" 
+                : "Перейдите на тариф Бизнес для управления до 3 компаний"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {allBusinesses.map((b) => (
+                <div 
+                  key={b.id}
+                  onClick={() => setCurrentBusinessId(b.id)}
+                  data-testid={`business-card-${b.id}`}
+                  className={`p-4 rounded-lg border cursor-pointer transition-all hover-elevate ${
+                    business?.id === b.id 
+                      ? 'border-primary bg-primary/5' 
+                      : 'border-border hover:border-primary/50'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    {b.logoUrl ? (
+                      <img src={b.logoUrl} alt={b.name} className="h-10 w-10 rounded-md object-cover" />
+                    ) : (
+                      <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center">
+                        <Building2 className="h-5 w-5 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium truncate">{b.name}</p>
+                      <p className="text-xs text-muted-foreground truncate">{b.category}</p>
+                    </div>
+                    {business?.id === b.id && (
+                      <Badge variant="secondary" className="shrink-0">Текущий</Badge>
+                    )}
+                  </div>
+                </div>
+              ))}
+              
+              {canAddMore && (
+                <div 
+                  onClick={() => setShowCreateForm(true)}
+                  data-testid="button-add-business"
+                  className="p-4 rounded-lg border border-dashed border-border cursor-pointer transition-all hover:border-primary/50 hover:bg-muted/50 flex items-center justify-center gap-2 text-muted-foreground hover:text-foreground"
+                >
+                  <Plus className="h-5 w-5" />
+                  <span>Добавить компанию</span>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Dialog open={showCreateForm} onOpenChange={setShowCreateForm}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Plus className="h-5 w-5" />
+              Новая компания
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={(e) => { handleCreateBusiness(e); setShowCreateForm(false); }} className="space-y-6">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="new-name">Название компании *</Label>
+                <Input 
+                  id="new-name" 
+                  name="name"
+                  placeholder="ООО Моя Компания"
+                  required
+                  data-testid="input-new-business-name"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="new-category">Категория *</Label>
+                <Select name="category" defaultValue="Услуги">
+                  <SelectTrigger data-testid="select-new-business-category">
+                    <SelectValue placeholder="Выберите категорию" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Ритейл">Ритейл</SelectItem>
+                    <SelectItem value="Услуги">Услуги</SelectItem>
+                    <SelectItem value="Ресторан">Ресторан</SelectItem>
+                    <SelectItem value="Технологии">Технологии</SelectItem>
+                    <SelectItem value="Здоровье">Здоровье</SelectItem>
+                    <SelectItem value="Образование">Образование</SelectItem>
+                    <SelectItem value="Красота">Красота</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="new-description">Описание</Label>
+              <Textarea 
+                id="new-description" 
+                name="description"
+                placeholder="Расскажите о вашем бизнесе..."
+                className="min-h-[80px]"
+                data-testid="textarea-new-business-description"
+              />
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="new-industry">Отрасль</Label>
+                <Input 
+                  id="new-industry" 
+                  name="industry"
+                  placeholder="IT, Финансы..."
+                  data-testid="input-new-business-industry"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="new-city">Город</Label>
+                <Input 
+                  id="new-city" 
+                  name="city"
+                  placeholder="Москва"
+                  data-testid="input-new-business-city"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="new-address">Адрес</Label>
+                <Input 
+                  id="new-address" 
+                  name="address"
+                  placeholder="ул. Пушкина, д. 1"
+                  data-testid="input-new-business-address"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="new-website">Веб-сайт</Label>
+                <Input 
+                  id="new-website" 
+                  name="website"
+                  placeholder="https://example.com"
+                  data-testid="input-new-business-website"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3 justify-end">
+              <Button type="button" variant="outline" onClick={() => setShowCreateForm(false)}>
+                Отмена
+              </Button>
+              <Button type="submit" disabled={createBusiness.isPending} data-testid="button-submit-new-business">
+                <Building2 className="h-4 w-4 mr-2" />
+                {createBusiness.isPending ? "Создание..." : "Создать"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-8">

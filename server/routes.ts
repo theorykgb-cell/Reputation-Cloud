@@ -118,6 +118,27 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       if (!req.isAuthenticated()) return res.status(401).json({ message: "Must be logged in to create business" });
       
       const userId = (req.user as any).claims.sub; // Replit Auth ID
+      
+      // Check business limits based on subscription plan
+      const existingBusinesses = await storage.getBusinessesByOwner(userId);
+      const businessCount = existingBusinesses.length;
+      
+      // Determine max businesses allowed based on highest subscription plan
+      let maxBusinesses = 1; // Default for free/pro
+      const hasBusinessPlan = existingBusinesses.some(b => b.subscriptionPlan === 'business');
+      if (hasBusinessPlan) {
+        maxBusinesses = 3;
+      }
+      
+      if (businessCount >= maxBusinesses) {
+        const planName = hasBusinessPlan ? 'Бизнес' : 'текущем';
+        return res.status(403).json({ 
+          message: `Достигнут лимит компаний (${maxBusinesses}) для вашего тарифа. ${!hasBusinessPlan ? 'Перейдите на тариф Бизнес для добавления до 3 компаний.' : ''}`,
+          limit: maxBusinesses,
+          current: businessCount
+        });
+      }
+      
       const business = await storage.createBusiness({ ...input, ownerId: userId });
       
       // Invalidate business list caches

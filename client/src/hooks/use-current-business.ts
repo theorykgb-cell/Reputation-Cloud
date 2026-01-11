@@ -6,12 +6,16 @@ export interface BusinessContextType {
   business: Business | null;
   isLoading: boolean;
   refetch: () => void;
+  setCurrentBusinessId: (id: number) => void;
+  allBusinesses: Business[];
 }
 
 export const BusinessContext = createContext<BusinessContextType>({
   business: null,
   isLoading: true,
   refetch: () => {},
+  setCurrentBusinessId: () => {},
+  allBusinesses: [],
 });
 
 export function useCurrentBusiness() {

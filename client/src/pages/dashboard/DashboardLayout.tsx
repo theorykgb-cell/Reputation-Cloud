@@ -49,6 +49,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { data: myBusinesses, isLoading: loadingBusinesses, refetch } = useMyBusinesses();
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [currentBusinessId, setCurrentBusinessId] = useState<number | null>(null);
   
   const { data: pendingCounts } = useQuery<PendingCounts>({
     queryKey: ['/api/dashboard/pending-counts'],
@@ -69,7 +70,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     return null;
   }
 
-  const currentBusiness = myBusinesses?.[0] || null;
+  const currentBusiness = currentBusinessId 
+    ? myBusinesses?.find(b => b.id === currentBusinessId) || myBusinesses?.[0] || null
+    : myBusinesses?.[0] || null;
 
   const SidebarContent = ({ onNavigate }: { onNavigate?: () => void }) => (
     <>
@@ -129,7 +132,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <BusinessContext.Provider value={{ business: currentBusiness, isLoading: loadingBusinesses, refetch }}>
+    <BusinessContext.Provider value={{ 
+      business: currentBusiness, 
+      isLoading: loadingBusinesses, 
+      refetch, 
+      setCurrentBusinessId: (id: number) => setCurrentBusinessId(id),
+      allBusinesses: myBusinesses || []
+    }}>
       <div className="min-h-screen bg-background flex">
         <nav className="fixed left-0 top-0 h-full w-64 glass-nav p-6 flex-col z-50 hidden lg:flex">
           <SidebarContent />
