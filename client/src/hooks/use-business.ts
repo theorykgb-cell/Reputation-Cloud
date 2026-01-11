@@ -177,3 +177,24 @@ export function useSimilarBusinesses(businessId: number) {
     enabled: !!businessId && businessId > 0,
   });
 }
+
+export interface BusinessRanking {
+  position: number;
+  total: number;
+  category: string;
+  city: string | null;
+}
+
+export function useBusinessRanking(businessId: number) {
+  return useQuery<BusinessRanking | null>({
+    queryKey: ['/api/businesses/ranking', businessId],
+    queryFn: async () => {
+      const res = await fetch(`/api/businesses/${businessId}/ranking`, {
+        credentials: "include"
+      });
+      if (!res.ok) return null;
+      return res.json();
+    },
+    enabled: !!businessId && businessId > 0,
+  });
+}

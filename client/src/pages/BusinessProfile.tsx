@@ -1,5 +1,5 @@
 import { useParams, Link } from "wouter";
-import { useBusiness, useBusinessAnalytics, useSimilarBusinesses } from "@/hooks/use-business";
+import { useBusiness, useBusinessAnalytics, useSimilarBusinesses, useBusinessRanking } from "@/hooks/use-business";
 import { useReviews, useCreateReview } from "@/hooks/use-reviews";
 import { Navigation } from "@/components/Navigation";
 import { ReviewCard } from "@/components/ReviewCard";
@@ -10,8 +10,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState } from "react";
-import { MapPin, Globe, ShieldCheck, Loader2, Phone, Clock, Building2, Star, ExternalLink } from "lucide-react";
+import { MapPin, Globe, ShieldCheck, Loader2, Phone, Clock, Building2, Star, ExternalLink, Navigation2, MessageCircleQuestion, Trophy, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { type InsertReview } from "@shared/schema";
@@ -49,7 +51,9 @@ export default function BusinessProfile() {
   const { data: reviews, isLoading: loadingReviews } = useReviews({ businessId, status: "published" });
   const { data: analytics } = useBusinessAnalytics(businessId);
   const { data: similarBusinesses } = useSimilarBusinesses(businessId);
+  const { data: ranking } = useBusinessRanking(businessId);
   const { user } = useAuth();
+  const [showPhone, setShowPhone] = useState(false);
   
   const { data: badges } = useQuery<{ badgeType: BadgeType }[]>({
     queryKey: ['/api/businesses', businessId, 'badges'],
@@ -111,71 +115,173 @@ export default function BusinessProfile() {
           
           {/* Main Content */}
           <div className="flex-1 w-full">
-            <div className="bg-card rounded-2xl p-8 shadow-lg border border-border/50 mb-8">
-              <div className="flex flex-col md:flex-row justify-between gap-6">
-                <div className="flex gap-4">
-                  {business.logoUrl && (
-                    <img 
-                      src={business.logoUrl} 
-                      alt={business.name} 
-                      className="h-20 w-20 rounded-lg object-cover border border-border flex-shrink-0"
-                      loading="eager"
-                    />
-                  )}
-                  <div>
-                    <h1 className="text-4xl font-display font-bold mb-2 flex items-center gap-2">
-                      {business.name}
-                      {business.verified && <ShieldCheck className="text-blue-500" size={24} />}
-                    </h1>
-                    <p className="text-lg text-muted-foreground mb-2 max-w-2xl">{business.description}</p>
-                    
-                    {badges && badges.length > 0 && (
-                      <TrustBadgeList 
-                        badges={badges.map(b => b.badgeType)} 
-                        size="sm"
-                        showLabels={true}
-                        maxVisible={4}
-                        className="mb-3"
+            {/* Ranking Badge */}
+            {ranking && ranking.total > 1 && (
+              <div className="mb-4">
+                <Badge 
+                  className="bg-gradient-to-r from-amber-400 to-yellow-500 text-black font-semibold px-4 py-1.5 text-sm"
+                  data-testid="badge-ranking"
+                >
+                  <Trophy className="w-4 h-4 mr-2" />
+                  {ranking.position} место из {ranking.total} в рубрике {ranking.category}
+                  {ranking.city && ` (${ranking.city})`}
+                </Badge>
+              </div>
+            )}
+
+            <div className="bg-card rounded-2xl p-6 md:p-8 shadow-lg border border-border/50 mb-6">
+              <div className="flex flex-col gap-6">
+                {/* Business Header */}
+                <div className="flex flex-col md:flex-row justify-between gap-6">
+                  <div className="flex gap-4">
+                    {business.logoUrl && (
+                      <img 
+                        src={business.logoUrl} 
+                        alt={business.name} 
+                        className="h-20 w-20 rounded-lg object-cover border border-border flex-shrink-0"
+                        loading="eager"
                       />
                     )}
-                    
-                    <div className="flex flex-wrap gap-6 text-sm">
-                      {business.address && (
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <MapPin size={16} /> {business.address}
-                        </div>
-                      )}
-                      {business.website && (
-                        <div className="flex items-center gap-2 text-primary hover:underline cursor-pointer">
-                          <Globe size={16} /> <a href={business.website} target="_blank" rel="noopener">{business.website}</a>
-                        </div>
+                    <div>
+                      <h1 className="text-2xl md:text-4xl font-display font-bold mb-2 flex items-center gap-2">
+                        {business.name}
+                        {business.verified && <ShieldCheck className="text-blue-500" size={24} />}
+                      </h1>
+                      
+                      <div className="flex flex-wrap items-center gap-3 mb-3">
+                        <StarRating rating={analytics?.averageRating || 0} size="md" showValue />
+                        <span className="text-muted-foreground text-sm">/ {analytics?.totalReviews || 0} отзывов</span>
+                        {business.openingHours && (
+                          <span className="text-sm text-muted-foreground flex items-center gap-1">
+                            <Clock className="w-4 h-4" />
+                            {business.openingHours}
+                          </span>
+                        )}
+                      </div>
+                      
+                      {badges && badges.length > 0 && (
+                        <TrustBadgeList 
+                          badges={badges.map(b => b.badgeType)} 
+                          size="sm"
+                          showLabels={true}
+                          maxVisible={4}
+                          className="mb-3"
+                        />
                       )}
                     </div>
                   </div>
+
+                  <div className="flex flex-col items-start md:items-end gap-2">
+                    {user && business.ownerId !== user.id && (
+                      <Link href={`/claim/${business.id}`}>
+                        <Button variant="ghost" size="sm" className="text-primary p-0 h-auto underline" data-testid="link-claim-business">
+                          Вы владелец?
+                        </Button>
+                      </Link>
+                    )}
+                  </div>
                 </div>
 
-                <div className="flex flex-col items-end gap-3">
-                  <div className="flex items-center gap-3">
-                    <StarRating rating={analytics?.averageRating || 0} size="lg" showValue />
-                  </div>
-                  <span className="text-muted-foreground">На основе {analytics?.totalReviews || 0} отзывов</span>
+                {/* Action Buttons */}
+                <div className="flex flex-wrap gap-2">
+                  {business.phone && (
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => setShowPhone(!showPhone)}
+                      className="gap-2"
+                      data-testid="button-show-phone"
+                    >
+                      {showPhone ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      <Phone className="w-4 h-4" />
+                      {showPhone ? business.phone : 'Показать телефон'}
+                    </Button>
+                  )}
+                  
+                  {business.latitude && business.longitude && (
+                    <a 
+                      href={`https://yandex.ru/maps/?pt=${business.longitude},${business.latitude}&z=17&l=map`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Button variant="outline" size="sm" className="gap-2" data-testid="button-route">
+                        <Navigation2 className="w-4 h-4" />
+                        Маршрут
+                      </Button>
+                    </a>
+                  )}
                   
                   <WriteReviewDialog businessId={businessId} />
+                  
+                  <Button variant="outline" size="sm" className="gap-2" data-testid="button-ask-question">
+                    <MessageCircleQuestion className="w-4 h-4" />
+                    Задать вопрос
+                  </Button>
                 </div>
               </div>
             </div>
 
-            <h2 className="text-2xl font-display font-bold mb-6">Отзывы клиентов</h2>
-            <div className="space-y-6">
-              {reviews?.map((review) => (
-                <ReviewCard key={review.id} review={review} />
-              ))}
-              {reviews?.length === 0 && (
-                <div className="text-center py-12 bg-card rounded-xl border border-dashed border-border">
-                  <p className="text-muted-foreground">Пока нет отзывов. Станьте первым, кто поделится своим опытом!</p>
+            {/* Tabs Section */}
+            <Tabs defaultValue="info" className="mb-8">
+              <TabsList className="w-full flex flex-wrap h-auto gap-1 bg-transparent p-0 mb-6">
+                <TabsTrigger value="info" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg px-4 py-2" data-testid="tab-info">
+                  Инфо
+                </TabsTrigger>
+                <TabsTrigger value="reviews" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg px-4 py-2" data-testid="tab-reviews">
+                  Отзывы <Badge variant="secondary" className="ml-1.5 text-xs">{analytics?.totalReviews || 0}</Badge>
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="info" className="mt-0">
+                <Card className="p-6">
+                  <h3 className="font-bold text-lg mb-4">Описание</h3>
+                  <p className="text-muted-foreground mb-6">{business.description || 'Описание не указано'}</p>
+                  
+                  <h3 className="font-bold text-lg mb-4">Контакты</h3>
+                  <div className="space-y-3 text-sm">
+                    {business.phone && (
+                      <div className="flex items-center gap-3">
+                        <Phone className="w-4 h-4 text-primary" />
+                        <span>{showPhone ? business.phone : business.phone.slice(0, -4) + '****'}</span>
+                        <Button variant="ghost" size="sm" className="p-0 h-auto underline" onClick={() => setShowPhone(!showPhone)}>
+                          — {showPhone ? 'скрыть' : 'показать'}
+                        </Button>
+                      </div>
+                    )}
+                    {business.address && (
+                      <div className="flex items-start gap-3">
+                        <MapPin className="w-4 h-4 text-primary mt-0.5" />
+                        <div>
+                          <span>{business.address}</span>
+                          {business.city && <span className="text-muted-foreground"> ({business.city})</span>}
+                        </div>
+                      </div>
+                    )}
+                    {business.website && (
+                      <div className="flex items-center gap-3">
+                        <Globe className="w-4 h-4 text-primary" />
+                        <a href={business.website} target="_blank" rel="noopener" className="text-primary hover:underline">
+                          {business.website}
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="reviews" className="mt-0">
+                <div className="space-y-6">
+                  {reviews?.map((review) => (
+                    <ReviewCard key={review.id} review={review} />
+                  ))}
+                  {reviews?.length === 0 && (
+                    <div className="text-center py-12 bg-card rounded-xl border border-dashed border-border">
+                      <p className="text-muted-foreground">Пока нет отзывов. Станьте первым, кто поделится своим опытом!</p>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              </TabsContent>
+            </Tabs>
           </div>
 
           {/* Sidebar */}
