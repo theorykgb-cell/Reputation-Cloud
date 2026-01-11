@@ -13,7 +13,8 @@ import {
   QrCode,
   ShieldCheck,
   Menu,
-  Home
+  Home,
+  MessageCircleQuestion
 } from "lucide-react";
 import { Loader2 } from "lucide-react";
 import { clsx } from "clsx";
@@ -29,6 +30,7 @@ import {
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Обзор" },
   { href: "/dashboard/reviews", icon: MessageSquare, label: "Отзывы" },
+  { href: "/dashboard/questions", icon: MessageCircleQuestion, label: "Вопросы" },
   { href: "/dashboard/analytics", icon: BarChart3, label: "Аналитика" },
   { href: "/dashboard/tools", icon: QrCode, label: "Инструменты" },
   { href: "/dashboard/verification", icon: ShieldCheck, label: "Верификация" },

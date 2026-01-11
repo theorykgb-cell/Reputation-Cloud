@@ -413,6 +413,14 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
+  // Authentication middleware
+  const requireAuth = (req: any, res: any, next: any) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    next();
+  };
+
   // Admin middleware
   const isAdmin = async (req: any, res: any, next: any) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
@@ -964,7 +972,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   // Get questions for business owner's dashboard
-  app.get('/api/dashboard/questions', isAuthenticated, async (req, res) => {
+  app.get('/api/dashboard/questions', requireAuth, async (req, res) => {
     const userId = (req.user as any).claims.sub;
     const userBusinesses = await storage.getBusinessesByOwner(userId);
     
@@ -984,7 +992,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   // Answer a question (business owner)
-  app.post('/api/dashboard/questions/:id/answer', isAuthenticated, async (req, res) => {
+  app.post('/api/dashboard/questions/:id/answer', requireAuth, async (req, res) => {
     try {
       const questionId = Number(req.params.id);
       const userId = (req.user as any).claims.sub;

@@ -36,6 +36,7 @@ const Analytics = lazy(() => import("@/pages/dashboard/Analytics"));
 const Tools = lazy(() => import("@/pages/dashboard/Tools"));
 const Settings = lazy(() => import("@/pages/dashboard/Settings"));
 const Verification = lazy(() => import("@/pages/dashboard/Verification"));
+const DashboardQuestions = lazy(() => import("@/pages/dashboard/Questions"));
 
 // Lazy loaded admin pages
 const AdminOverview = lazy(() => import("@/pages/admin/AdminOverview"));
@@ -47,6 +48,7 @@ const AdminWithdrawals = lazy(() => import("@/pages/admin/AdminWithdrawals"));
 const AdminAppeals = lazy(() => import("@/pages/admin/AdminAppeals"));
 const AdminFraudReports = lazy(() => import("@/pages/admin/AdminFraudReports"));
 const AdminAppearance = lazy(() => import("@/pages/admin/AdminAppearance"));
+const AdminQuestions = lazy(() => import("@/pages/admin/AdminQuestions"));
 
 // Loading fallback component
 function PageLoader() {
@@ -64,6 +66,7 @@ function DashboardRoutes() {
         <Switch>
           <Route path="/dashboard" component={Overview} />
           <Route path="/dashboard/reviews" component={ReviewsManager} />
+          <Route path="/dashboard/questions" component={DashboardQuestions} />
           <Route path="/dashboard/analytics" component={Analytics} />
           <Route path="/dashboard/tools" component={Tools} />
           <Route path="/dashboard/verification" component={Verification} />
@@ -106,6 +109,7 @@ function Router() {
       <Route path="/admin/withdrawals">{() => <Suspense fallback={<PageLoader />}><AdminWithdrawals /></Suspense>}</Route>
       <Route path="/admin/appeals">{() => <Suspense fallback={<PageLoader />}><AdminAppeals /></Suspense>}</Route>
       <Route path="/admin/fraud-reports">{() => <Suspense fallback={<PageLoader />}><AdminFraudReports /></Suspense>}</Route>
+      <Route path="/admin/questions">{() => <Suspense fallback={<PageLoader />}><AdminQuestions /></Suspense>}</Route>
       <Route path="/admin/appearance">{() => <Suspense fallback={<PageLoader />}><AdminAppearance /></Suspense>}</Route>
       
       {/* 404 Fallback */}

@@ -19,7 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import { type InsertReview } from "@shared/schema";
 import { YandexMap } from "@/components/YandexMap";
 import { TrustBadgeList, TrustScore, type BadgeType } from "@/components/TrustBadge";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 function PlatformIcon({ slug }: { slug: string }) {
   const platformColors: Record<string, string> = {
@@ -211,10 +211,7 @@ export default function BusinessProfile() {
                   
                   <WriteReviewDialog businessId={businessId} />
                   
-                  <Button variant="outline" size="default" className="gap-2" data-testid="button-ask-question">
-                    <MessageCircleQuestion className="w-4 h-4" />
-                    Задать вопрос
-                  </Button>
+                  <AskQuestionDialog businessId={businessId} />
                 </div>
               </div>
             </div>
@@ -499,6 +496,85 @@ function WriteReviewDialog({ businessId }: { businessId: number }) {
 
           <Button type="submit" className="w-full" disabled={createReview.isPending || rating === 0}>
             {createReview.isPending ? "Отправка..." : "Отправить отзыв"}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AskQuestionDialog({ businessId }: { businessId: number }) {
+  const [open, setOpen] = useState(false);
+  const [question, setQuestion] = useState("");
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const askQuestion = useMutation({
+    mutationFn: async (questionText: string) => {
+      const res = await fetch(`/api/businesses/${businessId}/questions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: questionText }),
+      });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Ошибка при отправке вопроса");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Вопрос отправлен", description: "Ваш вопрос отправлен на модерацию" });
+      setQuestion("");
+      setOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['/api/businesses', businessId, 'questions'] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      toast({ title: "Требуется вход", description: "Пожалуйста, войдите, чтобы задать вопрос", variant: "destructive" });
+      return;
+    }
+    if (question.trim().length < 10) {
+      toast({ title: "Слишком короткий вопрос", description: "Вопрос должен содержать минимум 10 символов", variant: "destructive" });
+      return;
+    }
+    askQuestion.mutate(question.trim());
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="default" className="gap-2" data-testid="button-ask-question">
+          <MessageCircleQuestion className="w-4 h-4" />
+          Задать вопрос
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle>Задайте вопрос компании</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-6 mt-4">
+          <div className="space-y-2">
+            <Label htmlFor="question">Ваш вопрос</Label>
+            <Textarea 
+              id="question" 
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder="Напишите ваш вопрос..." 
+              required 
+              className="min-h-[120px]"
+            />
+            <p className="text-xs text-muted-foreground">Минимум 10 символов. Вопрос будет опубликован после модерации.</p>
+          </div>
+
+          <Button type="submit" className="w-full" disabled={askQuestion.isPending || question.trim().length < 10}>
+            {askQuestion.isPending ? "Отправка..." : "Отправить вопрос"}
           </Button>
         </form>
       </DialogContent>
