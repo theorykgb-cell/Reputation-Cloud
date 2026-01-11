@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState, useRef } from "react";
-import { MapPin, Globe, ShieldCheck, Loader2, Phone, Clock, Building2, Star, ExternalLink, Navigation2, MessageCircleQuestion, Trophy, Eye, EyeOff, Camera, X, ThumbsUp, ThumbsDown } from "lucide-react";
+import { MapPin, Globe, ShieldCheck, Loader2, Phone, Clock, Building2, Star, ExternalLink, Navigation2, MessageCircleQuestion, Trophy, Eye, EyeOff, Camera, X, ThumbsUp, ThumbsDown, FileText, Briefcase } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { type InsertReview, REVIEW_QUALITIES } from "@shared/schema";
@@ -188,11 +188,7 @@ export default function BusinessProfile() {
                   </div>
 
                   <div className="flex flex-col items-start md:items-end gap-2">
-                    <Link href="/for-business">
-                      <Button variant="ghost" size="sm" className="text-primary p-0 h-auto underline" data-testid="link-claim-business">
-                        Вы владелец?
-                      </Button>
-                    </Link>
+                    <ClaimBusinessDialog businessId={businessId} businessName={business.name} ownerId={business.ownerId} />
                   </div>
                 </div>
 
@@ -831,6 +827,221 @@ function AskQuestionDialog({ businessId }: { businessId: number }) {
             {askQuestion.isPending ? "Отправка..." : "Отправить вопрос"}
           </Button>
         </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ClaimBusinessDialog({ businessId, businessName, ownerId }: { businessId: number; businessName: string; ownerId: string }) {
+  const [open, setOpen] = useState(false);
+  const [inn, setInn] = useState("");
+  const [ogrn, setOgrn] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [position, setPosition] = useState("");
+  const [message, setMessage] = useState("");
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: existingClaim, isLoading: checkingClaim } = useQuery<{ hasClaim: boolean; claim?: { status: string } }>({
+    queryKey: ['/api/claims/check', businessId],
+    queryFn: async () => {
+      const res = await fetch(`/api/claims/check/${businessId}`);
+      return res.json();
+    },
+    enabled: !!user,
+  });
+
+  const isOwner = user && ownerId === user.id;
+
+  const submitClaim = useMutation({
+    mutationFn: async (data: { businessId: number; inn?: string; ogrn?: string; contactEmail?: string; contactPhone?: string; position?: string; message?: string }) => {
+      const res = await fetch('/api/claims', {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Ошибка при отправке заявки");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Заявка отправлена", description: "Ваша заявка на владение компанией отправлена на рассмотрение" });
+      setOpen(false);
+      setInn("");
+      setOgrn("");
+      setContactEmail("");
+      setContactPhone("");
+      setPosition("");
+      setMessage("");
+      queryClient.invalidateQueries({ queryKey: ['/api/claims/check', businessId] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      toast({ title: "Требуется вход", description: "Пожалуйста, войдите в аккаунт", variant: "destructive" });
+      return;
+    }
+    
+    submitClaim.mutate({
+      businessId,
+      inn: inn || undefined,
+      ogrn: ogrn || undefined,
+      contactEmail: contactEmail || undefined,
+      contactPhone: contactPhone || undefined,
+      position: position || undefined,
+      message: message || undefined,
+    });
+  };
+
+  if (isOwner) {
+    return (
+      <Link href="/dashboard">
+        <Button variant="default" size="sm" className="gap-2" data-testid="button-manage-business">
+          <Briefcase className="w-4 h-4" />
+          Управление
+        </Button>
+      </Link>
+    );
+  }
+
+  if (existingClaim?.hasClaim) {
+    const statusText = {
+      pending: "На рассмотрении",
+      approved: "Одобрена",
+      rejected: "Отклонена",
+    }[existingClaim.claim?.status || "pending"];
+    
+    return (
+      <Badge variant={existingClaim.claim?.status === "approved" ? "default" : existingClaim.claim?.status === "rejected" ? "destructive" : "secondary"}>
+        Заявка: {statusText}
+      </Badge>
+    );
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="sm" className="text-primary p-0 h-auto underline" data-testid="button-claim-business">
+          Это моя компания
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <FileText className="w-5 h-5" />
+            Заявка на владение компанией
+          </DialogTitle>
+        </DialogHeader>
+        
+        {!user ? (
+          <div className="py-6 text-center">
+            <p className="text-muted-foreground mb-4">Для подачи заявки необходимо войти в аккаунт</p>
+            <a href="/api/auth/login">
+              <Button>Войти</Button>
+            </a>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+            <div className="bg-muted/50 p-3 rounded-lg">
+              <p className="text-sm font-medium">{businessName}</p>
+              <p className="text-xs text-muted-foreground">После одобрения заявки вы получите доступ к управлению этой компанией</p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="inn">ИНН (10 или 12 цифр)</Label>
+                <Input 
+                  id="inn" 
+                  value={inn}
+                  onChange={(e) => setInn(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                  placeholder="1234567890"
+                  data-testid="input-claim-inn"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ogrn">ОГРН (13 или 15 цифр)</Label>
+                <Input 
+                  id="ogrn" 
+                  value={ogrn}
+                  onChange={(e) => setOgrn(e.target.value.replace(/\D/g, '').slice(0, 15))}
+                  placeholder="1234567890123"
+                  data-testid="input-claim-ogrn"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="position">Ваша должность</Label>
+              <Input 
+                id="position" 
+                value={position}
+                onChange={(e) => setPosition(e.target.value)}
+                placeholder="Генеральный директор"
+                data-testid="input-claim-position"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="contactEmail">Email для связи</Label>
+                <Input 
+                  id="contactEmail" 
+                  type="email"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  placeholder="email@company.ru"
+                  data-testid="input-claim-email"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="contactPhone">Телефон для связи</Label>
+                <Input 
+                  id="contactPhone" 
+                  value={contactPhone}
+                  onChange={(e) => setContactPhone(e.target.value)}
+                  placeholder="+7 (999) 123-45-67"
+                  data-testid="input-claim-phone"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="message">Дополнительная информация</Label>
+              <Textarea 
+                id="message" 
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Любая информация, которая поможет подтвердить ваше право на управление компанией..."
+                className="min-h-[80px]"
+                data-testid="input-claim-message"
+              />
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              После отправки заявки наши специалисты свяжутся с вами для верификации. Обычно это занимает 1-3 рабочих дня.
+            </p>
+
+            <Button type="submit" className="w-full" disabled={submitClaim.isPending}>
+              {submitClaim.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Отправка...
+                </>
+              ) : (
+                "Отправить заявку"
+              )}
+            </Button>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );

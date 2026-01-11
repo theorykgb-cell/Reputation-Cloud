@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertBusinessSchema, clientInsertBusinessSchema, insertReviewSchema, insertResponseSchema, insertWithdrawalRequestSchema, users, businesses, reviews, responses, authors, authorEarnings, withdrawalRequests } from './schema';
+import { insertBusinessSchema, clientInsertBusinessSchema, insertReviewSchema, insertResponseSchema, insertWithdrawalRequestSchema, insertBusinessClaimSchema, users, businesses, reviews, responses, authors, authorEarnings, withdrawalRequests, businessClaims } from './schema';
 
 export const errorSchemas = {
   validation: z.object({ message: z.string(), field: z.string().optional() }),
@@ -227,6 +227,43 @@ export const api = {
         input: z.object({ status: z.enum(['pending', 'processing', 'completed', 'rejected']), adminNote: z.string().optional() }),
         responses: { 200: z.custom<typeof withdrawalRequests.$inferSelect>(), 401: errorSchemas.unauthorized, 404: errorSchemas.notFound },
       },
+    },
+    claims: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/claims',
+        input: z.object({ status: z.enum(['pending', 'approved', 'rejected']).optional() }).optional(),
+        responses: { 200: z.array(z.custom<typeof businessClaims.$inferSelect & { business?: typeof businesses.$inferSelect; user?: typeof users.$inferSelect }>()), 401: errorSchemas.unauthorized },
+      },
+      approve: {
+        method: 'POST' as const,
+        path: '/api/admin/claims/:id/approve',
+        responses: { 200: z.custom<typeof businessClaims.$inferSelect>(), 401: errorSchemas.unauthorized, 404: errorSchemas.notFound },
+      },
+      reject: {
+        method: 'POST' as const,
+        path: '/api/admin/claims/:id/reject',
+        input: z.object({ adminNotes: z.string().optional() }),
+        responses: { 200: z.custom<typeof businessClaims.$inferSelect>(), 401: errorSchemas.unauthorized, 404: errorSchemas.notFound },
+      },
+    },
+  },
+  claims: {
+    my: {
+      method: 'GET' as const,
+      path: '/api/claims/my',
+      responses: { 200: z.array(z.custom<typeof businessClaims.$inferSelect & { business?: typeof businesses.$inferSelect }>()), 401: errorSchemas.unauthorized },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/claims',
+      input: insertBusinessClaimSchema,
+      responses: { 201: z.custom<typeof businessClaims.$inferSelect>(), 400: errorSchemas.validation, 401: errorSchemas.unauthorized },
+    },
+    check: {
+      method: 'GET' as const,
+      path: '/api/claims/check/:businessId',
+      responses: { 200: z.object({ hasClaim: z.boolean(), claim: z.custom<typeof businessClaims.$inferSelect>().optional() }) },
     },
   },
 };

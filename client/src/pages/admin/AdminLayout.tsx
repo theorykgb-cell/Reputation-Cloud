@@ -16,7 +16,8 @@ import {
   Palette,
   Menu,
   Home,
-  MessageCircleQuestion
+  MessageCircleQuestion,
+  KeyRound
 } from "lucide-react";
 import { clsx } from "clsx";
 import { useState } from "react";
@@ -36,6 +37,7 @@ const navItems = [
   { href: "/admin", icon: BarChart3, label: "Статистика" },
   { href: "/admin/users", icon: Users, label: "Пользователи" },
   { href: "/admin/businesses", icon: Building2, label: "Бизнесы" },
+  { href: "/admin/claims", icon: KeyRound, label: "Заявки на владение" },
   { href: "/admin/authors", icon: PenTool, label: "Авторы" },
   { href: "/admin/reviews", icon: MessageSquare, label: "Отзывы" },
   { href: "/admin/questions", icon: MessageCircleQuestion, label: "Вопросы" },

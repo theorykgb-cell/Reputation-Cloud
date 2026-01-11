@@ -581,6 +581,78 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(stats);
   });
 
+  // Admin Business Claims
+  app.get(api.admin.claims.list.path, isAdmin, async (req, res) => {
+    const status = req.query.status as string | undefined;
+    const claims = await storage.getBusinessClaims(status);
+    res.json(claims);
+  });
+
+  app.post('/api/admin/claims/:id/approve', isAdmin, async (req, res) => {
+    const id = parseInt(req.params.id);
+    const adminUserId = (req.user as any).claims.sub;
+    try {
+      const claim = await storage.approveBusinessClaim(id, adminUserId);
+      res.json(claim);
+    } catch (err: any) {
+      res.status(404).json({ message: err.message || "Claim not found" });
+    }
+  });
+
+  app.post('/api/admin/claims/:id/reject', isAdmin, async (req, res) => {
+    const id = parseInt(req.params.id);
+    const adminUserId = (req.user as any).claims.sub;
+    const { adminNotes } = req.body;
+    try {
+      const claim = await storage.rejectBusinessClaim(id, adminUserId, adminNotes);
+      res.json(claim);
+    } catch (err: any) {
+      res.status(404).json({ message: err.message || "Claim not found" });
+    }
+  });
+
+  // User Business Claims
+  app.get(api.claims.my.path, requireAuth, async (req, res) => {
+    const userId = (req.user as any).claims.sub;
+    const claims = await storage.getBusinessClaimsByUser(userId);
+    res.json(claims);
+  });
+
+  app.post(api.claims.create.path, requireAuth, async (req, res) => {
+    const userId = (req.user as any).claims.sub;
+    const input = api.claims.create.input.parse(req.body);
+    
+    // Check if user already has a pending claim for this business
+    const existingClaim = await storage.getBusinessClaimByBusinessAndUser(input.businessId, userId);
+    if (existingClaim && existingClaim.status === 'pending') {
+      return res.status(400).json({ message: "У вас уже есть активная заявка на эту компанию" });
+    }
+    
+    // Check if business already has an owner that's not a placeholder
+    const business = await storage.getBusiness(input.businessId);
+    if (business && business.ownerId === userId) {
+      return res.status(400).json({ message: "Вы уже являетесь владельцем этой компании" });
+    }
+    
+    const claim = await storage.createBusinessClaim({ ...input, userId });
+    res.status(201).json(claim);
+  });
+
+  app.get('/api/claims/check/:businessId', async (req, res) => {
+    const businessId = parseInt(req.params.businessId);
+    const userId = req.isAuthenticated() ? (req.user as any).claims.sub : null;
+    
+    if (!userId) {
+      return res.json({ hasClaim: false });
+    }
+    
+    const claim = await storage.getBusinessClaimByBusinessAndUser(businessId, userId);
+    res.json({ 
+      hasClaim: !!claim, 
+      claim: claim || undefined 
+    });
+  });
+
   // Site Visits Tracking
   app.post('/api/track-visit', async (req, res) => {
     try {

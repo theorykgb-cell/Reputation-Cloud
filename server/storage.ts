@@ -3,7 +3,7 @@ import {
   users, businesses, reviews, responses, authors, authorEarnings, withdrawalRequests,
   cities, userPreferences, siteVisits, businessBadges, verificationRequests, trustScoreHistory,
   reviewAppeals, fraudReports, externalPlatforms, businessExternalRatings, siteSettings,
-  businessInsights, authorBonuses, reputationTrends, businessQuestions,
+  businessInsights, authorBonuses, reputationTrends, businessQuestions, businessClaims,
   type User, type UpsertUser, type Business, type InsertBusiness,
   type Review, type InsertReview, type Response, type InsertResponse,
   type Author, type InsertAuthor, type AuthorEarning, type InsertAuthorEarning,
@@ -18,7 +18,8 @@ import {
   type BusinessExternalRating, type InsertBusinessExternalRating,
   type SiteSetting, type BusinessInsight, type InsertBusinessInsight,
   type AuthorBonus, type InsertAuthorBonus, type ReputationTrend, type InsertReputationTrend,
-  type BusinessQuestion, type InsertBusinessQuestion
+  type BusinessQuestion, type InsertBusinessQuestion,
+  type BusinessClaim, type InsertBusinessClaim
 } from "@shared/schema";
 import { eq, desc, and, or, ilike, sql, gte, isNotNull, asc } from "drizzle-orm";
 
@@ -1571,6 +1572,106 @@ export class DatabaseStorage implements IStorage {
       return updated;
     }
     return author;
+  }
+
+  // Business Claims - for claiming ownership of a business
+  async getBusinessClaims(status?: string): Promise<(BusinessClaim & { business?: Business; user?: User })[]> {
+    const conditions = [];
+    if (status) conditions.push(eq(businessClaims.status, status as "pending" | "approved" | "rejected"));
+    
+    const claims = await db.select().from(businessClaims)
+      .where(conditions.length ? and(...conditions) : undefined)
+      .orderBy(desc(businessClaims.createdAt));
+    
+    const result: (BusinessClaim & { business?: Business; user?: User })[] = [];
+    for (const claim of claims) {
+      const [business] = await db.select().from(businesses).where(eq(businesses.id, claim.businessId));
+      const [user] = await db.select().from(users).where(eq(users.id, claim.userId));
+      result.push({ ...claim, business, user });
+    }
+    return result;
+  }
+
+  async getBusinessClaim(id: number): Promise<BusinessClaim | undefined> {
+    const [claim] = await db.select().from(businessClaims).where(eq(businessClaims.id, id));
+    return claim;
+  }
+
+  async getBusinessClaimsByUser(userId: string): Promise<(BusinessClaim & { business?: Business })[]> {
+    const claims = await db.select().from(businessClaims)
+      .where(eq(businessClaims.userId, userId))
+      .orderBy(desc(businessClaims.createdAt));
+    
+    const result: (BusinessClaim & { business?: Business })[] = [];
+    for (const claim of claims) {
+      const [business] = await db.select().from(businesses).where(eq(businesses.id, claim.businessId));
+      result.push({ ...claim, business });
+    }
+    return result;
+  }
+
+  async getBusinessClaimByBusinessAndUser(businessId: number, userId: string): Promise<BusinessClaim | undefined> {
+    const [claim] = await db.select().from(businessClaims)
+      .where(and(
+        eq(businessClaims.businessId, businessId),
+        eq(businessClaims.userId, userId)
+      ));
+    return claim;
+  }
+
+  async createBusinessClaim(claim: InsertBusinessClaim): Promise<BusinessClaim> {
+    const [created] = await db.insert(businessClaims).values(claim).returning();
+    return created;
+  }
+
+  async updateBusinessClaim(id: number, data: Partial<BusinessClaim>): Promise<BusinessClaim> {
+    const [updated] = await db.update(businessClaims)
+      .set(data)
+      .where(eq(businessClaims.id, id))
+      .returning();
+    return updated;
+  }
+
+  async approveBusinessClaim(id: number, adminUserId: string): Promise<BusinessClaim> {
+    const [claim] = await db.select().from(businessClaims).where(eq(businessClaims.id, id));
+    if (!claim) throw new Error("Claim not found");
+    
+    // Update the claim status
+    const [updatedClaim] = await db.update(businessClaims)
+      .set({ 
+        status: "approved", 
+        reviewedBy: adminUserId, 
+        reviewedAt: new Date() 
+      })
+      .where(eq(businessClaims.id, id))
+      .returning();
+    
+    // Transfer ownership of the business to the claiming user
+    await db.update(businesses)
+      .set({ ownerId: claim.userId })
+      .where(eq(businesses.id, claim.businessId));
+    
+    return updatedClaim;
+  }
+
+  async rejectBusinessClaim(id: number, adminUserId: string, adminNotes?: string): Promise<BusinessClaim> {
+    const [updated] = await db.update(businessClaims)
+      .set({ 
+        status: "rejected", 
+        reviewedBy: adminUserId, 
+        reviewedAt: new Date(),
+        adminNotes: adminNotes || null
+      })
+      .where(eq(businessClaims.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getPendingClaimsCount(): Promise<number> {
+    const result = await db.select({ count: sql<number>`count(*)::int` })
+      .from(businessClaims)
+      .where(eq(businessClaims.status, "pending"));
+    return result[0]?.count || 0;
   }
 }
 

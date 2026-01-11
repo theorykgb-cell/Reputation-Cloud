@@ -51,6 +51,7 @@ const AdminAppeals = lazy(() => import("@/pages/admin/AdminAppeals"));
 const AdminFraudReports = lazy(() => import("@/pages/admin/AdminFraudReports"));
 const AdminAppearance = lazy(() => import("@/pages/admin/AdminAppearance"));
 const AdminQuestions = lazy(() => import("@/pages/admin/AdminQuestions"));
+const AdminClaims = lazy(() => import("@/pages/admin/AdminClaims"));
 
 // Loading fallback component
 function PageLoader() {
@@ -107,6 +108,7 @@ function Router() {
       <Route path="/admin">{() => <Suspense fallback={<PageLoader />}><AdminOverview /></Suspense>}</Route>
       <Route path="/admin/users">{() => <Suspense fallback={<PageLoader />}><AdminUsers /></Suspense>}</Route>
       <Route path="/admin/businesses">{() => <Suspense fallback={<PageLoader />}><AdminBusinesses /></Suspense>}</Route>
+      <Route path="/admin/claims">{() => <Suspense fallback={<PageLoader />}><AdminClaims /></Suspense>}</Route>
       <Route path="/admin/authors">{() => <Suspense fallback={<PageLoader />}><AdminAuthors /></Suspense>}</Route>
       <Route path="/admin/reviews">{() => <Suspense fallback={<PageLoader />}><AdminReviews /></Suspense>}</Route>
       <Route path="/admin/withdrawals">{() => <Suspense fallback={<PageLoader />}><AdminWithdrawals /></Suspense>}</Route>
