@@ -165,7 +165,8 @@ export const api = {
           latitude: z.number().nullable().optional(),
           longitude: z.number().nullable().optional(),
           verified: z.boolean().optional(), 
-          subscriptionPlan: z.enum(['free', 'pro', 'business']).optional() 
+          subscriptionPlan: z.enum(['free', 'pro', 'business']).optional(),
+          trustScoreOverride: z.number().min(0).max(100).nullable().optional(),
         }),
         responses: { 200: z.custom<typeof businesses.$inferSelect>(), 401: errorSchemas.unauthorized, 404: errorSchemas.notFound },
       },
