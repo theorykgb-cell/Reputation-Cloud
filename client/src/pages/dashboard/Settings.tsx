@@ -16,8 +16,10 @@ import { useState, useRef, useEffect } from "react";
 import { Building2, Globe, MapPin, Save, Shield, Plus, Upload, Image, X, Phone, Clock, Navigation, Crown, Star, ExternalLink, Trash2 } from "lucide-react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { api } from "@shared/routes";
-import { YandexMap } from "@/components/YandexMap";
+import { YandexMap, YandexMapRef } from "@/components/YandexMap";
 import { SubscriptionPlans, CurrentPlanBadge } from "@/components/SubscriptionPlans";
+import { useYandexMaps } from "@/hooks/use-yandex-maps";
+import { Search, Loader2 } from "lucide-react";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -38,7 +40,14 @@ export default function Settings() {
   const { uploadFile, isUploading } = useUpload();
   const logoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
+  const mapRef = useRef<YandexMapRef>(null);
+  const addressSearchRef = useRef<HTMLDivElement>(null);
   const [showPlanDialog, setShowPlanDialog] = useState(false);
+  const [addressSearch, setAddressSearch] = useState('');
+  const [addressSuggestions, setAddressSuggestions] = useState<{ displayName: string; coordinates: [number, number] }[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const { ymaps, isLoaded: mapsLoaded } = useYandexMaps();
   const [showExternalRatingForm, setShowExternalRatingForm] = useState(false);
   const [selectedPlatform, setSelectedPlatform] = useState<number | null>(null);
   const [externalRating, setExternalRating] = useState('');
@@ -63,6 +72,62 @@ export default function Settings() {
       setHasLocationChanges(false);
     }
   }, [business?.id]);
+
+  // Address search with debounce
+  useEffect(() => {
+    if (!addressSearch.trim() || !mapsLoaded || !ymaps) {
+      setAddressSuggestions([]);
+      return;
+    }
+
+    const timeoutId = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const geocoder = ymaps.geocode(addressSearch, { results: 5 });
+        const result = await geocoder;
+        const geoObjects = result.geoObjects;
+        const suggestions: { displayName: string; coordinates: [number, number] }[] = [];
+        
+        geoObjects.each((obj: any) => {
+          const coords = obj.geometry.getCoordinates();
+          const name = obj.getAddressLine();
+          suggestions.push({
+            displayName: name,
+            coordinates: [coords[0], coords[1]],
+          });
+        });
+        
+        setAddressSuggestions(suggestions);
+        setShowSuggestions(suggestions.length > 0);
+      } catch (err) {
+        console.error('Geocoding error:', err);
+        setAddressSuggestions([]);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(timeoutId);
+  }, [addressSearch, mapsLoaded, ymaps]);
+
+  const handleSelectAddress = (suggestion: { displayName: string; coordinates: [number, number] }) => {
+    setMapPosition(suggestion.coordinates);
+    setAddressSearch(suggestion.displayName);
+    setShowSuggestions(false);
+    setHasLocationChanges(true);
+    mapRef.current?.setCenter(suggestion.coordinates, 17);
+  };
+
+  // Close suggestions on click outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (addressSearchRef.current && !addressSearchRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const { data: platforms } = useQuery<{ id: number; name: string; slug: string }[]>({
     queryKey: ['/api/external-platforms'],
@@ -758,8 +823,45 @@ export default function Settings() {
               <CardDescription>Укажите расположение вашей компании для отображения на карте</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div className="relative" ref={addressSearchRef}>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                  <Input
+                    placeholder="Поиск адреса..."
+                    value={addressSearch}
+                    onChange={(e) => {
+                      setAddressSearch(e.target.value);
+                      setShowSuggestions(true);
+                    }}
+                    onFocus={() => addressSuggestions.length > 0 && setShowSuggestions(true)}
+                    className="pl-10 pr-10"
+                    data-testid="input-address-search"
+                  />
+                  {isSearching && (
+                    <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+                  )}
+                </div>
+                {showSuggestions && addressSuggestions.length > 0 && (
+                  <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-lg shadow-lg overflow-hidden">
+                    {addressSuggestions.map((suggestion, index) => (
+                      <button
+                        key={index}
+                        type="button"
+                        className="w-full text-left px-4 py-2 text-sm hover-elevate active-elevate-2 flex items-center gap-2"
+                        onClick={() => handleSelectAddress(suggestion)}
+                        data-testid={`suggestion-address-${index}`}
+                      >
+                        <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                        <span className="truncate">{suggestion.displayName}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <div className="h-64 rounded-lg overflow-hidden border">
                 <YandexMap
+                  ref={mapRef}
                   center={mapPosition || [55.7558, 37.6173]}
                   zoom={mapPosition ? 15 : 5}
                   className="h-full w-full"
@@ -769,7 +871,7 @@ export default function Settings() {
                   onMarkerDrag={handlePositionChange}
                 />
               </div>
-              <p className="text-sm text-muted-foreground">Кликните на карту, чтобы указать местоположение</p>
+              <p className="text-sm text-muted-foreground">Введите адрес для поиска или кликните на карту</p>
               
               {mapPosition && (
                 <div className="text-sm text-muted-foreground bg-muted p-2 rounded">
