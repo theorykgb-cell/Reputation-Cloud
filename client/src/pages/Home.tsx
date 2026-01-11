@@ -452,22 +452,22 @@ export default function Home() {
                           +{Math.floor(Math.random() * 20 + 5)}%
                         </Badge>
                       )}
-                      {/* Company Logo */}
-                      <div className="absolute -bottom-6 left-4">
+                      {/* Company Logo - Centered */}
+                      <div className="absolute inset-0 flex items-center justify-center">
                         {business.logoUrl ? (
                           <img 
                             src={business.logoUrl} 
                             alt={business.name}
-                            className="w-14 h-14 rounded-xl object-cover border-4 border-card shadow-lg bg-card"
+                            className="w-20 h-20 rounded-2xl object-cover border-2 border-white/50 shadow-lg bg-card"
                           />
                         ) : (
-                          <div className="w-14 h-14 rounded-xl bg-card border-4 border-card shadow-lg flex items-center justify-center text-lg font-bold text-primary">
+                          <div className="w-20 h-20 rounded-2xl bg-white shadow-lg flex items-center justify-center text-3xl font-bold text-primary">
                             {business.name?.substring(0, 2).toUpperCase() || "B"}
                           </div>
                         )}
                       </div>
                     </div>
-                    <div className="p-4 pt-8">
+                    <div className="p-4">
                       <h3 className="font-bold text-lg group-hover:text-primary transition-colors line-clamp-1 mb-1">
                         {business.name}
                       </h3>
