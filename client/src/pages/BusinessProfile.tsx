@@ -4,6 +4,7 @@ import { useReviews, useCreateReview } from "@/hooks/use-reviews";
 import { Navigation } from "@/components/Navigation";
 import { ReviewCard } from "@/components/ReviewCard";
 import { StarRating, InteractiveStarRating } from "@/components/StarRating";
+import { SEO, BusinessJsonLd, BreadcrumbJsonLd } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -105,8 +106,41 @@ export default function BusinessProfile() {
 
   if (!business) return <div>Компания не найдена</div>;
 
+  const seoDescription = business.description 
+    ? `${business.name} — ${business.description.slice(0, 150)}${business.description.length > 150 ? '...' : ''}`
+    : `${business.name} — отзывы, рейтинг, контакты. ${business.city ? `Находится в городе ${business.city}.` : ''} Читайте отзывы клиентов на Wikick.`;
+
+  const reviewsForSchema = (reviews || []).slice(0, 10).map(r => ({
+    id: r.id,
+    rating: r.rating,
+    content: r.text,
+    authorName: r.authorName || r.author?.username || 'Пользователь',
+    createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : undefined,
+  }));
+
   return (
     <div className="min-h-screen bg-secondary/20">
+      <SEO 
+        title={`${business.name} — отзывы и рейтинг`}
+        description={seoDescription}
+        canonicalUrl={`/business/${business.id}`}
+        ogImage={business.logoUrl || undefined}
+        ogType="business.business"
+        keywords={[business.name, business.category || '', business.city || '', 'отзывы', 'рейтинг'].filter(Boolean)}
+      />
+      <BusinessJsonLd 
+        business={business}
+        rating={analytics?.averageRating}
+        reviewCount={analytics?.totalReviews}
+        reviews={reviewsForSchema}
+      />
+      <BreadcrumbJsonLd 
+        items={[
+          { name: 'Главная', url: '/' },
+          { name: 'Компании', url: '/businesses' },
+          { name: business.name, url: `/business/${business.id}` },
+        ]}
+      />
       <Navigation />
       
       {/* Header Banner */}

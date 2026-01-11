@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
+import { SEO, OrganizationJsonLd } from "@/components/SEO";
 import { Input } from "@/components/ui/input";
 import { Search, Star, ShieldCheck, BarChart3, TrendingUp, Sparkles, Zap, MessageCircle, ArrowRight, MapPin, ChevronRight } from "lucide-react";
 import wikickLogo from "@assets/8c0a1289-d122-4be2-bde5-4ce841e1c9b2_1768023410455.png";
@@ -77,6 +78,13 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col overflow-x-hidden">
+      <SEO 
+        title="Wikick — Платформа управления репутацией бизнеса"
+        description="Найдите проверенные компании, читайте реальные отзывы клиентов. Wikick — платформа для бизнеса и потребителей. Отзывы, рейтинги, аналитика репутации."
+        canonicalUrl="/"
+        keywords={['отзывы о компаниях', 'рейтинг компаний', 'управление репутацией', 'бизнес отзывы', 'проверенные компании']}
+      />
+      <OrganizationJsonLd />
       <Navigation />
 
       {/* Sticky Search Bar */}
