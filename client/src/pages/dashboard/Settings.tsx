@@ -51,6 +51,19 @@ export default function Settings() {
   const maxBusinesses = hasBusinessPlan ? 3 : 1;
   const canAddMore = allBusinesses.length < maxBusinesses;
 
+  // Reset form state when business changes
+  useEffect(() => {
+    if (business) {
+      setLogoUrl(business.logoUrl || null);
+      setCoverImageUrl(business.coverImageUrl || null);
+      setMapPosition(business.latitude && business.longitude ? [business.latitude, business.longitude] : null);
+      setPhone(business.phone || '');
+      setOpeningHours(business.openingHours || '');
+      setHasImageChanges(false);
+      setHasLocationChanges(false);
+    }
+  }, [business?.id]);
+
   const { data: platforms } = useQuery<{ id: number; name: string; slug: string }[]>({
     queryKey: ['/api/external-platforms'],
     queryFn: async () => {
@@ -643,7 +656,7 @@ export default function Settings() {
               <CardDescription>Базовые данные о вашем бизнесе</CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleSave} className="space-y-6">
+              <form key={business?.id} onSubmit={handleSave} className="space-y-6">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="name">Название компании</Label>
@@ -981,7 +994,7 @@ export default function Settings() {
           </Card>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-6" key={`sidebar-${business?.id}`}>
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
