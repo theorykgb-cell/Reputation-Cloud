@@ -662,6 +662,12 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(trustScore);
   });
 
+  app.get('/api/businesses/:id/ranking', async (req, res) => {
+    const businessId = Number(req.params.id);
+    const ranking = await storage.getBusinessRanking(businessId);
+    res.json(ranking);
+  });
+
   app.post('/api/businesses/:id/badges/refresh', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     const businessId = Number(req.params.id);

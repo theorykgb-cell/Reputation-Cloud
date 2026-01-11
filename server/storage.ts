@@ -72,6 +72,7 @@ export interface IStorage {
   // Analytics
   getBusinessAnalytics(businessId: number): Promise<any>;
   getReviewTrends(businessId: number, period?: string): Promise<any>;
+  getBusinessRanking(businessId: number): Promise<{ position: number; total: number; category: string; city: string | null } | null>;
 
   // Authors
   getAuthor(id: number): Promise<Author | undefined>;
@@ -578,6 +579,50 @@ export class DatabaseStorage implements IStorage {
           ? Math.round((businessReviews.filter(r => r.sentimentLabel === 'positive').length / businessReviews.length) * 100)
           : 0,
       }
+    };
+  }
+
+  async getBusinessRanking(businessId: number): Promise<{ position: number; total: number; category: string; city: string | null } | null> {
+    const business = await this.getBusiness(businessId);
+    if (!business || !business.category) return null;
+
+    const result = await db.execute(sql`
+      WITH business_ratings AS (
+        SELECT 
+          b.id,
+          b.name,
+          b.category,
+          b.city,
+          COALESCE(ROUND(AVG(r.rating)::numeric, 2), 0) as avg_rating,
+          COUNT(r.id)::int as review_count
+        FROM businesses b
+        LEFT JOIN reviews r ON r.business_id = b.id AND r.status = 'published'
+        WHERE b.category = ${business.category}
+          ${business.city ? sql`AND b.city = ${business.city}` : sql``}
+        GROUP BY b.id, b.name, b.category, b.city
+      ),
+      ranked AS (
+        SELECT 
+          id,
+          category,
+          city,
+          ROW_NUMBER() OVER (ORDER BY avg_rating DESC, review_count DESC) as position,
+          COUNT(*) OVER () as total
+        FROM business_ratings
+      )
+      SELECT position, total, category, city
+      FROM ranked
+      WHERE id = ${businessId}
+    `);
+
+    if (result.rows.length === 0) return null;
+
+    const row = result.rows[0] as { position: string; total: string; category: string; city: string | null };
+    return {
+      position: parseInt(row.position),
+      total: parseInt(row.total),
+      category: row.category,
+      city: row.city
     };
   }
 
