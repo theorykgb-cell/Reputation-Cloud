@@ -3,6 +3,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useMyBusinesses } from "@/hooks/use-business";
 import { BusinessContext } from "@/hooks/use-current-business";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
 import { 
   BarChart3, 
   MessageSquare, 
@@ -28,20 +30,31 @@ import {
 } from "@/components/ui/sheet";
 
 const navItems = [
-  { href: "/dashboard", icon: LayoutDashboard, label: "Обзор" },
-  { href: "/dashboard/reviews", icon: MessageSquare, label: "Отзывы" },
-  { href: "/dashboard/questions", icon: MessageCircleQuestion, label: "Вопросы" },
-  { href: "/dashboard/analytics", icon: BarChart3, label: "Аналитика" },
-  { href: "/dashboard/tools", icon: QrCode, label: "Инструменты" },
-  { href: "/dashboard/verification", icon: ShieldCheck, label: "Верификация" },
-  { href: "/dashboard/settings", icon: Settings, label: "Настройки" },
+  { href: "/dashboard", icon: LayoutDashboard, label: "Обзор", badgeKey: null },
+  { href: "/dashboard/reviews", icon: MessageSquare, label: "Отзывы", badgeKey: "pendingReviews" as const },
+  { href: "/dashboard/questions", icon: MessageCircleQuestion, label: "Вопросы", badgeKey: "pendingQuestions" as const },
+  { href: "/dashboard/analytics", icon: BarChart3, label: "Аналитика", badgeKey: null },
+  { href: "/dashboard/tools", icon: QrCode, label: "Инструменты", badgeKey: null },
+  { href: "/dashboard/verification", icon: ShieldCheck, label: "Верификация", badgeKey: null },
+  { href: "/dashboard/settings", icon: Settings, label: "Настройки", badgeKey: null },
 ];
+
+interface PendingCounts {
+  pendingReviews: number;
+  pendingQuestions: number;
+}
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading, logout } = useAuth();
   const { data: myBusinesses, isLoading: loadingBusinesses, refetch } = useMyBusinesses();
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
+  const { data: pendingCounts } = useQuery<PendingCounts>({
+    queryKey: ['/api/dashboard/pending-counts'],
+    enabled: !!user,
+    refetchInterval: 30000,
+  });
 
   if (isLoading || loadingBusinesses) {
     return (
@@ -69,17 +82,21 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       </motion.div>
 
       <div className="space-y-1 flex-1">
-        {navItems.map((item, index) => (
-          <NavLink 
-            key={item.href}
-            href={item.href} 
-            icon={<item.icon size={20} />} 
-            label={item.label} 
-            active={location === item.href}
-            delay={0.1 + index * 0.05}
-            onClick={onNavigate}
-          />
-        ))}
+        {navItems.map((item, index) => {
+          const badgeCount = item.badgeKey && pendingCounts ? pendingCounts[item.badgeKey] : 0;
+          return (
+            <NavLink 
+              key={item.href}
+              href={item.href} 
+              icon={<item.icon size={20} />} 
+              label={item.label} 
+              active={location === item.href}
+              delay={0.1 + index * 0.05}
+              onClick={onNavigate}
+              badgeCount={badgeCount}
+            />
+          );
+        })}
       </div>
 
       <motion.div 
@@ -146,7 +163,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-function NavLink({ href, icon, label, active, delay = 0, onClick }: { href: string; icon: React.ReactNode; label: string; active?: boolean; delay?: number; onClick?: () => void }) {
+function NavLink({ href, icon, label, active, delay = 0, onClick, badgeCount = 0 }: { href: string; icon: React.ReactNode; label: string; active?: boolean; delay?: number; onClick?: () => void; badgeCount?: number }) {
   return (
     <motion.div
       initial={{ opacity: 0, x: -20 }}
@@ -160,7 +177,12 @@ function NavLink({ href, icon, label, active, delay = 0, onClick }: { href: stri
           : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
       )}>
         {icon}
-        {label}
+        <span className="flex-1">{label}</span>
+        {badgeCount > 0 && (
+          <Badge variant="destructive" className="text-xs px-1.5 py-0 min-w-[20px] h-5 flex items-center justify-center">
+            +{badgeCount}
+          </Badge>
+        )}
       </Link>
     </motion.div>
   );

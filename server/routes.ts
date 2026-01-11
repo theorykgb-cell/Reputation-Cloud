@@ -1020,6 +1020,34 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
+  // Get pending counts for dashboard badges
+  app.get('/api/dashboard/pending-counts', requireAuth, async (req, res) => {
+    try {
+      const userId = (req.user as any).claims.sub;
+      const userBusinesses = await storage.getBusinessesByOwner(userId);
+      
+      if (userBusinesses.length === 0) {
+        return res.json({ pendingReviews: 0, pendingQuestions: 0 });
+      }
+      
+      let pendingReviews = 0;
+      let pendingQuestions = 0;
+      
+      for (const business of userBusinesses) {
+        const reviews = await storage.getReviews(business.id);
+        pendingReviews += reviews.filter((r: any) => r.status === 'pending').length;
+        
+        const questions = await storage.getBusinessQuestions(business.id, 'pending');
+        pendingQuestions += questions.length;
+      }
+      
+      res.json({ pendingReviews, pendingQuestions });
+    } catch (err: any) {
+      console.error('Pending counts error:', err);
+      res.json({ pendingReviews: 0, pendingQuestions: 0 });
+    }
+  });
+
   // Admin: Get all questions
   app.get('/api/admin/questions', isAdmin, async (req, res) => {
     const status = req.query.status as string | undefined;
