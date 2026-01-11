@@ -225,13 +225,13 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     try {
       const input = api.reviews.create.input.parse(req.body);
       
-      // Allow anonymous reviews with author name
+      // Allow reviews with custom author name
       const isAuthenticated = req.isAuthenticated();
       const userId = isAuthenticated ? (req.user as any).claims.sub : null;
-      const authorName = !isAuthenticated ? (req.body.authorName as string) : null;
+      const authorName = req.body.authorName as string;
       
-      // Require author name for anonymous reviews
-      if (!isAuthenticated && (!authorName || authorName.trim().length < 2)) {
+      // Always require author name
+      if (!authorName || authorName.trim().length < 2) {
         return res.status(400).json({ message: "Укажите ваше имя (минимум 2 символа)" });
       }
 
@@ -243,7 +243,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const review = await storage.createReview({ 
           ...input, 
           authorId: userId,
-          authorName: authorName?.trim() || null,
+          authorName: authorName.trim(),
           sentimentScore, 
           sentimentLabel,
           status: "pending" // Always pending first
