@@ -1005,14 +1005,24 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   // Get questions for business owner's dashboard
   app.get('/api/dashboard/questions', requireAuth, async (req, res) => {
     const userId = (req.user as any).claims.sub;
+    const businessId = req.query.businessId ? Number(req.query.businessId) : null;
     const userBusinesses = await storage.getBusinessesByOwner(userId);
     
     if (userBusinesses.length === 0) {
       return res.json([]);
     }
     
+    // Filter by specific businessId if provided
+    const businessesToQuery = businessId 
+      ? userBusinesses.filter(b => b.id === businessId)
+      : userBusinesses;
+    
+    if (businessesToQuery.length === 0) {
+      return res.json([]);
+    }
+    
     const allQuestions = [];
-    for (const business of userBusinesses) {
+    for (const business of businessesToQuery) {
       const questions = await storage.getBusinessQuestions(business.id);
       allQuestions.push(...questions.map(q => ({ ...q, businessName: business.name })));
     }
@@ -1055,16 +1065,26 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.get('/api/dashboard/pending-counts', requireAuth, async (req, res) => {
     try {
       const userId = (req.user as any).claims.sub;
+      const businessId = req.query.businessId ? Number(req.query.businessId) : null;
       const userBusinesses = await storage.getBusinessesByOwner(userId);
       
       if (userBusinesses.length === 0) {
         return res.json({ pendingReviews: 0, pendingQuestions: 0 });
       }
       
+      // Filter by specific businessId if provided
+      const businessesToQuery = businessId 
+        ? userBusinesses.filter(b => b.id === businessId)
+        : userBusinesses;
+      
+      if (businessesToQuery.length === 0) {
+        return res.json({ pendingReviews: 0, pendingQuestions: 0 });
+      }
+      
       let pendingReviews = 0;
       let pendingQuestions = 0;
       
-      for (const business of userBusinesses) {
+      for (const business of businessesToQuery) {
         const reviews = await storage.getReviews(business.id);
         pendingReviews += reviews.filter((r: any) => r.status === 'pending').length;
         

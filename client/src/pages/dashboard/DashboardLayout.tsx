@@ -51,9 +51,19 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentBusinessId, setCurrentBusinessId] = useState<number | null>(null);
   
+  const currentBusiness = currentBusinessId 
+    ? myBusinesses?.find(b => b.id === currentBusinessId) || myBusinesses?.[0] || null
+    : myBusinesses?.[0] || null;
+
   const { data: pendingCounts } = useQuery<PendingCounts>({
-    queryKey: ['/api/dashboard/pending-counts'],
-    enabled: !!user,
+    queryKey: ['/api/dashboard/pending-counts', currentBusiness?.id],
+    queryFn: async () => {
+      if (!currentBusiness?.id) return { pendingReviews: 0, pendingQuestions: 0 };
+      const res = await fetch(`/api/dashboard/pending-counts?businessId=${currentBusiness.id}`, { credentials: 'include' });
+      if (!res.ok) throw new Error('Failed to fetch counts');
+      return res.json();
+    },
+    enabled: !!user && !!currentBusiness?.id,
     refetchInterval: 30000,
   });
 
@@ -69,10 +79,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     window.location.href = '/auth';
     return null;
   }
-
-  const currentBusiness = currentBusinessId 
-    ? myBusinesses?.find(b => b.id === currentBusinessId) || myBusinesses?.[0] || null
-    : myBusinesses?.[0] || null;
 
   const SidebarContent = ({ onNavigate }: { onNavigate?: () => void }) => (
     <>

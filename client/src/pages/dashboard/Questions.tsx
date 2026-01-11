@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { MessageCircleQuestion, Send, Clock, CheckCircle2, XCircle } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useCurrentBusiness } from "@/hooks/use-current-business";
 import { formatDistanceToNow } from "date-fns";
 import { ru } from "date-fns/locale";
 
@@ -34,11 +35,19 @@ const statusLabels: Record<string, { label: string; variant: "default" | "second
 export default function Questions() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { business } = useCurrentBusiness();
   const [selectedQuestion, setSelectedQuestion] = useState<Question | null>(null);
   const [answer, setAnswer] = useState("");
 
   const { data: questions, isLoading } = useQuery<Question[]>({
-    queryKey: ['/api/dashboard/questions'],
+    queryKey: ['/api/dashboard/questions', business?.id],
+    queryFn: async () => {
+      if (!business?.id) return [];
+      const res = await fetch(`/api/dashboard/questions?businessId=${business.id}`);
+      if (!res.ok) throw new Error('Failed to fetch questions');
+      return res.json();
+    },
+    enabled: !!business?.id,
   });
 
   const answerMutation = useMutation({
