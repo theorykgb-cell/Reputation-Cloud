@@ -49,8 +49,34 @@ export const reviews = pgTable("reviews", {
   mediaType: text("media_type", { enum: ["text", "photo", "video"] }).default("text").notNull(),
   // Quality score from business feedback
   qualityScore: integer("quality_score"), // 1-5 rating from business
+  // Qualities - JSON array of { type: 'positive'|'negative', text: string }
+  qualities: text("qualities"), // JSON array of quality traits
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+// Common quality traits for reviews
+export const REVIEW_QUALITIES = {
+  positive: [
+    { id: 'quality', text: 'Качество' },
+    { id: 'service', text: 'Обслуживание' },
+    { id: 'price', text: 'Цена' },
+    { id: 'speed', text: 'Скорость' },
+    { id: 'cleanliness', text: 'Чистота' },
+    { id: 'professionalism', text: 'Профессионализм' },
+    { id: 'communication', text: 'Коммуникация' },
+    { id: 'location', text: 'Расположение' },
+  ],
+  negative: [
+    { id: 'quality', text: 'Качество' },
+    { id: 'service', text: 'Обслуживание' },
+    { id: 'price', text: 'Цена' },
+    { id: 'speed', text: 'Скорость' },
+    { id: 'cleanliness', text: 'Чистота' },
+    { id: 'rudeness', text: 'Грубость' },
+    { id: 'waiting', text: 'Ожидание' },
+    { id: 'location', text: 'Расположение' },
+  ],
+} as const;
 
 export const responses = pgTable("responses", {
   id: serial("id").primaryKey(),

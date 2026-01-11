@@ -1,12 +1,14 @@
-import { type Review, type Response } from "@shared/schema";
+import { type Review, type Response, REVIEW_QUALITIES } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StarRating } from "@/components/StarRating";
-import { MessageCircle, Flag, CheckCircle2, MoreVertical, Check, X, Clock } from "lucide-react";
+import { MessageCircle, Flag, CheckCircle2, MoreVertical, Check, X, Clock, ThumbsUp, ThumbsDown, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ru } from "date-fns/locale";
 import { motion } from "framer-motion";
+import { useState } from "react";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,6 +26,8 @@ interface ReviewCardProps {
 }
 
 export function ReviewCard({ review, onReply, onFlag, onApprove, onReject, isOwner }: ReviewCardProps) {
+  const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
+  
   const statusBadge = () => {
     if (review.status === "pending") {
       return <Badge variant="outline" className="text-yellow-600 border-yellow-300 bg-yellow-50"><Clock size={12} className="mr-1" /> На модерации</Badge>;
@@ -32,6 +36,14 @@ export function ReviewCard({ review, onReply, onFlag, onApprove, onReject, isOwn
       return <Badge variant="destructive"><Flag size={12} className="mr-1" /> Помечен</Badge>;
     }
     return null;
+  };
+  
+  const photos: string[] = review.photoUrls ? JSON.parse(review.photoUrls) : [];
+  const qualities: { type: 'positive' | 'negative', id: string }[] = review.qualities ? JSON.parse(review.qualities) : [];
+  
+  const getQualityText = (id: string, type: 'positive' | 'negative') => {
+    const qualityList = type === 'positive' ? REVIEW_QUALITIES.positive : REVIEW_QUALITIES.negative;
+    return qualityList.find(q => q.id === id)?.text || id;
   };
 
   return (
@@ -96,11 +108,58 @@ export function ReviewCard({ review, onReply, onFlag, onApprove, onReject, isOwn
           {review.text}
         </p>
 
+        {qualities.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-4">
+            {qualities.filter(q => q.type === 'positive').map((quality, idx) => (
+              <Badge 
+                key={`pos-${idx}`}
+                variant="outline" 
+                className="text-xs bg-green-50 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800"
+              >
+                <ThumbsUp size={10} className="mr-1" />
+                {getQualityText(quality.id, 'positive')}
+              </Badge>
+            ))}
+            {qualities.filter(q => q.type === 'negative').map((quality, idx) => (
+              <Badge 
+                key={`neg-${idx}`}
+                variant="outline" 
+                className="text-xs bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800"
+              >
+                <ThumbsDown size={10} className="mr-1" />
+                {getQualityText(quality.id, 'negative')}
+              </Badge>
+            ))}
+          </div>
+        )}
+
+        {photos.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-4">
+            {photos.map((photo, idx) => (
+              <img 
+                key={idx}
+                src={photo}
+                alt={`Фото ${idx + 1}`}
+                className="w-20 h-20 object-cover rounded-lg cursor-pointer hover:opacity-80 transition-opacity border"
+                onClick={() => setSelectedPhoto(photo)}
+              />
+            ))}
+          </div>
+        )}
+
         {review.category && (
           <Badge variant="outline" className="mb-4 text-xs font-normal text-muted-foreground">
             Категория: {review.category}
           </Badge>
         )}
+        
+        <Dialog open={!!selectedPhoto} onOpenChange={() => setSelectedPhoto(null)}>
+          <DialogContent className="max-w-4xl p-2">
+            {selectedPhoto && (
+              <img src={selectedPhoto} alt="Фото отзыва" className="w-full h-auto rounded-lg" />
+            )}
+          </DialogContent>
+        </Dialog>
 
         {review.responses.length > 0 && (
           <div className="bg-muted/30 rounded-lg p-4 mt-4 border border-border/50">

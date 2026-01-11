@@ -12,11 +12,12 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useState } from "react";
-import { MapPin, Globe, ShieldCheck, Loader2, Phone, Clock, Building2, Star, ExternalLink, Navigation2, MessageCircleQuestion, Trophy, Eye, EyeOff } from "lucide-react";
+import { useState, useRef } from "react";
+import { MapPin, Globe, ShieldCheck, Loader2, Phone, Clock, Building2, Star, ExternalLink, Navigation2, MessageCircleQuestion, Trophy, Eye, EyeOff, Camera, X, ThumbsUp, ThumbsDown } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { type InsertReview } from "@shared/schema";
+import { type InsertReview, REVIEW_QUALITIES } from "@shared/schema";
+import { useUpload } from "@/hooks/use-upload";
 import { YandexMap } from "@/components/YandexMap";
 import { TrustBadgeList, TrustScore, type BadgeType } from "@/components/TrustBadge";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -492,20 +493,77 @@ function WriteReviewDialog({ businessId }: { businessId: number }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const createReview = useCreateReview();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { uploadFile, isUploading } = useUpload();
   
   // Pre-fill with user's name if logged in
   const [authorName, setAuthorName] = useState(user?.firstName || "");
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [positiveQualities, setPositiveQualities] = useState<string[]>([]);
+  const [negativeQualities, setNegativeQualities] = useState<string[]>([]);
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    
+    if (photos.length >= 5) {
+      toast({ title: "Максимум фото", description: "Можно прикрепить не более 5 фото", variant: "destructive" });
+      return;
+    }
+    
+    setUploadingPhoto(true);
+    try {
+      for (const file of Array.from(files)) {
+        if (photos.length >= 5) break;
+        const result = await uploadFile(file);
+        if (result) {
+          setPhotos(prev => [...prev, result.objectPath]);
+        }
+      }
+    } finally {
+      setUploadingPhoto(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const removePhoto = (index: number) => {
+    setPhotos(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const toggleQuality = (qualityId: string, type: 'positive' | 'negative') => {
+    if (type === 'positive') {
+      setPositiveQualities(prev => 
+        prev.includes(qualityId) 
+          ? prev.filter(q => q !== qualityId)
+          : [...prev, qualityId]
+      );
+    } else {
+      setNegativeQualities(prev => 
+        prev.includes(qualityId) 
+          ? prev.filter(q => q !== qualityId)
+          : [...prev, qualityId]
+      );
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     
-    // Always require name
     if (authorName.trim().length < 2) {
       toast({ title: "Укажите имя", description: "Пожалуйста, введите ваше имя (минимум 2 символа)", variant: "destructive" });
       return;
     }
     
     const formData = new FormData(e.currentTarget);
+    
+    const qualities = [
+      ...positiveQualities.map(id => ({ type: 'positive' as const, id })),
+      ...negativeQualities.map(id => ({ type: 'negative' as const, id })),
+    ];
+    
     const data: any = {
       businessId,
       authorId: user?.id || null,
@@ -514,6 +572,9 @@ function WriteReviewDialog({ businessId }: { businessId: number }) {
       category: "service",
       proofUrl: formData.get("proofUrl") as string || undefined,
       authorName: authorName.trim(),
+      photoUrls: photos.length > 0 ? JSON.stringify(photos) : undefined,
+      mediaType: photos.length > 0 ? "photo" : "text",
+      qualities: qualities.length > 0 ? JSON.stringify(qualities) : undefined,
     };
 
     createReview.mutate(data, {
@@ -521,22 +582,33 @@ function WriteReviewDialog({ businessId }: { businessId: number }) {
         setOpen(false);
         setAuthorName(user?.firstName || "");
         setRating(0);
+        setPhotos([]);
+        setPositiveQualities([]);
+        setNegativeQualities([]);
       },
     });
   };
 
+  const resetForm = () => {
+    setAuthorName(user?.firstName || "");
+    setRating(0);
+    setPhotos([]);
+    setPositiveQualities([]);
+    setNegativeQualities([]);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(isOpen) => { setOpen(isOpen); if (!isOpen) resetForm(); }}>
       <DialogTrigger asChild>
         <Button size="default" className="gap-2">
           Написать отзыв
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Поделитесь вашим опытом</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-6 mt-4">
+        <form onSubmit={handleSubmit} className="space-y-5 mt-4">
           <div className="space-y-2">
             <Label htmlFor="authorName">Ваше имя *</Label>
             <Input 
@@ -562,8 +634,111 @@ function WriteReviewDialog({ businessId }: { businessId: number }) {
               name="text" 
               placeholder="Расскажите нам о вашем опыте..." 
               required 
-              className="min-h-[120px]"
+              className="min-h-[100px]"
             />
+          </div>
+
+          <div className="space-y-3">
+            <Label className="flex items-center gap-2">
+              <ThumbsUp className="w-4 h-4 text-green-500" />
+              Что понравилось?
+            </Label>
+            <div className="flex flex-wrap gap-2">
+              {REVIEW_QUALITIES.positive.map(quality => (
+                <Badge
+                  key={quality.id}
+                  variant={positiveQualities.includes(quality.id) ? "default" : "outline"}
+                  className={`cursor-pointer transition-colors ${positiveQualities.includes(quality.id) ? 'bg-green-500 hover:bg-green-600' : 'hover:bg-green-100 dark:hover:bg-green-900/30'}`}
+                  onClick={() => toggleQuality(quality.id, 'positive')}
+                  data-testid={`quality-positive-${quality.id}`}
+                >
+                  {quality.text}
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <Label className="flex items-center gap-2">
+              <ThumbsDown className="w-4 h-4 text-red-500" />
+              Что не понравилось?
+            </Label>
+            <div className="flex flex-wrap gap-2">
+              {REVIEW_QUALITIES.negative.map(quality => (
+                <Badge
+                  key={quality.id}
+                  variant={negativeQualities.includes(quality.id) ? "default" : "outline"}
+                  className={`cursor-pointer transition-colors ${negativeQualities.includes(quality.id) ? 'bg-red-500 hover:bg-red-600' : 'hover:bg-red-100 dark:hover:bg-red-900/30'}`}
+                  onClick={() => toggleQuality(quality.id, 'negative')}
+                  data-testid={`quality-negative-${quality.id}`}
+                >
+                  {quality.text}
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <Label className="flex items-center gap-2">
+              <Camera className="w-4 h-4" />
+              Фото (до 5 шт.)
+            </Label>
+            
+            {photos.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {photos.map((url, index) => (
+                  <div key={index} className="relative group">
+                    <img 
+                      src={url} 
+                      alt={`Фото ${index + 1}`} 
+                      className="w-20 h-20 object-cover rounded-lg border"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(index)}
+                      className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      data-testid={`remove-photo-${index}`}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            
+            {photos.length < 5 && (
+              <div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handlePhotoUpload}
+                  className="hidden"
+                  id="photo-upload"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadingPhoto}
+                  data-testid="button-add-photo"
+                >
+                  {uploadingPhoto ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Загрузка...
+                    </>
+                  ) : (
+                    <>
+                      <Camera className="w-4 h-4 mr-2" />
+                      Добавить фото
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -572,7 +747,7 @@ function WriteReviewDialog({ businessId }: { businessId: number }) {
             <p className="text-xs text-muted-foreground">Ссылка на изображение или чек для получения значка «Подтверждено».</p>
           </div>
 
-          <Button type="submit" className="w-full" disabled={createReview.isPending || rating === 0 || authorName.trim().length < 2}>
+          <Button type="submit" className="w-full" disabled={createReview.isPending || rating === 0 || authorName.trim().length < 2 || uploadingPhoto}>
             {createReview.isPending ? "Отправка..." : "Отправить отзыв"}
           </Button>
         </form>
