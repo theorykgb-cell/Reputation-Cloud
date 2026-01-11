@@ -540,3 +540,40 @@ export const reputationTrends = pgTable("reputation_trends", {
 export const insertReputationTrendSchema = createInsertSchema(reputationTrends).omit({ id: true });
 export type ReputationTrend = typeof reputationTrends.$inferSelect;
 export type InsertReputationTrend = z.infer<typeof insertReputationTrendSchema>;
+
+// Business Claims - for users to claim ownership of a business
+export const businessClaims = pgTable("business_claims", {
+  id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  userId: varchar("user_id").notNull(), // User claiming the business
+  status: text("status", { enum: ["pending", "approved", "rejected"] }).default("pending").notNull(),
+  // Verification data
+  inn: text("inn"), // ИНН компании
+  ogrn: text("ogrn"), // ОГРН
+  contactPhone: text("contact_phone"),
+  contactEmail: text("contact_email"),
+  position: text("position"), // Должность заявителя
+  documentUrl: text("document_url"), // Загруженный документ (выписка ЕГРЮЛ, доверенность)
+  message: text("message"), // Дополнительные комментарии
+  // Admin response
+  adminNotes: text("admin_notes"),
+  reviewedBy: varchar("reviewed_by"),
+  createdAt: timestamp("created_at").defaultNow(),
+  reviewedAt: timestamp("reviewed_at"),
+});
+
+export const businessClaimsRelations = relations(businessClaims, ({ one }) => ({
+  business: one(businesses, { fields: [businessClaims.businessId], references: [businesses.id] }),
+  user: one(users, { fields: [businessClaims.userId], references: [users.id] }),
+}));
+
+export const insertBusinessClaimSchema = createInsertSchema(businessClaims)
+  .omit({ id: true, createdAt: true, reviewedAt: true, adminNotes: true, reviewedBy: true, status: true })
+  .extend({
+    inn: z.string().regex(/^\d{10}$|^\d{12}$/, "ИНН должен содержать 10 или 12 цифр").optional(),
+    ogrn: z.string().regex(/^\d{13}$|^\d{15}$/, "ОГРН должен содержать 13 или 15 цифр").optional(),
+    contactEmail: z.string().email("Введите корректный email").optional(),
+    contactPhone: z.string().min(10, "Введите корректный номер телефона").optional(),
+  });
+export type BusinessClaim = typeof businessClaims.$inferSelect;
+export type InsertBusinessClaim = z.infer<typeof insertBusinessClaimSchema>;
