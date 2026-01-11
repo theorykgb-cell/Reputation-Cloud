@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Trash2, ShieldCheck, Edit, User, Mail, Phone, MapPin, Search } from "lucide-react";
+import { Trash2, ShieldCheck, Edit, User, Mail, Phone, MapPin, Search, Shield } from "lucide-react";
 import { AdminLayout } from "./AdminLayout";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -27,6 +27,7 @@ export default function AdminBusinesses() {
   const [editLongitude, setEditLongitude] = useState<number | null>(null);
   const [addressSearch, setAddressSearch] = useState('');
   const [mapReady, setMapReady] = useState(false);
+  const [trustScoreOverride, setTrustScoreOverride] = useState<string>('');
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markerRef = useRef<any>(null);
@@ -63,6 +64,7 @@ export default function AdminBusinesses() {
     if (!editingBusiness) return;
     
     const formData = new FormData(e.currentTarget);
+    const parsedTrustScore = trustScoreOverride.trim() === '' ? null : parseInt(trustScoreOverride, 10);
     const data = {
       name: formData.get('name') as string,
       description: formData.get('description') as string,
@@ -73,6 +75,9 @@ export default function AdminBusinesses() {
       openingHours: formData.get('openingHours') as string,
       latitude: editLatitude,
       longitude: editLongitude,
+      trustScoreOverride: (parsedTrustScore !== null && !isNaN(parsedTrustScore)) 
+        ? Math.min(100, Math.max(0, parsedTrustScore)) 
+        : null,
     };
     
     updateBusinessMutation.mutate({ id: editingBusiness.id, data });
@@ -275,6 +280,7 @@ export default function AdminBusinesses() {
                               setEditingBusiness(business);
                               setEditLatitude(business.latitude ?? null);
                               setEditLongitude(business.longitude ?? null);
+                              setTrustScoreOverride(business.trustScoreOverride?.toString() ?? '');
                               setEditDialogOpen(true);
                             }}
                             data-testid={`button-edit-${business.id}`}
@@ -349,6 +355,25 @@ export default function AdminBusinesses() {
                                 defaultValue={editingBusiness?.openingHours || ''} 
                                 data-testid="input-edit-hours"
                               />
+                            </div>
+                            <div className="space-y-2">
+                              <Label htmlFor="trustScore" className="flex items-center gap-2">
+                                <Shield className="h-4 w-4" />
+                                Индекс доверия (0-100)
+                              </Label>
+                              <Input 
+                                id="trustScore" 
+                                type="number"
+                                min={0}
+                                max={100}
+                                value={trustScoreOverride}
+                                onChange={(e) => setTrustScoreOverride(e.target.value)}
+                                placeholder="Авто (оставьте пустым для расчётного)"
+                                data-testid="input-edit-trust-score"
+                              />
+                              <p className="text-xs text-muted-foreground">
+                                Оставьте пустым для автоматического расчёта. Введите число 0-100 для ручной установки.
+                              </p>
                             </div>
                             <div className="space-y-2">
                               <Label className="flex items-center gap-2">

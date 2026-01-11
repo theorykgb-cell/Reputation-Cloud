@@ -27,6 +27,8 @@ export const businesses = pgTable("businesses", {
   longitude: doublePrecision("longitude"),
   phone: text("phone"),
   openingHours: text("opening_hours"), // JSON string with hours
+  // Admin override for trust score (null = use calculated value)
+  trustScoreOverride: integer("trust_score_override"),
 });
 
 export const reviews = pgTable("reviews", {

@@ -126,7 +126,7 @@ export interface IStorage {
   updateVerificationRequest(id: number, data: Partial<VerificationRequest>): Promise<VerificationRequest>;
 
   // Trust Score
-  getBusinessTrustScore(businessId: number): Promise<{ score: number; components: any }>;
+  getBusinessTrustScore(businessId: number): Promise<{ score: number; components: any; isOverridden: boolean }>;
   recordTrustScore(entry: InsertTrustScoreHistory): Promise<TrustScoreHistory>;
   getTrustScoreHistory(businessId: number): Promise<TrustScoreHistory[]>;
 
@@ -304,6 +304,7 @@ export class DatabaseStorage implements IStorage {
       longitude: row.longitude,
       phone: row.phone,
       openingHours: row.opening_hours,
+      trustScoreOverride: row.trust_score_override,
       averageRating: Number(row.averageRating) || 0,
       reviewCount: Number(row.reviewCount) || 0,
     }));
@@ -350,6 +351,7 @@ export class DatabaseStorage implements IStorage {
       longitude: row.longitude,
       phone: row.phone,
       openingHours: row.opening_hours,
+      trustScoreOverride: row.trust_score_override,
       averageRating: Number(row.averageRating) || 0,
       reviewCount: Number(row.reviewCount) || 0,
     }));
@@ -386,6 +388,7 @@ export class DatabaseStorage implements IStorage {
       longitude: row.longitude,
       phone: row.phone,
       openingHours: row.opening_hours,
+      trustScoreOverride: row.trust_score_override,
       averageRating: Number(row.averageRating) || 0,
       reviewCount: Number(row.reviewCount) || 0,
     }));
@@ -1086,9 +1089,18 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Trust Score
-  async getBusinessTrustScore(businessId: number): Promise<{ score: number; components: any }> {
+  async getBusinessTrustScore(businessId: number): Promise<{ score: number; components: any; isOverridden: boolean }> {
     const business = await this.getBusiness(businessId);
-    if (!business) return { score: 0, components: {} };
+    if (!business) return { score: 0, components: {}, isOverridden: false };
+
+    // If admin has set an override, use it
+    if (business.trustScoreOverride !== null && business.trustScoreOverride !== undefined) {
+      return { 
+        score: business.trustScoreOverride, 
+        components: { adminOverride: business.trustScoreOverride },
+        isOverridden: true 
+      };
+    }
 
     const badges = await this.getBusinessBadges(businessId);
     const allReviews = await db.select().from(reviews)
@@ -1125,7 +1137,7 @@ export class DatabaseStorage implements IStorage {
       components.profileComplete
     ));
 
-    return { score, components };
+    return { score, components, isOverridden: false };
   }
 
   async recordTrustScore(entry: InsertTrustScoreHistory): Promise<TrustScoreHistory> {
