@@ -761,7 +761,16 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     
     const { status } = req.query;
     const requests = await storage.getVerificationRequests(undefined, status as string);
-    res.json(requests);
+    
+    // Enrich with business information
+    const enrichedRequests = await Promise.all(
+      requests.map(async (request) => {
+        const business = await storage.getBusiness(request.businessId);
+        return { ...request, business };
+      })
+    );
+    
+    res.json(enrichedRequests);
   });
 
   app.patch('/api/admin/verification-requests/:id', async (req, res) => {

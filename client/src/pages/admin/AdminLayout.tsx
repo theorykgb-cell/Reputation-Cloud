@@ -40,6 +40,7 @@ const navItems = [
   { href: "/admin/reviews", icon: MessageSquare, label: "Отзывы" },
   { href: "/admin/questions", icon: MessageCircleQuestion, label: "Вопросы" },
   { href: "/admin/withdrawals", icon: Wallet, label: "Выплаты" },
+  { href: "/admin/verification", icon: Shield, label: "Верификация" },
   { href: "/admin/appeals", icon: FileText, label: "Апелляции" },
   { href: "/admin/fraud-reports", icon: AlertTriangle, label: "Жалобы" },
   { href: "/admin/appearance", icon: Palette, label: "Оформление" },
