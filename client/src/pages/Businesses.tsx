@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { StarRating } from "@/components/StarRating";
 import { Link, useLocation } from "wouter";
 import { ShieldCheck, Search, Loader2, Filter, X } from "lucide-react";
+import { SEO, BreadcrumbJsonLd } from "@/components/SEO";
 import { Input } from "@/components/ui/input";
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
@@ -88,8 +89,32 @@ export default function Businesses() {
     setMinRating("0");
   };
 
+  const seoTitle = city 
+    ? `Компании ${city} — рейтинг и отзывы` 
+    : category 
+      ? `${category} — компании, рейтинг и отзывы` 
+      : 'Все компании — рейтинг и отзывы';
+  
+  const seoDescription = city
+    ? `Каталог проверенных компаний в городе ${city}. Читайте реальные отзывы клиентов, сравнивайте рейтинги и выбирайте лучшие компании.`
+    : category
+      ? `Лучшие компании в категории ${category}. Отзывы клиентов, рейтинги, контактная информация.`
+      : 'Каталог проверенных компаний России. Читайте реальные отзывы клиентов, сравнивайте рейтинги и выбирайте надежные компании.';
+
   return (
     <div className="min-h-screen bg-background">
+      <SEO 
+        title={seoTitle}
+        description={seoDescription}
+        canonicalUrl="/businesses"
+        keywords={['каталог компаний', 'отзывы о компаниях', 'рейтинг компаний', city, category].filter(Boolean) as string[]}
+      />
+      <BreadcrumbJsonLd 
+        items={[
+          { name: 'Главная', url: '/' },
+          { name: 'Компании', url: '/businesses' },
+        ]}
+      />
       <Navigation />
       <div className="container mx-auto px-4 py-12">
         <div className="flex flex-col md:flex-row justify-between items-center gap-6 mb-8">
