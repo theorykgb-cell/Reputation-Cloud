@@ -83,6 +83,7 @@ function Router() {
       <Route path="/map">{() => <Suspense fallback={<PageLoader />}><Map /></Suspense>}</Route>
       <Route path="/businesses">{() => <Suspense fallback={<PageLoader />}><Businesses /></Suspense>}</Route>
       <Route path="/businesses/:id">{() => <Suspense fallback={<PageLoader />}><BusinessProfile /></Suspense>}</Route>
+      <Route path="/business/:id">{() => <Suspense fallback={<PageLoader />}><BusinessProfile /></Suspense>}</Route>
       <Route path="/embed/trust/:id">{() => <Suspense fallback={<PageLoader />}><EmbedTrustWidget /></Suspense>}</Route>
       <Route path="/for-business">{() => <Suspense fallback={<PageLoader />}><ForBusiness /></Suspense>}</Route>
       <Route path="/cases">{() => <Suspense fallback={<PageLoader />}><CaseStudies /></Suspense>}</Route>
